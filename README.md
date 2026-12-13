@@ -7,21 +7,13 @@ Mac, Linux SSH 서버, Docker에서 함께 사용하는 개인 연구용 Codex �
 | [paper-writing](skills/paper-writing/SKILL.md) | 연구의 차별점 정리, 영문 초안 작성, 주장과 실험 근거 검토 | [AD 작성 가이드](skills/paper-writing/references/ad.md) · [표현과 주장 강도](skills/paper-writing/references/language.md) |
 | [paper-visualization](skills/paper-visualization/SKILL.md) | 프로젝트별 정량·정성 Figure 스크립트 작성과 PNG·PDF 출력 | [입력 형식](skills/paper-visualization/references/format.md) · [디자인 프리셋](skills/paper-visualization/references/design.md) |
 
-## 이미 설정한 기기에서 업데이트
+## 설치와 업데이트
 
-Codex를 실행하는 환경의 터미널에서 아래 명령을 실행합니다. VS Code Remote SSH라면 원격 터미널, Dev Container라면 컨테이너 내부에서 실행합니다.
+Codex를 실행하는 환경에서 아래 명령을 실행합니다. Remote SSH에서는 원격 터미널, Dev Container에서는 컨테이너 내부를 사용합니다. Git과 GitHub CLI가 필요합니다.
 
-```bash
-~/.local/bin/codex-sync status
-~/.local/bin/codex-sync pull
-ls -l ~/.agents/skills/paper-{writing,visualization}
-```
+### 최초 인증
 
-`pull`은 기본 브랜치의 변경 사항을 가져와 각 스킬을 `~/.agents/skills/`에 연결합니다. 실행할 때마다 먼저 업데이트하려면 `~/.local/bin/codex-sync launch`를 사용합니다.
-
-## 새 기기에서 처음 설정
-
-Git, Python 3.8 이상, GitHub CLI, Codex CLI를 준비합니다. 아래 두 방식 중 하나만 사용합니다. 비공개 저장소에 접근할 수 있는 계정으로 로그인합니다.
+비공개 저장소에 접근할 수 있는 계정으로 한 번 로그인합니다. 이미 인증했다면 다음 단계로 넘어갑니다.
 
 ```bash
 gh auth login --hostname github.com --git-protocol https --web
@@ -29,42 +21,68 @@ gh auth status
 gh auth setup-git
 ```
 
-### A. 기존 codex-sync 사용
+### 실제 파일 복사
 
-별도로 받은 `codex-sync.py`가 있는 디렉터리에서 실행합니다. 이 도구는 로그인한 계정의 `byungmin-codex` 저장소를 사용하므로 먼저 `gh api user --jq .login` 결과가 `BottleMin`인지 확인합니다.
+**처음 설치할 때와 업데이트할 때 모두 아래 블록을 실행합니다.** 저장소를 내려받고 두 스킬의 전체 폴더를 `~/.agents/skills/`에 복사합니다. 설치 후에는 저장소와 독립적으로 동작합니다.
 
-```bash
-python3 codex-sync.py setup
-~/.local/bin/codex-sync status
-~/.local/bin/codex-sync pull
-```
-
-### B. codex-sync 없이 직접 설치
-
-기존에 같은 이름의 스킬이나 링크가 있으면 덮어쓰지 않고 건너뜁니다.
+기존 설치 경로가 이 저장소를 가리키는 심볼릭 링크라면 링크만 해제하고 실제 폴더로 교체합니다. 다른 위치를 가리키거나 끊어진 링크가 있으면 중단합니다. 기존 폴더의 내용이 다르면 백업 경로를 출력하고 새 복사본을 설치합니다. 로컬 수정 사항은 자동 병합되지 않습니다.
 
 ```bash
 (
-  set -e
+  set -eu
   repo="$HOME/.local/share/byungmin-codex"
-  mkdir -p "$HOME/.local/share" "$HOME/.agents/skills"
-  gh repo clone BottleMin/byungmin-codex "$repo"
+  target="$HOME/.agents/skills"
+  mkdir -p "$HOME/.local/share" "$target"
+
+  if [ -d "$repo/.git" ]; then
+    git -C "$repo" pull --ff-only
+  else
+    gh repo clone BottleMin/byungmin-codex "$repo"
+  fi
+
   for skill in paper-writing paper-visualization; do
-    dest="$HOME/.agents/skills/$skill"
-    if [ -e "$dest" ] || [ -L "$dest" ]; then
-      echo "기존 경로 확인 필요: $dest"
+    src="$repo/skills/$skill"
+    dest="$target/$skill"
+    test -f "$src/SKILL.md"
+    if [ -L "$src" ] || [ -n "$(find "$src" -type l -print)" ]; then
+      echo "원본에 링크가 있어 중단합니다. $src" >&2
+      exit 1
+    fi
+    if [ -L "$dest" ]; then
+      if ! [ "$dest" -ef "$src" ]; then
+        echo "다른 위치를 가리키는 링크입니다. $dest" >&2
+        exit 1
+      fi
+    elif [ -d "$dest" ] && [ -z "$(find "$dest" -type l -print)" ] && diff -qr "$src" "$dest" >/dev/null; then
+      echo "이미 최신입니다. $skill"
       continue
     fi
-    ln -s "$repo/skills/$skill" "$dest"
+
+    stage=$(mktemp -d "$HOME/.agents/copy-$skill.XXXXXX")
+    cp -R "$src" "$stage/new"
+    diff -qr "$src" "$stage/new"
+    if [ -L "$dest" ]; then
+      unlink "$dest"
+    elif [ -e "$dest" ]; then
+      mv "$dest" "$stage/previous"
+      echo "기존 설치본 백업 위치 $stage/previous"
+    fi
+    mv "$stage/new" "$dest"
+    if [ ! -e "$stage/previous" ]; then rmdir "$stage"; fi
+    test ! -L "$dest"
+    test -f "$dest/SKILL.md"
+    echo "복사 완료 $dest"
   done
 )
 ```
 
-직접 설치한 경우 업데이트는 다음 명령으로 진행합니다.
+### 설치 확인
 
 ```bash
-git -C "$HOME/.local/share/byungmin-codex" pull --ff-only
+ls -ld "$HOME/.agents/skills/paper-writing" "$HOME/.agents/skills/paper-visualization"
 ```
+
+두 줄 모두 권한 표시가 `d`로 시작하면 실제 디렉터리입니다. 저장소에서 `git pull`만 실행하면 설치본은 그대로 유지됩니다. 기존 링크 방식의 `codex-sync pull`과 `launch` 대신 위 복사 블록을 사용합니다.
 
 ## Codex에서 사용
 
@@ -119,6 +137,6 @@ python3 -B ~/.agents/skills/paper-visualization/scripts/demo.py ./paper-demo
 
 ## 변경 사항 관리
 
-- 스킬 수정 후에는 해당 폴더의 변경 사항을 검토합니다. 기존 동기화 도구를 쓰는 경우 `~/.local/bin/codex-sync publish ~/.agents/skills/paper-writing`처럼 수정한 스킬만 지정합니다.
+- 스킬을 수정할 때는 `~/.local/share/byungmin-codex/skills/` 아래 원본을 편집하고 변경 사항을 검토한 뒤 Git으로 커밋하고 푸시합니다. 각 기기에서 위 복사 블록을 다시 실행합니다.
 - 동기화가 충돌하면 `git -C ~/.local/share/byungmin-codex status`와 `git -C ~/.local/share/byungmin-codex diff`로 로컬 변경 사항을 먼저 확인합니다.
 - 실험 데이터, 미공개 원고, 생성한 그림, 인증 정보는 스킬 디렉터리 밖에 보관합니다.
