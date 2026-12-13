@@ -1,5 +1,5 @@
 """Render quantitative and qualitative research figures from JSON. Python 3.9+."""
-import argparse, hashlib, json, sys
+import argparse, json, sys
 from pathlib import Path
 import matplotlib as mpl
 mpl.use("Agg")
@@ -80,6 +80,8 @@ def quantitative(c,w):
         check(len(order)<=len(paper.COLORS),"Split method groups or extend the shared style registry")
     check(set(names)<=set(order) and len(order)==len(set(order)),"Fix method order")
     focus=c.get("highlight","Ours")
+    if variant=="paper":
+        registry=paper.method_colors(order,focus)
     others=[k for k in order if k!=focus]
     check(len(others)<=6,"Split into panels with fewer methods or extend style registry")
     h=2.08*rows+.38
@@ -101,7 +103,8 @@ def quantitative(c,w):
         if d:
             for side,spine in ax.spines.items():
                 spine.set_visible(d["spines"]=="box" or side in d["spines"].split("+"))
-            ax.tick_params(length=d["ticks"],pad=3)
+            ax.tick_params(length=d["ticks"],pad=2 if variant=="paper" else 3)
+            ax.grid(False)
             if d["grid"]!="none":
                 ax.grid(axis=d["grid"],lw=d.get("grid_width",.5),color=d.get("grid_color","#E4E4E4"))
         else:
@@ -120,7 +123,7 @@ def quantitative(c,w):
                 check(slot<len(d["palette"]),"Extend design.palette to match order")
                 color=c.get("colors",{}).get(name,d["palette"][slot])
             if variant=="paper":
-                color=c.get("colors",{}).get(name,paper.COLORS[slot])
+                color=c.get("colors",{}).get(name,registry[name])
             style=dict(color=color,label=name)
             if kind=="ecdf":
                 a=array(s["values"])
@@ -140,9 +143,7 @@ def quantitative(c,w):
                     width=.8/len(series)
                     err=array(s["err"]) if "err" in s else None
                     check(err is None or (len(err)==len(y) and min(err)>=0 and s.get("interval")),"Specify err and interval definition")
-                    bar_kw=dict(edgecolor="black",linewidth=.5,hatch=["","///","...","xx","++","oo","--"][slot]) if variant=="paper" else {}
-                    if variant=="paper":
-                        style["color"]=["#F3F3F3","#B7C8D9","#DCAFAA","#C1DACE","#D6C8DE","#E0C9AF","#DCE2E5"][slot] if name not in c.get("colors",{}) else color
+                    bar_kw=dict(edgecolor="black",linewidth=.45) if variant=="paper" else {}
                     ax.bar(x+(k-(len(series)-1)/2)*width,y,width*.94,yerr=err,capsize=2,**style,**bar_kw)
                     ax.set_xticks(x,labels,rotation=p.get("rotation",0))
                 else:
@@ -164,7 +165,7 @@ def quantitative(c,w):
                     ax.fill_between(x,lo,up,color=color,alpha=.15,lw=0)
                 marker=("D" if hi else MARKERS[i]) if kind=="line" and len(x)<=14 else None
                 if variant=="paper":
-                    line=paper.series(slot,markers=kind=="line" and len(x)<=14)
+                    line=paper.series(slot,color=color,markers=kind=="line" and len(x)<=14)
                     line.update(style)
                     ax.plot(x,y,drawstyle="steps-post" if kind=="ecdf" else "default",**line)
                     handles.setdefault(name,ax.lines[-1])
@@ -345,10 +346,10 @@ def render(spec,out):
     c=json.loads(spec.read_text(encoding="utf8"))
     if "theme" in c:
         theme=json.loads((spec.parent/c["theme"]).read_text(encoding="utf8"))
-        allowed={"style","font","colors","order","highlight","design","legend","width","height","size","cols","dpi","cmap","alpha"}
+        allowed={"style","font","colors","order","highlight","design","legend","venue","width","height","size","cols","dpi","cmap","alpha"}
         check(set(theme)<=allowed,"Theme may contain only design settings")
         c={**theme,**c,"design":{**theme.get("design",{}),**c.get("design",{})}}
-    w=c.get("width",{"single":3.25,"double":6.75}[c.get("size","double")])
+    w=c.get("width",paper.width(c.get("venue","icml"),full=c.get("size","double")=="double"))
     check(("panels" in c)!=("rows" in c),"Choose panels or rows")
     c=resolve(c)
     c.pop("theme",None)
@@ -358,7 +359,7 @@ def render(spec,out):
     mpl.rcParams.update({"font.family":c.get("font",d.get("font","DejaVu Sans")),"font.size":fs,"axes.labelsize":fs,
         "xtick.labelsize":fs-.5,"ytick.labelsize":fs-.5,"legend.fontsize":fs-.5,"axes.spines.top":False,
         "axes.spines.right":False,"axes.linewidth":.65,"xtick.major.size":2.5,"ytick.major.size":2.5,
-        "pdf.fonttype":42,"svg.fonttype":"none","svg.hashsalt":"paper-vis","savefig.facecolor":"white"})
+        "pdf.fonttype":42,"savefig.facecolor":"white"})
     if c["style"]=="paper":
         c["resolved_font"]=paper.configure(font=c.get("font",paper.FAMILY))
     fig=quantitative(c,w) if "panels" in c else grid(c,w,spec.parent)
@@ -374,12 +375,8 @@ def render(spec,out):
         if not fig.bbox.padded(1).contains(*a.get_tightbbox(renderer).get_points()[0]) or not fig.bbox.padded(1).contains(*a.get_tightbbox(renderer).get_points()[1]):
             raise ValueError("Content outside canvas: adjust width, labels or height")
     out.parent.mkdir(parents=True,exist_ok=True)
-    for ext in ("png","pdf","svg"):
-        fig.savefig(str(out)+"."+ext,dpi=c.get("dpi",400))
+    paper.save(fig,out,dpi=c.get("dpi",300))
     plt.close(fig)
-    info=dict(spec=c,matplotlib=mpl.__version__,numpy=np.__version__,size_inches=fig.get_size_inches().tolist(),
-              renderer_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
-    Path(str(out)+".meta.json").write_text(json.dumps(info,indent=2,ensure_ascii=False),encoding="utf8")
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)

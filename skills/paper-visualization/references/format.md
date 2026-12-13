@@ -6,10 +6,10 @@ Use Python 3.9+ with matplotlib >=3.6, numpy >=1.23 and Pillow >=9. Run from the
 
 ```sh
 python -B scripts/demo.py /tmp/paper-demo
-python -B scripts/render.py /tmp/paper-demo/quant.json /tmp/paper-demo/figure2
+python -B scripts/render.py /path/to/existing-spec.json /tmp/paper-demo/figure2
 ```
 
-The demo emits complete synthetic quantitative and qualitative JSON examples with local inputs. Output stem produces .pdf, .svg, .png, .meta.json. Keep the original spec beside its images. Existing output files at that stem are replaced. Use a fresh stem for revisions.
+Demo fixtures are temporary. Each stem produces only .pdf and .png. Keep the original spec beside its images. Existing output files at that stem are replaced. Use a fresh stem for revisions.
 
 ## Quantitative
 
@@ -20,7 +20,7 @@ The demo emits complete synthetic quantitative and qualitative JSON examples wit
             {"name":"Ours","x":[1,2,4],"y":[74,79,86]}]}]}
 ```
 
-- Pass width in inches from the manuscript (TeX points / 72.27). Fallback single 3.25 or double 6.75. Specify height in inches for quantitative panels, cols for layout, dpi for raster resolution (400 default), font for an installed family. Use at least 7.5 pt at final size as a working target. Increase if required. Do not scale down unreadable figures.
+- Pass width in inches from the manuscript (TeX points / 72.27). Default venue icml uses 3.25 or 6.75 inches. Set venue to cvpr or iccv for 3.281 or 6.875. Specify height in inches for quantitative panels, cols for layout, dpi for raster resolution (300 default), font for an installed family. Use at least 7 pt at final size as a working target. Increase if required. Do not scale down unreadable figures.
 - Copy the same top-level order list including absent methods into every spec. Override colors by name via colors object. Highlight defaults to Ours, override with highlight. Use one legend for matched methods. Verify legends in mixed mark types. Split comparisons with more than six baselines.
 - Each panel requires xlabel, ylabel, kind and series. Optional title, xlim, ylim, xlog, ylog and ref (vertical). Check limits do not hide outliers. line/scatter/roc/pr use x,y arrays. Pass ROC and PR fractions in [0,1]. Supply lo, hi and interval text for a band on a line. No smoothing or implicit aggregation.
 - bar uses panel labels and each series y, optional symmetric err plus interval description. delta takes one series of signed y values and panel labels in display order. Use sufficient height for all categories.

@@ -5,7 +5,7 @@ Mac, Linux SSH 서버, Docker에서 함께 사용하는 개인 연구용 Codex �
 | 스킬 | 용도 | 참고 자료 |
 | --- | --- | --- |
 | [paper-writing](skills/paper-writing/SKILL.md) | 연구의 차별점 정리, 영문 초안 작성, 주장과 실험 근거 검토 | [AD 작성 가이드](skills/paper-writing/references/ad.md) · [표현과 주장 강도](skills/paper-writing/references/language.md) |
-| [paper-visualization](skills/paper-visualization/SKILL.md) | 정량 그래프, 정성 비교 패널, 공통 색상 척도와 확대 영역 | [입력 형식](skills/paper-visualization/references/format.md) · [디자인 프리셋](skills/paper-visualization/references/design.md) |
+| [paper-visualization](skills/paper-visualization/SKILL.md) | 프로젝트별 정량·정성 Figure 스크립트 작성과 PNG·PDF 출력 | [입력 형식](skills/paper-visualization/references/format.md) · [디자인 프리셋](skills/paper-visualization/references/design.md) |
 
 ## 이미 설정한 기기에서 업데이트
 
@@ -89,7 +89,9 @@ python3 -B ~/.agents/skills/paper-writing/scripts/audit_writing.py --ad intro.te
 
 ### 실험 결과 시각화
 
-연구용 Figure와 MP4 생성 코드를 작성하거나 수정할 때 프로젝트에 `scripts/paper_style.py`를 복사하고 `scripts/example.py`처럼 축을 만들기 전에 `paper.configure(video=video)`를 호출합니다. JSON은 선택 사항입니다. 기본 형식은 Times New Roman, 흰 배경, 얇은 검정 축, 안쪽 눈금, 구분되는 선과 마커입니다. 영상은 프레임 간 축과 색상 범위를 고정합니다.
+Codex가 프로젝트의 실제 데이터 구조와 실행 방식에 맞춰 독립 실행 가능한 Figure 스크립트를 작성하거나 기존 코드를 수정합니다. 예제는 디자인 참고용입니다. 설치 경로와 전용 JSON에 의존하지 않습니다. 각 Figure는 같은 이름의 PNG(300 dpi)와 PDF만 저장합니다. MP4는 별도 영상 요청에만 적용합니다.
+
+기본값은 Times New Roman, 축 라벨 8 pt, 눈금과 범례 7 pt, 왼쪽과 아래쪽 축, 얇은 회색 격자, 채운 원형 마커입니다. 제안 방법은 주홍색으로 표시합니다. 학회별 지면 폭과 흑백 인쇄 옵션도 지원합니다.
 
 폰트 파일 폴더는 `PAPER_FONT_DIR`로 지정합니다. Times New Roman이 없으면 경고와 함께 대체 서체를 사용합니다. 최종 제출 시 `PAPER_STRICT_FONT=1`을 설정하면 지정 폰트가 없을 때 출력을 중단합니다. MP4 예제는 H.264 인코딩을 지원하는 FFmpeg가 필요합니다.
 
@@ -100,7 +102,7 @@ python3 -B ~/.agents/skills/paper-visualization/scripts/example.py ./paper-demo 
 
 프로젝트에서 항상 적용하려면 AGENTS.md에 다음 지침을 추가할 수 있습니다.
 
-> 연구용 Figure 또는 MP4 생성 스크립트를 작성하거나 수정할 때 $paper-visualization을 사용하고 프로젝트 공통 paper_style.py를 재사용한다.
+> 연구용 Figure 또는 MP4 생성 스크립트를 작성하거나 수정할 때 $paper-visualization을 사용하고 프로젝트에 맞게 코드를 작성한다. 정적 Figure는 PNG와 PDF만 저장한다.
 
 ```text
 $paper-visualization
@@ -108,7 +110,7 @@ results.csv의 방법별 가중 ECDF를 그리고 residual ratio 1에 기준선�
 정성 비교는 Input, GT, Baseline, Ours 순서로 배치하고 같은 샘플에는 동일한 ROI를 적용해줘.
 ```
 
-시각화에는 Python 3.9 이상이 필요합니다. 아래 명령은 현재 Python 환경에 의존성을 설치하고 합성 데이터로 PDF, SVG, PNG와 설정 파일을 생성합니다.
+시각화에는 Python 3.9 이상이 필요합니다. 아래 명령은 현재 Python 환경에 의존성을 설치하고 합성 데이터로 PNG와 PDF만 생성합니다.
 
 ```bash
 python3 -m pip install "matplotlib>=3.6" "numpy>=1.23" "Pillow>=9"

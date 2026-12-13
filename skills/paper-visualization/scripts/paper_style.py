@@ -8,7 +8,24 @@ from matplotlib.animation import FFMpegWriter
 from cycler import cycler
 
 FAMILY = "Times New Roman"
-COLORS = ("#202020", "#25558B", "#A33031", "#26674F", "#735485", "#895323", "#526574")
+COLORS = ("#0072B2", "#009E73", "#CC79A7", "#56B4E9", "#E69F00", "#000000", "#F0E442")
+FOCUS = "#D55E00"
+WIDTHS = {"cvpr": (3.281, 6.875), "iccv": (3.281, 6.875), "icml": (3.25, 6.75),
+          "eccv": (4.803, 4.803), "neurips": (5.5, 5.5), "iclr": (5.5, 5.5)}
+
+def width(venue="icml", *, full=False):
+    """Approximate inches. Prefer measured manuscript dimensions."""
+    return WIDTHS[venue.lower()][int(full)]
+
+def method_colors(order, highlight="Ours"):
+    """Pass the full project order even when a panel omits methods."""
+    order = list(order)
+    base = [n for n in order if n != highlight]
+    if len(order) != len(set(order)) or len(base) > len(COLORS):
+        raise ValueError("Use unique names and at most seven baselines")
+    colors = dict(zip(base, COLORS))
+    return {n: FOCUS if n == highlight else colors[n] for n in order}
+
 DASH = ("-", "--", "-.", ":", (0, (6, 2, 1, 2)), (0, (3, 1)), (0, (1, 1)))
 MARK = ("o", "s", "^", "D", "v", "P", "X")
 
@@ -24,7 +41,7 @@ def configure(*, font=FAMILY, strict=None, video=False):
         for path in sorted(folder.iterdir()):
             if path.suffix.lower() in (".ttf", ".otf", ".ttc"):
                 fm.fontManager.addfont(str(path))
-    for candidate in dict.fromkeys([font, "Liberation Serif", "STIXGeneral", "DejaVu Serif"]):
+    for candidate in dict.fromkeys([font, "Times", "Liberation Serif", "Nimbus Roman", "TeX Gyre Termes", "STIXGeneral", "DejaVu Serif"]):
         try:
             path = fm.findfont(fm.FontProperties(family=[candidate]), fallback_to_default=False)
             family = fm.FontProperties(fname=path).get_name()
@@ -41,45 +58,47 @@ def configure(*, font=FAMILY, strict=None, video=False):
         warnings.warn(message, stacklevel=2)
     mpl.rcdefaults()
     mpl.rcParams.update({
-        "font.family": [family], "font.size": 9, "font.weight": "normal",
+        "font.family": [family], "font.size": 8, "font.weight": "normal",
         "mathtext.fontset": "stix", "text.usetex": False,
-        "axes.titlesize": 9, "axes.titleweight": "normal", "axes.labelsize": 9,
-        "axes.edgecolor": "black", "axes.linewidth": .65, "axes.grid": False,
+        "axes.titlesize": 8, "axes.titleweight": "normal", "axes.labelsize": 8,
+        "axes.edgecolor": "black", "axes.linewidth": .6, "axes.grid": True,
+        "axes.spines.top": False, "axes.spines.right": False, "axes.axisbelow": True,
+        "grid.alpha": .35, "grid.linewidth": .4, "grid.linestyle": "-",
+        "axes.labelpad": 2, "axes.titlepad": 3, "errorbar.capsize": 1.5,
         "axes.facecolor": "white", "figure.facecolor": "white", "savefig.facecolor": "white",
-        "axes.prop_cycle": cycler(color=COLORS) + cycler(linestyle=DASH),
-        "xtick.labelsize": 8, "ytick.labelsize": 8, "legend.fontsize": 8,
-        "legend.frameon": False, "legend.handlelength": 2.5, "legend.labelspacing": .28,
-        "legend.borderaxespad": .45, "lines.linewidth": 1.15, "lines.markersize": 3.8,
-        "lines.markeredgewidth": .8, "lines.markerfacecolor": "white",
-        "pdf.fonttype": 42, "ps.fonttype": 42, "svg.fonttype": "none",
-        "svg.hashsalt": "research-paper", "savefig.dpi": 400,
-        "figure.dpi": 240 if video else 120, "savefig.bbox": None,
+        "axes.prop_cycle": cycler(color=COLORS),
+        "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7,
+        "legend.frameon": False, "legend.handlelength": 1.6, "legend.handletextpad": .4,
+        "legend.borderaxespad": .3, "legend.columnspacing": 1,
+        "lines.linewidth": 1.2, "lines.markersize": 3.5,
+        "pdf.fonttype": 42, "ps.fonttype": 42, "savefig.dpi": 300,
+        "figure.dpi": 240 if video else 150, "savefig.bbox": None,
     })
     for axis in ("x", "y"):
-        mpl.rcParams.update({axis+"tick.direction":"in",axis+"tick.major.width":.65,
-                             axis+"tick.major.size":3,axis+"tick.major.pad":3,
-                             axis+"tick.minor.size":1.6,axis+"tick.minor.width":.45})
+        mpl.rcParams.update({axis+"tick.direction":"out", axis+"tick.major.width":.6,
+                             axis+"tick.major.size":2.5, axis+"tick.major.pad":2,
+                             axis+"tick.minor.size":1.5, axis+"tick.minor.width":.4})
     return family
 
-def series(index, *, markers=True):
-    """Use the same zero-based method index throughout one manuscript."""
+def series(index, *, color=None, markers=True, mono=False):
     if not 0 <= index < len(COLORS):
-        raise ValueError("Use a stable index 0..6 or split the panels")
-    return dict(color=COLORS[index], linestyle=DASH[index], linewidth=1.15,
-                marker=MARK[index] if markers else None, markersize=3.8,
-                markerfacecolor="white", markeredgewidth=.8)
+        raise ValueError("Split panels with more than seven series")
+    return dict(color="black" if mono else color or COLORS[index],
+                linestyle=DASH[index] if mono else "-", linewidth=1.2,
+                marker=(MARK[index] if mono else "o") if markers else None,
+                markersize=3.5, markerfacecolor="white" if mono else "auto",
+                markeredgewidth=.7)
 
-def panel(ax, letter, text):
-    """Attach the identifier below the x label, inside layout calculations."""
-    label = ax.get_xlabel()
-    ax.set_xlabel((label+"\n" if label else "")+f"({letter}) {text}".rstrip(), linespacing=1.5)
+def panel(ax, letter, text=""):
+    ax.set_title(f"({letter}) {text}".rstrip(), loc="left", fontweight="bold", fontsize=8)
 
-def save(fig, stem, formats=("pdf","png")):
+def save(fig, stem, *, dpi=300):
+    """Write exactly two files at the designed physical size."""
     stem=Path(stem)
     stem.parent.mkdir(parents=True,exist_ok=True)
     fig.canvas.draw()
-    for fmt in formats:
-        fig.savefig(str(stem)+"."+fmt, dpi=400, bbox_inches=None)
+    for fmt in ("png", "pdf"):
+        fig.savefig(str(stem)+"."+fmt, dpi=dpi, bbox_inches=None)
 
 def movie(fig, update, frames, path, *, fps=30, width=1920, height=1080):
     """Update existing artists. Preallocate axes and use fixed limits before calling."""

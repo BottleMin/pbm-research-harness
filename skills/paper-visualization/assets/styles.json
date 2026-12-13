@@ -1,16 +1,18 @@
 {
   "paper": {
-    "spines": "box",
-    "ticks": 3,
-    "grid": "none",
+    "spines": "left+bottom",
+    "ticks": 2.5,
+    "grid": "both",
     "legend": "shared",
     "letters": true,
-    "font_size": 9,
+    "font_size": 8,
     "gap_pt": 1.6,
     "header_pad": 3,
     "roi_color": "#B42022",
     "opacity": 0.68,
-    "mask_color": "#D62024"
+    "mask_color": "#D62024",
+    "grid_width": 0.4,
+    "grid_color": "#B0B0B0"
   },
   "scaling": {
     "palette": [

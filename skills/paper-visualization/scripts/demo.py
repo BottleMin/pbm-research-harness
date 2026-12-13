@@ -5,13 +5,16 @@ import numpy as np
 from PIL import Image
 from render import render
 
-d=Path(sys.argv[1])
+from tempfile import TemporaryDirectory
+output=Path(sys.argv[1])
+work=TemporaryDirectory()
+d=Path(work.name)
 d.mkdir(exist_ok=True,parents=True)
 def run(name,spec):
     spec["note"]="Synthetic demonstration only"
     path=d/(name+".json")
     path.write_text(json.dumps(spec,indent=2))
-    render(path,d/name)
+    render(path,output/name)
 
 names=["Baseline","Ours"]
 def panel(kind,title,xlabel,ylabel,series,**more):
@@ -71,3 +74,5 @@ for i in range(2):
         frames.append(fname)
     strip.append(dict(cells=frames))
 run("strip",dict(style="strip",columns=list("1234567"),rows=strip))
+
+work.cleanup()
