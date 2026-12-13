@@ -1,8 +1,8 @@
 interface:
   display_name: Paper Visualization
-  short_description: 논문용 정량 그래프와 정성 비교 패널을 일관된 스타일로 제작
-  default_prompt: Use $paper-visualization to turn my experimental results into paper-ready
-    quantitative plots and qualitative comparison panels.
+  short_description: 논문용 Figure와 MP4 생성 코드를 공통 스타일로 작성
+  default_prompt: Use $paper-visualization to write a portable script for research
+    figures and MP4s.
   icon_small: assets/icon.svg
   icon_large: assets/icon.svg
 policy:

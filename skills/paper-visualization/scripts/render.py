@@ -8,6 +8,7 @@ from matplotlib.colors import Normalize
 from matplotlib.patches import Rectangle
 import numpy as np
 from PIL import Image
+import paper_style as paper
 
 COLORS = ["#0072B2","#008569","#8356A2","#966700","#4D6472","#B84F8B"]
 MARKERS = ["o","s","^","D","v","P"]
@@ -30,14 +31,10 @@ def resolve(c):
     styles=json.loads((Path(__file__).resolve().parents[1]/"assets/styles.json").read_text())
     kinds={p["kind"] for p in c.get("panels",[])}
     if kinds:
-        default="signed" if kinds=={"delta"} else "classic"
-        if kinds=={"line"}:
-            default="schedule" if any(len(s["x"])>14 for p in c["panels"] for s in p["series"]) else "scaling"
-        valid={"classic","schedule","scaling","signed"}
+        valid={"paper","classic","schedule","scaling","signed"}
     else:
-        default="mask" if any(isinstance(a,dict) and "mask" in a for r in c["rows"] for a in r["cells"]) else "classic"
-        valid={"mask","strip","classic"}
-    key=c.get("style",default)
+        valid={"paper","mask","strip","classic"}
+    key=c.get("style","paper")
     check(key in valid,"Incompatible style")
     if key=="signed":
         check(kinds=={"delta"},"signed requires delta panels")
@@ -79,6 +76,8 @@ def quantitative(c,w):
     rows=(len(panels)+cols-1)//cols
     names=list(dict.fromkeys(s["name"] for p in panels for s in p["series"]))
     order=c.get("order",sorted(names))
+    if variant=="paper":
+        check(len(order)<=len(paper.COLORS),"Split method groups or extend the shared style registry")
     check(set(names)<=set(order) and len(order)==len(set(order)),"Fix method order")
     focus=c.get("highlight","Ours")
     others=[k for k in order if k!=focus]
@@ -88,6 +87,8 @@ def quantitative(c,w):
         h=w/cols*d["height_ratio"]*rows
     if variant=="signed":
         h=rows*(.78+max(len(p["labels"]) for p in panels)*.19)
+    if variant=="paper":
+        h=2.43*rows+.30
     fig,axes=plt.subplots(rows,cols,squeeze=False,figsize=(w,c.get("height",h)))
     handles={}
     for j,(ax,p) in enumerate(zip(axes.flat,panels)):
@@ -118,6 +119,8 @@ def quantitative(c,w):
             if "palette" in d:
                 check(slot<len(d["palette"]),"Extend design.palette to match order")
                 color=c.get("colors",{}).get(name,d["palette"][slot])
+            if variant=="paper":
+                color=c.get("colors",{}).get(name,paper.COLORS[slot])
             style=dict(color=color,label=name)
             if kind=="ecdf":
                 a=array(s["values"])
@@ -137,7 +140,10 @@ def quantitative(c,w):
                     width=.8/len(series)
                     err=array(s["err"]) if "err" in s else None
                     check(err is None or (len(err)==len(y) and min(err)>=0 and s.get("interval")),"Specify err and interval definition")
-                    ax.bar(x+(k-(len(series)-1)/2)*width,y,width*.94,yerr=err,capsize=2,**style)
+                    bar_kw=dict(edgecolor="black",linewidth=.5,hatch=["","///","...","xx","++","oo","--"][slot]) if variant=="paper" else {}
+                    if variant=="paper":
+                        style["color"]=["#F3F3F3","#B7C8D9","#DCAFAA","#C1DACE","#D6C8DE","#E0C9AF","#DCE2E5"][slot] if name not in c.get("colors",{}) else color
+                    ax.bar(x+(k-(len(series)-1)/2)*width,y,width*.94,yerr=err,capsize=2,**style,**bar_kw)
                     ax.set_xticks(x,labels,rotation=p.get("rotation",0))
                 else:
                     ax.barh(x,y,color=np.where(y>=0,color,"#758593"),label=name)
@@ -145,7 +151,7 @@ def quantitative(c,w):
                     ax.invert_yaxis()
                     ax.axvline(0,color=".25",lw=.7)
             elif kind=="scatter":
-                ax.scatter(x,y,s=18,marker=d["markers"][slot%len(d["markers"])] if d.get("markers") else ("D" if hi else MARKERS[i]),**style)
+                ax.scatter(x,y,s=18,marker=paper.MARK[slot] if variant=="paper" else d["markers"][slot%len(d["markers"])] if d.get("markers") else ("D" if hi else MARKERS[i]),**style)
             else:
                 if kind in ("roc","pr"):
                     check(min(x)>=0 and max(x)<=1 and min(y)>=0 and max(y)<=1,"ROC/PR expects fractions")
@@ -157,6 +163,12 @@ def quantitative(c,w):
                     check(len(lo)==len(y)==len(up) and (lo<=up).all() and s.get("interval"),"Specify bounds and interval definition")
                     ax.fill_between(x,lo,up,color=color,alpha=.15,lw=0)
                 marker=("D" if hi else MARKERS[i]) if kind=="line" and len(x)<=14 else None
+                if variant=="paper":
+                    line=paper.series(slot,markers=kind=="line" and len(x)<=14)
+                    line.update(style)
+                    ax.plot(x,y,drawstyle="steps-post" if kind=="ecdf" else "default",**line)
+                    handles.setdefault(name,ax.lines[-1])
+                    continue
                 if d:
                     marker=d["markers"][slot%len(d["markers"])] if d["markers"] and kind=="line" else None
                 ax.plot(x,y,linewidth=d.get("line_width",1.6 if hi else 1.2),ls="-" if hi or d else LINES[i],
@@ -193,8 +205,11 @@ def quantitative(c,w):
                 getattr(ax,"set_"+axis+"scale")("log")
         title=p.get("title","")
         if d.get("legend")=="inside" and c.get("legend",len(series)>1):
-            ax.legend(loc=p.get("legend_loc","best"),frameon=d["legend_frame"],framealpha=.93,
+            ax.legend(loc=p.get("legend_loc","best"),frameon=d.get("legend_frame",False),framealpha=.93,
                       edgecolor="#CBCBCB",borderpad=.4,handlelength=1.7,labelspacing=.28)
+        if variant=="paper" and len(panels)>1 and d["letters"]:
+            paper.panel(ax,chr(97+j),title)
+            continue
         if len(panels)>1 and d.get("letters",True):
             title=f"({chr(97+j)}) "+title
         if title:
@@ -242,7 +257,7 @@ def grid(c,w,base):
                 return a
             img=read(value["image"]) if "image" in value else None
             if "mask" in value:
-                check(c["style"]=="mask" and img is not None and "map" not in value,"Use mask style with image + mask")
+                check(c["style"] in ("mask","paper") and img is not None and "map" not in value,"Use mask style with image + mask")
                 mask=read(value["mask"])
                 check(mask.ndim==2 and img.shape[:2]==mask.shape and img.ndim==3 and img.shape[2]==3 and img.dtype==np.uint8,"Require aligned RGB8 and scalar mask")
                 if "threshold" in value:
@@ -344,6 +359,8 @@ def render(spec,out):
         "xtick.labelsize":fs-.5,"ytick.labelsize":fs-.5,"legend.fontsize":fs-.5,"axes.spines.top":False,
         "axes.spines.right":False,"axes.linewidth":.65,"xtick.major.size":2.5,"ytick.major.size":2.5,
         "pdf.fonttype":42,"svg.fonttype":"none","svg.hashsalt":"paper-vis","savefig.facecolor":"white"})
+    if c["style"]=="paper":
+        c["resolved_font"]=paper.configure(font=c.get("font",paper.FAMILY))
     fig=quantitative(c,w) if "panels" in c else grid(c,w,spec.parent)
     fig.canvas.draw()
     renderer=fig.canvas.get_renderer()

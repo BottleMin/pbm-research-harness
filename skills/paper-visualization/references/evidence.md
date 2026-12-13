@@ -17,4 +17,4 @@ Use this purposive sample of eight papers for structural precedents. CVF observa
 
 Reuse these structures by experimental question. Start with the manuscript column width. Choose rows by samples and columns by methods by default. If transposing, keep sample labels in columns and method labels on rows. Apply the same transform to each registered sample. Provide separate blocks for mismatched resolutions. Use a single scale only for comparable values.
 
-Treat DejaVu Sans, 7.5–8.5 pt, a white background, restrained gray guides, blue baseline, orange focus, explicit symbols, ROI outlines and ECDF support as implementation choices. Preserve the project's existing registry if available. Keep signed differences and cost axes interpretable without color. Use real data and disclose interval construction. Do not infer metric values from a thumbnail.
+Apply the shared paper settings in scripts/paper_style.py. Preserve the project method registry and disclose interval construction. Never infer values from thumbnails.

@@ -89,7 +89,18 @@ python3 -B ~/.agents/skills/paper-writing/scripts/audit_writing.py --ad intro.te
 
 ### 실험 결과 시각화
 
-곡선은 `scaling` 또는 `schedule`, 변화량은 `signed`, 이진 마스크 비교는 `mask`, 연속 이미지는 `strip`을 선택합니다. 기존 형식은 `classic`입니다. 공통 디자인을 별도 JSON으로 저장하고 각 그림의 `theme`에 상대 경로를 지정하면 여러 세션에서 재사용할 수 있습니다. PDF의 폰트와 선 속성을 조사할 때는 PyMuPDF를 설치한 뒤 `scripts/inspect_style.py`를 사용합니다.
+연구용 Figure와 MP4 생성 코드를 작성하거나 수정할 때 프로젝트에 `scripts/paper_style.py`를 복사하고 `scripts/example.py`처럼 축을 만들기 전에 `paper.configure(video=video)`를 호출합니다. JSON은 선택 사항입니다. 기본 형식은 Times New Roman, 흰 배경, 얇은 검정 축, 안쪽 눈금, 구분되는 선과 마커입니다. 영상은 프레임 간 축과 색상 범위를 고정합니다.
+
+폰트 파일 폴더는 `PAPER_FONT_DIR`로 지정합니다. Times New Roman이 없으면 경고와 함께 대체 서체를 사용합니다. 최종 제출 시 `PAPER_STRICT_FONT=1`을 설정하면 지정 폰트가 없을 때 출력을 중단합니다. MP4 예제는 H.264 인코딩을 지원하는 FFmpeg가 필요합니다.
+
+```bash
+python3 -B ~/.agents/skills/paper-visualization/scripts/example.py ./paper-demo
+python3 -B ~/.agents/skills/paper-visualization/scripts/example.py ./paper-demo --video
+```
+
+프로젝트에서 항상 적용하려면 AGENTS.md에 다음 지침을 추가할 수 있습니다.
+
+> 연구용 Figure 또는 MP4 생성 스크립트를 작성하거나 수정할 때 $paper-visualization을 사용하고 프로젝트 공통 paper_style.py를 재사용한다.
 
 ```text
 $paper-visualization

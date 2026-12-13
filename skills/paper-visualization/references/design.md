@@ -1,6 +1,6 @@
 # Reproduce figure design
 
-Choose the visual grammar before rendering. Follow the user's example first, then an existing theme, then a compatible preset. The venue name alone does not specify a single style. Preserve actual data, units, class semantics and uncertainty. Never transfer values, conclusions, images or branding from a reference.
+Choose the visual grammar before rendering. Follow the user's example first, then an existing theme, then the paper preset. The venue name alone does not specify a single style. Preserve actual data, units, class semantics and uncertainty. Never transfer values, conclusions, images or branding from a reference.
 
 ## Match a supplied figure
 
@@ -20,9 +20,10 @@ These designs generalize visual properties. RGB, dimensions and line weights are
 | signed | Zero-centered horizontal bars, muted red/teal by sign, labels opposite bars, signed values at tips | [CLIP](https://proceedings.mlr.press/v139/radford21a/radford21a.pdf), ICML 2021 Fig. 4 |
 | mask | Narrow gutters, one header per method, registered source pixels under red binary highlights | [WinCLIP](https://openaccess.thecvf.com/content/CVPR2023/papers/Jeong_WinCLIP_Zero-Few-Shot_Anomaly_Classification_and_Segmentation_CVPR_2023_paper.pdf), CVPR 2023 Fig. 5 |
 | strip | Touching cells, no axes or headers, matched steps in aligned rows | Improved DDPM Fig. 3 |
+| paper | Times New Roman, boxed axes, inward ticks, hollow markers, no grid | Default for all new plots and grids |
 | classic | Original shared key, horizontal guides, accent color and optional aligned ROI | Mixed plots, continuous score maps, legacy specs |
 
-Set style explicitly on new specs. Bare line specs use scaling for up to 14 points per series, schedule otherwise. Delta-only specs use signed. Image cells with mask use mask. Other bare specs use classic. For older outputs set style to classic to retain the previous design. Use strip explicitly only when the caption or row labels explain sequence order. For dense scaling curves marker spacing is decimated without dropping data. In color-sensitive comparisons use distinct markers as well as hue.
+Set style explicitly on new specs. All unstyled specs use paper. Other presets require explicit selection. For older outputs set style to classic to retain the previous design. Use strip explicitly only when the caption or row labels explain sequence order. For dense scaling curves marker spacing is decimated without dropping data. In color-sensitive comparisons use distinct markers as well as hue.
 
 Example theme for several experiments, stored as curves.json:
 
