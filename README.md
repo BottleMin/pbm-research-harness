@@ -5,7 +5,7 @@ Mac, Linux SSH 서버, Docker에서 함께 사용하는 개인 연구용 Codex �
 | 스킬 | 용도 | 참고 자료 |
 | --- | --- | --- |
 | [paper-writing](skills/paper-writing/SKILL.md) | 연구의 차별점 정리, 영문 초안 작성, 주장과 실험 근거 검토 | [AD 작성 가이드](skills/paper-writing/references/ad.md) · [표현과 주장 강도](skills/paper-writing/references/language.md) |
-| [paper-visualization](skills/paper-visualization/SKILL.md) | 정량 그래프, 정성 비교 패널, 공통 색상 척도와 확대 영역 | [입력 형식](skills/paper-visualization/references/format.md) · [논문 8편 분석](skills/paper-visualization/references/evidence.md) |
+| [paper-visualization](skills/paper-visualization/SKILL.md) | 정량 그래프, 정성 비교 패널, 공통 색상 척도와 확대 영역 | [입력 형식](skills/paper-visualization/references/format.md) · [디자인 프리셋](skills/paper-visualization/references/design.md) |
 
 ## 이미 설정한 기기에서 업데이트
 
@@ -88,6 +88,8 @@ python3 -B ~/.agents/skills/paper-writing/scripts/audit_writing.py --ad intro.te
 검사 결과는 검토할 표현의 위치를 알려줍니다. 최초성, 통계적 유의성, 인용의 타당성은 관련 논문과 실험 자료에서 별도로 확인합니다.
 
 ### 실험 결과 시각화
+
+곡선은 `scaling` 또는 `schedule`, 변화량은 `signed`, 이진 마스크 비교는 `mask`, 연속 이미지는 `strip`을 선택합니다. 기존 형식은 `classic`입니다. 공통 디자인을 별도 JSON으로 저장하고 각 그림의 `theme`에 상대 경로를 지정하면 여러 세션에서 재사용할 수 있습니다. PDF의 폰트와 선 속성을 조사할 때는 PyMuPDF를 설치한 뒤 `scripts/inspect_style.py`를 사용합니다.
 
 ```text
 $paper-visualization

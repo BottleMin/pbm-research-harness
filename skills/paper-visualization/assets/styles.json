@@ -1,0 +1,29 @@
+{
+  "scaling": {
+    "palette": ["#1675C8","#39AA39","#ED5454","#8055AC","#B67212","#217C83"],
+    "markers": ["s","^","o","D","P","v"], "marker_size": 4.5, "line_width": 1.25,
+    "grid": "both", "grid_color": "#E4E4E4", "grid_width": 0.55,
+    "spines": "none", "ticks": 0, "legend": "inside", "legend_frame": true,
+    "height_ratio": 0.78, "font": "DejaVu Sans", "font_size": 8, "letters": false
+  },
+  "schedule": {
+    "palette": ["#1F77B4","#FF7F0E","#2CA02C","#D62728","#9467BD","#8C564B"],
+    "markers": [], "marker_size": 0, "line_width": 1.25,
+    "grid": "none", "spines": "box", "ticks": 3, "legend": "inside", "legend_frame": true,
+    "height_ratio": 0.68, "font": "DejaVu Sans", "font_size": 8, "letters": false
+  },
+  "signed": {
+    "positive": "#59A08F", "negative": "#A84D43", "bar_height": 0.88,
+    "grid": "none", "spines": "bottom", "ticks": 2.5, "font": "DejaVu Sans",
+    "font_size": 8, "letters": false, "legend": "none", "decimals": 1
+  },
+  "mask": {
+    "gap_pt": 1.5, "font": "DejaVu Serif", "font_size": 8, "header_pad": 3,
+    "mask_color": "#EF2222", "opacity": 0.68, "roi_color": "#FFDD55"
+  },
+  "strip": {
+    "gap_pt": 0, "font": "DejaVu Sans", "font_size": 8, "headers": false,
+    "header_pad": 0, "roi_color": "#FFDD55"
+  },
+  "classic": {}
+}

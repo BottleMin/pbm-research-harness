@@ -1,5 +1,7 @@
 # Renderer contract
 
+Read design.md for style, theme and design overrides. Style-specific geometry and color choices override classic defaults below.
+
 Use Python 3.9+ with matplotlib >=3.6, numpy >=1.23 and Pillow >=9. Run from the skill folder or use absolute script paths. Keep outputs outside the skill.
 
 ```sh
