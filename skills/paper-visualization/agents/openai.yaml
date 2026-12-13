@@ -1,0 +1,14 @@
+interface:
+  display_name: Paper Visualization
+  short_description: 논문용 정량 그래프와 정성 비교 패널을 일관된 스타일로 제작
+  default_prompt: Use $paper-visualization to turn my experimental results into paper-ready
+    quantitative plots and qualitative comparison panels.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true
