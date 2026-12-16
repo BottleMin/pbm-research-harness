@@ -6,7 +6,7 @@ Mac, Linux SSH 서버, Dev Container에서 사용하는 개인 Codex 설정을 �
 | --- | --- | --- |
 | [개인 저장소 스킬](#개인-저장소-스킬) | `paper-writing`, `paper-visualization` | 이 저장소의 [skills/](skills/)에서 복사 |
 | [외부 스킬](#외부-스킬) | `interview-me` | 원작자의 GitHub 저장소에서 개별 설치 |
-| [글로벌 프롬프트](#글로벌-프롬프트) | 모든 프로젝트에 적용할 작업 원칙 | Codex 홈의 `AGENTS.md`에 작성 |
+| [글로벌 프롬프트](#글로벌-프롬프트) | 모든 프로젝트에 적용할 작업 원칙 | [원본](root/.codex/AGENTS.md)을 `bash install-global.sh`로 설치 |
 
 **에이전트 실행 규칙** — 요청한 구분의 실행 절차만 수행하고 검증 결과를 보고합니다. 확인만 요청받으면 검증 단계만 수행합니다. 실패하면 중단하고 실패한 명령과 원인을 보고합니다.
 
@@ -126,33 +126,28 @@ python3 -B ~/.agents/skills/paper-visualization/scripts/demo.py ./paper-demo
 
 ## 글로벌 프롬프트
 
-모든 프로젝트에서 지킬 작업 원칙은 `~/.codex/AGENTS.md`에 작성합니다. `CODEX_HOME`을 지정했다면 `$CODEX_HOME/AGENTS.md`를 사용합니다. 특정 프로젝트의 실행 명령, 데이터 경로, 평가 규칙은 해당 프로젝트의 `AGENTS.md`에 둡니다.
-
-### 구성 예시
-
-현재 사용하는 연구·개발 지침을 여섯 가지 원칙으로 요약했습니다.
-
-```markdown
-# 연구 및 개발 원칙
-
-- 자율성 — 먼저 자료와 코드를 조사하고, 결과에 큰 영향을 주는 결정이나 진행을 막는 문제만 질문한다.
-- 실행과 검증 — 완료 기준을 정하고 구현부터 실행, 오류 수정, 결과 확인까지 수행한다.
-- 엔지니어링 — 기존 관례를 따르고 요구사항을 충족하는 가장 단순한 구현을 선택한다.
-- 연구 신뢰성 — 데이터 누수와 비교 조건을 점검하고 실험 설정, 시드, 의존성을 기록한다. 관측 결과와 가설을 구분한다.
-- 과학적 시각화 — 연구 질문에 맞는 그래프를 선택하고 단위, 축척, 색상을 일관되게 사용한다. 변동성과 불확실성을 충실히 표시한다.
-- 소통 — 결과와 근거를 먼저 제시하고 가정, 미검증 항목, 한계를 간결하게 밝힌다.
-```
+| 항목 | 경로 |
+| --- | --- |
+| 저장소 원본 | [root/.codex/AGENTS.md](root/.codex/AGENTS.md) |
+| root 계정 설치 위치 | `/root/.codex/AGENTS.md` |
+| 일반 계정 설치 위치 | `$HOME/.codex/AGENTS.md` |
 
 ### 실행
 
-아래 명령으로 대상 경로를 확인합니다. 글로벌 지침 변경을 요청받으면 기존 파일을 읽고 요청한 원칙만 병합합니다. 파일이 없으면 생성하고, 예시 전체로 기존 지침을 덮어쓰지 않습니다.
+저장소 루트에서 [설치 스크립트](install-global.sh)를 실행합니다. 서버나 컨테이너의 `/root/.codex/AGENTS.md`에 설치하려면 해당 환경에서 `HOME=/root`인 root 계정으로 실행합니다.
 
 ```bash
-printf '%s\n' "${CODEX_HOME:-$HOME/.codex}/AGENTS.md"
+bash install-global.sh
 ```
+
+기존 파일이 다르면 백업 경로를 출력한 뒤 원본으로 교체합니다. 같은 파일은 유지하고 심볼릭 링크가 있으면 중단합니다. 개인 스킬 설치 명령인 `bash install.sh`는 글로벌 프롬프트를 변경하지 않습니다.
 
 ### 검증
 
-대상 파일을 다시 읽어 요청한 지침과 기존 지침이 유지되는지 확인합니다. 새 세션에서 “현재 적용 중인 글로벌 지침과 프로젝트 지침을 구분해서 요약해 줘”라고 요청해 실제 적용 여부를 확인합니다.
+```bash
+bash install-global.sh --check
+```
 
-적용 순서와 예외는 [Codex 공식 AGENTS.md 가이드](https://developers.openai.com/codex/guides/agents-md/)에서 확인할 수 있습니다.
+`OK /root/.codex/AGENTS.md`와 종료 코드 0은 root 계정의 설치본과 원본이 일치한다는 뜻입니다. 파일이 없거나 내용이 다르면 `MISMATCH`를 출력합니다.
+
+새 Codex 세션에서 적용된 지침을 확인합니다. `CODEX_HOME`이 다른 경로를 가리키거나 `AGENTS.override.md`가 있으면 [Codex 공식 가이드](https://developers.openai.com/codex/guides/agents-md/)에서 적용 순서를 확인합니다.
