@@ -1,12 +1,11 @@
 # byungmin-codex
 
-Mac, Linux SSH 서버, Dev Container에서 사용하는 개인 Codex 설정을 정리합니다.
+Mac, Linux SSH 서버, Dev Container에서 사용하는 Codex 스킬의 설치 및 검증 방법을 정리합니다.
 
 | 구분 | 항목 | 설정 방법 |
 | --- | --- | --- |
 | [개인 저장소 스킬](#개인-저장소-스킬) | `paper-writing`, `paper-visualization` | 이 저장소의 [skills/](skills/)에서 복사 |
 | [외부 스킬](#외부-스킬) | `interview-me` | 원작자의 GitHub 저장소에서 개별 설치 |
-| [글로벌 프롬프트](#글로벌-프롬프트) | 모든 프로젝트에 적용할 작업 원칙 | [원본](root/.codex/AGENTS.md)을 `bash install-global.sh`로 설치 |
 
 **에이전트 실행 규칙** — 요청한 구분의 실행 절차만 수행하고 검증 결과를 보고합니다. 확인만 요청받으면 검증 단계만 수행합니다. 실패하면 중단하고 실패한 명령과 원인을 보고합니다.
 
@@ -91,10 +90,6 @@ python3 -B ~/.agents/skills/paper-visualization/scripts/example.py ./paper-demo
 python3 -B ~/.agents/skills/paper-visualization/scripts/example.py ./paper-demo --video
 ```
 
-프로젝트에서 항상 적용하려면 AGENTS.md에 다음 지침을 추가할 수 있습니다.
-
-> 연구용 Figure 또는 MP4 생성 스크립트를 작성하거나 수정할 때 $paper-visualization을 사용하고 프로젝트에 맞게 코드를 작성한다. 정적 Figure는 PNG와 PDF만 저장한다.
-
 ```text
 $paper-visualization
 results.csv의 방법별 가중 ECDF를 그리고 residual ratio 1에 기준선을 표시해줘.
@@ -123,31 +118,3 @@ python3 -B ~/.agents/skills/paper-visualization/scripts/demo.py ./paper-demo
 ### 검증
 
 설치된 `interview-me/SKILL.md`의 경로와 `name: interview-me`를 확인합니다. 새 세션에서 스킬 인식 여부를 별도로 확인하고, 확인하지 못했다면 파일 설치 여부만 보고합니다.
-
-## 글로벌 프롬프트
-
-| 항목 | 경로 |
-| --- | --- |
-| 저장소 원본 | [root/.codex/AGENTS.md](root/.codex/AGENTS.md) |
-| root 계정 설치 위치 | `/root/.codex/AGENTS.md` |
-| 일반 계정 설치 위치 | `$HOME/.codex/AGENTS.md` |
-
-### 실행
-
-저장소 루트에서 [설치 스크립트](install-global.sh)를 실행합니다. 서버나 컨테이너의 `/root/.codex/AGENTS.md`에 설치하려면 해당 환경에서 `HOME=/root`인 root 계정으로 실행합니다.
-
-```bash
-bash install-global.sh
-```
-
-기존 파일이 다르면 백업 경로를 출력한 뒤 원본으로 교체합니다. 같은 파일은 유지하고 심볼릭 링크가 있으면 중단합니다. 개인 스킬 설치 명령인 `bash install.sh`는 글로벌 프롬프트를 변경하지 않습니다.
-
-### 검증
-
-```bash
-bash install-global.sh --check
-```
-
-`OK /root/.codex/AGENTS.md`와 종료 코드 0은 root 계정의 설치본과 원본이 일치한다는 뜻입니다. 파일이 없거나 내용이 다르면 `MISMATCH`를 출력합니다.
-
-새 Codex 세션에서 적용된 지침을 확인합니다. `CODEX_HOME`이 다른 경로를 가리키거나 `AGENTS.override.md`가 있으면 [Codex 공식 가이드](https://developers.openai.com/codex/guides/agents-md/)에서 적용 순서를 확인합니다.
