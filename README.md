@@ -14,16 +14,6 @@ Mac, Linux SSH 서버, Docker에서 함께 사용하는 개인 연구용 Codex �
 
 Codex를 실행하는 환경에서 아래 명령을 실행합니다. Remote SSH에서는 원격 터미널, Dev Container에서는 컨테이너 내부를 사용합니다. Git과 GitHub CLI가 필요합니다.
 
-### 최초 인증
-
-비공개 저장소에 접근할 수 있는 계정으로 한 번 로그인합니다. 이미 인증했다면 다음 단계로 넘어갑니다.
-
-```bash
-gh auth login --hostname github.com --git-protocol https --web
-gh auth status
-gh auth setup-git
-```
-
 ### 실제 파일 복사
 
 **처음 설치할 때와 업데이트할 때 모두 아래 블록을 실행합니다.** 저장소를 내려받고 두 스킬의 전체 폴더를 `~/.agents/skills/`에 복사합니다. 설치 후에는 저장소와 독립적으로 동작합니다.
