@@ -84,6 +84,12 @@ ls -ld "$HOME/.agents/skills/paper-writing" "$HOME/.agents/skills/paper-visualiz
 
 두 줄 모두 권한 표시가 `d`로 시작하면 실제 디렉터리입니다. 저장소에서 `git pull`만 실행하면 설치본은 그대로 유지됩니다. 기존 링크 방식의 `codex-sync pull`과 `launch` 대신 위 복사 블록을 사용합니다.
 
+### [interview-me](skills/agent-skills-main/skills/interview-me/SKILL.md) 별도 설치
+
+Codex에 아래 문장을 입력하세요.
+
+> Addy Osmani의 `interview-me` 스킬을 설치해 줘. (https://github.com/addyosmani/agent-skills / `interview-me`)
+
 ## Codex에서 사용
 
 새 세션에서 `/skills`로 두 스킬을 확인합니다. 아래 예시의 입력 파일명은 프로젝트에 맞게 바꿉니다.
