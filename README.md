@@ -2,12 +2,15 @@
 
 Mac, Linux SSH 서버, Docker에서 함께 사용하는 개인 연구용 Codex 스킬 모음입니다.
 
+- [로컬 설치](#로컬-설치) — `paper-writing`, `paper-visualization`
+- [별도 설치](#별도-설치) — `interview-me`
+
+## 로컬 설치
+
 | 스킬 | 용도 | 참고 자료 |
 | --- | --- | --- |
 | [paper-writing](skills/paper-writing/SKILL.md) | 연구의 차별점 정리, 영문 초안 작성, 주장과 실험 근거 검토 | [AD 작성 가이드](skills/paper-writing/references/ad.md) · [표현과 주장 강도](skills/paper-writing/references/language.md) |
 | [paper-visualization](skills/paper-visualization/SKILL.md) | 프로젝트별 정량·정성 Figure 스크립트 작성과 PNG·PDF 출력 | [입력 형식](skills/paper-visualization/references/format.md) · [디자인 프리셋](skills/paper-visualization/references/design.md) |
-
-## 설치와 업데이트
 
 Codex를 실행하는 환경에서 아래 명령을 실행합니다. Remote SSH에서는 원격 터미널, Dev Container에서는 컨테이너 내부를 사용합니다. Git과 GitHub CLI가 필요합니다.
 
@@ -84,13 +87,15 @@ ls -ld "$HOME/.agents/skills/paper-writing" "$HOME/.agents/skills/paper-visualiz
 
 두 줄 모두 권한 표시가 `d`로 시작하면 실제 디렉터리입니다. 저장소에서 `git pull`만 실행하면 설치본은 그대로 유지됩니다. 기존 링크 방식의 `codex-sync pull`과 `launch` 대신 위 복사 블록을 사용합니다.
 
-### [interview-me](skills/agent-skills-main/skills/interview-me/SKILL.md) 별도 설치
+## 별도 설치
 
-Codex에 아래 문장을 입력하세요.
+### interview-me
+
+질문을 하나씩 주고받으며 작업 목표와 요구사항을 구체화하는 스킬입니다. 위 복사 명령에는 포함되지 않으므로 Codex에 아래 문장을 입력하세요.
 
 > Addy Osmani의 `interview-me` 스킬을 설치해 줘. (https://github.com/addyosmani/agent-skills / `interview-me`)
 
-## Codex에서 사용
+## 로컬 스킬 사용 예시
 
 새 세션에서 `/skills`로 두 스킬을 확인합니다. 아래 예시의 입력 파일명은 프로젝트에 맞게 바꿉니다.
 
@@ -141,7 +146,7 @@ python3 -m pip install "matplotlib>=3.6" "numpy>=1.23" "Pillow>=9"
 python3 -B ~/.agents/skills/paper-visualization/scripts/demo.py ./paper-demo
 ```
 
-## 변경 사항 관리
+## 로컬 스킬 변경 사항 관리
 
 - 스킬을 수정할 때는 `~/.local/share/byungmin-codex/skills/` 아래 원본을 편집하고 변경 사항을 검토한 뒤 Git으로 커밋하고 푸시합니다. 각 기기에서 위 복사 블록을 다시 실행합니다.
 - 동기화가 충돌하면 `git -C ~/.local/share/byungmin-codex status`와 `git -C ~/.local/share/byungmin-codex diff`로 로컬 변경 사항을 먼저 확인합니다.
