@@ -32,7 +32,7 @@ bash install.sh
 ```bash
 repo="$HOME/.local/share/byungmin-codex"
 if [ -d "$repo/.git" ]; then
-  git -C "$repo" -c credential.https://github.com.helper="!gh auth git-credential" pull --ff-only
+  git -C "$repo" -c credential.helper= -c credential.https://github.com.helper="!gh auth git-credential" pull --ff-only
 else
   mkdir -p "$HOME/.local/share" && gh repo clone BottleMin/byungmin-codex "$repo"
 fi && bash "$repo/install.sh"
