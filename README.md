@@ -8,6 +8,8 @@ Mac, Linux SSH 서버, Dev Container에서 사용하는 개인 Codex 설정을 �
 | [외부 스킬](#외부-스킬) | `interview-me` | 원작자의 GitHub 저장소에서 개별 설치 |
 | [글로벌 프롬프트](#글로벌-프롬프트) | 모든 프로젝트에 적용할 작업 원칙 | Codex 홈의 `AGENTS.md`에 작성 |
 
+**에이전트 실행 규칙** — 요청한 구분의 실행 절차만 수행하고 검증 결과를 보고합니다. 확인만 요청받으면 검증 단계만 수행합니다. 실패하면 중단하고 실패한 명령과 원인을 보고합니다.
+
 ## 개인 저장소 스킬
 
 | 스킬 | 용도 | 참고 자료 |
@@ -15,76 +17,51 @@ Mac, Linux SSH 서버, Dev Container에서 사용하는 개인 Codex 설정을 �
 | [paper-writing](skills/paper-writing/SKILL.md) | 연구의 차별점 정리, 영문 초안 작성, 주장과 실험 근거 검토 | [AD 작성 가이드](skills/paper-writing/references/ad.md) · [표현과 주장 강도](skills/paper-writing/references/language.md) |
 | [paper-visualization](skills/paper-visualization/SKILL.md) | 프로젝트별 정량·정성 Figure 스크립트 작성과 PNG·PDF 출력 | [입력 형식](skills/paper-visualization/references/format.md) · [디자인 프리셋](skills/paper-visualization/references/design.md) |
 
-Codex를 실행하는 환경에서 아래 명령을 실행합니다. Remote SSH에서는 원격 터미널, Dev Container에서는 컨테이너 내부를 사용합니다. Git과 GitHub CLI가 필요합니다.
+### 실행
 
-### 설치 및 업데이트
+Codex가 실행되는 환경에서 진행합니다. SSH는 원격 서버에서, Dev Container는 컨테이너 안에서 실행합니다. Bash와 Git이 필요하며 최초 복제에는 저장소 접근 권한이 있는 GitHub CLI를 사용합니다.
 
-**처음 설치할 때와 업데이트할 때 모두 아래 블록을 실행합니다.** 저장소를 내려받고 두 스킬의 전체 폴더를 `~/.agents/skills/`에 복사합니다. 설치 후에는 저장소와 독립적으로 동작합니다.
-
-기존 설치 경로가 이 저장소를 가리키는 심볼릭 링크라면 링크만 해제하고 실제 폴더로 교체합니다. 다른 위치를 가리키거나 끊어진 링크가 있으면 중단합니다. 기존 폴더의 내용이 다르면 백업 경로를 출력하고 새 복사본을 설치합니다. 로컬 수정 사항은 자동 병합되지 않습니다.
+**이미 최신 저장소를 열었다면** 루트에서 [install.sh](install.sh)를 실행합니다.
 
 ```bash
-(
-  set -eu
-  repo="$HOME/.local/share/byungmin-codex"
-  target="$HOME/.agents/skills"
-  mkdir -p "$HOME/.local/share" "$target"
-
-  if [ -d "$repo/.git" ]; then
-    git -C "$repo" pull --ff-only
-  else
-    gh repo clone BottleMin/byungmin-codex "$repo"
-  fi
-
-  for skill in paper-writing paper-visualization; do
-    src="$repo/skills/$skill"
-    dest="$target/$skill"
-    test -f "$src/SKILL.md"
-    if [ -L "$src" ] || [ -n "$(find "$src" -type l -print)" ]; then
-      echo "원본에 링크가 있어 중단합니다. $src" >&2
-      exit 1
-    fi
-    if [ -L "$dest" ]; then
-      if ! [ "$dest" -ef "$src" ]; then
-        echo "다른 위치를 가리키는 링크입니다. $dest" >&2
-        exit 1
-      fi
-    elif [ -d "$dest" ] && [ -z "$(find "$dest" -type l -print)" ] && diff -qr "$src" "$dest" >/dev/null; then
-      echo "이미 최신입니다. $skill"
-      continue
-    fi
-
-    stage=$(mktemp -d "$HOME/.agents/copy-$skill.XXXXXX")
-    cp -R "$src" "$stage/new"
-    diff -qr "$src" "$stage/new"
-    if [ -L "$dest" ]; then
-      unlink "$dest"
-    elif [ -e "$dest" ]; then
-      mv "$dest" "$stage/previous"
-      echo "기존 설치본 백업 위치 $stage/previous"
-    fi
-    mv "$stage/new" "$dest"
-    if [ ! -e "$stage/previous" ]; then rmdir "$stage"; fi
-    test ! -L "$dest"
-    test -f "$dest/SKILL.md"
-    echo "복사 완료 $dest"
-  done
-)
+bash install.sh
 ```
 
-### 설치 확인
+**새 환경에 설치하거나 최신 버전으로 업데이트할 때** 아래 블록 하나를 실행합니다. 복제나 업데이트에 실패하면 설치도 중단됩니다.
 
 ```bash
-ls -ld "$HOME/.agents/skills/paper-writing" "$HOME/.agents/skills/paper-visualization"
+repo="$HOME/.local/share/byungmin-codex"
+if [ -d "$repo/.git" ]; then
+  git -C "$repo" pull --ff-only
+else
+  mkdir -p "$HOME/.local/share" && gh repo clone BottleMin/byungmin-codex "$repo"
+fi && bash "$repo/install.sh"
 ```
 
-두 줄 모두 권한 표시가 `d`로 시작하면 실제 디렉터리입니다. 저장소에서 `git pull`만 실행하면 설치본은 그대로 유지됩니다. 기존 링크 방식의 `codex-sync pull`과 `launch` 대신 위 복사 블록을 사용합니다.
+두 스킬을 `~/.agents/skills/`에 복사합니다. 동일한 설치본은 유지하고 변경된 설치본은 백업합니다. 해당 원본을 가리키는 링크는 실제 폴더로 교체합니다. 다른 링크나 끊어진 링크가 있으면 설치 전에 중단합니다.
 
-### 사용 예시
+### 검증
+
+설치에 사용한 저장소 루트에서 실행합니다. 파일을 변경하지 않습니다.
+
+```bash
+bash install.sh --check
+```
+
+두 스킬 모두 `OK`이고 종료 코드가 0이면 원본과 설치본이 일치합니다. `MISMATCH`는 누락 또는 차이, `ERROR`는 경로 또는 검증 오류를 뜻합니다. 설치 중 `BACKUP`이 출력됐다면 해당 경로를 결과에 포함합니다.
+
+### 변경 사항 관리
+
+- 스킬을 수정할 때는 `~/.local/share/byungmin-codex/skills/` 아래 원본을 편집하고 변경 사항을 검토한 뒤 Git으로 커밋하고 푸시합니다. 각 기기에서 위 업데이트 블록을 다시 실행합니다.
+- 동기화가 충돌하면 `git -C ~/.local/share/byungmin-codex status`와 `git -C ~/.local/share/byungmin-codex diff`로 로컬 변경 사항을 먼저 확인합니다.
+- 실험 데이터, 미공개 원고, 생성한 그림, 인증 정보는 스킬 디렉터리 밖에 보관합니다.
+
+<details>
+<summary>참고용 사용 예시 · 설치 과정에서 실행하지 않음</summary>
 
 새 세션에서 `/skills`로 두 스킬을 확인합니다. 아래 예시의 입력 파일명은 프로젝트에 맞게 바꿉니다.
 
-#### 논문 작성과 교정
+### 논문 작성과 교정
 
 ```text
 $paper-writing
@@ -101,7 +78,7 @@ python3 -B ~/.agents/skills/paper-writing/scripts/audit_writing.py --ad intro.te
 
 검사 결과는 검토할 표현의 위치를 알려줍니다. 최초성, 통계적 유의성, 인용의 타당성은 관련 논문과 실험 자료에서 별도로 확인합니다.
 
-#### 실험 결과 시각화
+### 실험 결과 시각화
 
 Codex가 프로젝트의 실제 데이터 구조와 실행 방식에 맞춰 독립 실행 가능한 Figure 스크립트를 작성하거나 기존 코드를 수정합니다. 예제는 디자인 참고용입니다. 설치 경로와 전용 JSON에 의존하지 않습니다. 각 Figure는 같은 이름의 PNG(300 dpi)와 PDF만 저장합니다. MP4는 별도 영상 요청에만 적용합니다.
 
@@ -131,21 +108,21 @@ python3 -m pip install "matplotlib>=3.6" "numpy>=1.23" "Pillow>=9"
 python3 -B ~/.agents/skills/paper-visualization/scripts/demo.py ./paper-demo
 ```
 
-### 변경 사항 관리
-
-- 스킬을 수정할 때는 `~/.local/share/byungmin-codex/skills/` 아래 원본을 편집하고 변경 사항을 검토한 뒤 Git으로 커밋하고 푸시합니다. 각 기기에서 위 복사 블록을 다시 실행합니다.
-- 동기화가 충돌하면 `git -C ~/.local/share/byungmin-codex status`와 `git -C ~/.local/share/byungmin-codex diff`로 로컬 변경 사항을 먼저 확인합니다.
-- 실험 데이터, 미공개 원고, 생성한 그림, 인증 정보는 스킬 디렉터리 밖에 보관합니다.
+</details>
 
 ## 외부 스킬
 
 외부 스킬은 이 저장소에 복사하지 않고 출처, 용도, 설치 요청 문구를 기록합니다.
 
-### [interview-me](https://github.com/addyosmani/agent-skills/tree/main/skills/interview-me)
+### 실행
 
-질문을 하나씩 주고받으며 작업 목표와 요구사항을 구체화하는 스킬입니다. 설치하려면 Codex에 아래 문장을 입력하세요.
+[interview-me](https://github.com/addyosmani/agent-skills/tree/main/skills/interview-me)는 질문을 하나씩 주고받으며 작업 목표와 요구사항을 구체화하는 스킬입니다. 설치하려면 Codex에 아래 문장을 입력하세요.
 
 > Addy Osmani의 `interview-me` 스킬을 설치해 줘. (https://github.com/addyosmani/agent-skills / `interview-me`)
+
+### 검증
+
+설치된 `interview-me/SKILL.md`의 경로와 `name: interview-me`를 확인합니다. 새 세션에서 스킬 인식 여부를 별도로 확인하고, 확인하지 못했다면 파일 설치 여부만 보고합니다.
 
 ## 글로벌 프롬프트
 
@@ -166,15 +143,16 @@ python3 -B ~/.agents/skills/paper-visualization/scripts/demo.py ./paper-demo
 - 소통 — 결과와 근거를 먼저 제시하고 가정, 미검증 항목, 한계를 간결하게 밝힌다.
 ```
 
-### 적용 및 확인
+### 실행
 
-1. Codex를 실행할 환경에서 아래 명령으로 글로벌 지침 파일을 엽니다.
-2. 기존 지침을 확인하고 필요한 원칙을 추가하거나 수정합니다.
-3. 새 Codex 세션에서 “현재 적용 중인 글로벌 지침과 프로젝트 지침을 구분해서 요약해 줘”라고 요청합니다.
+아래 명령으로 대상 경로를 확인합니다. 글로벌 지침 변경을 요청받으면 기존 파일을 읽고 요청한 원칙만 병합합니다. 파일이 없으면 생성하고, 예시 전체로 기존 지침을 덮어쓰지 않습니다.
 
 ```bash
-mkdir -p "${CODEX_HOME:-$HOME/.codex}"
-nano "${CODEX_HOME:-$HOME/.codex}/AGENTS.md"
+printf '%s\n' "${CODEX_HOME:-$HOME/.codex}/AGENTS.md"
 ```
+
+### 검증
+
+대상 파일을 다시 읽어 요청한 지침과 기존 지침이 유지되는지 확인합니다. 새 세션에서 “현재 적용 중인 글로벌 지침과 프로젝트 지침을 구분해서 요약해 줘”라고 요청해 실제 적용 여부를 확인합니다.
 
 적용 순서와 예외는 [Codex 공식 AGENTS.md 가이드](https://developers.openai.com/codex/guides/agents-md/)에서 확인할 수 있습니다.
