@@ -17,7 +17,7 @@ https://github.com/BottleMin/pbm-research-codex 를 참고해서 현재 환경�
    - 설치 또는 교체 후 원본과 내용이 일치하는지 검증하고, 검증에 실패하면 이전 상태로 복원해 줘.
 
 2. $skill-installer를 사용해 아래 스킬을 각 저장소의 최신 버전으로 설치하거나 업데이트해 줘.
-   - BottleMin/pbm-research-codex: skills/paper-writing, skills/paper-visualization, skills/writing-style, skills/goal-md, skills/research-project
+   - BottleMin/pbm-research-codex: skills/paper-writing, skills/paper-visualization, skills/writing-style, skills/goal-md, skills/project-management
    - addyosmani/agent-skills: skills/interview-me
 
 ${CODEX_HOME:-$HOME/.codex}/skills와 ~/.agents/skills에서 기존 설치본을 확인해 줘.
@@ -35,7 +35,7 @@ ${CODEX_HOME:-$HOME/.codex}/skills와 ~/.agents/skills에서 기존 설치본을
 | [paper-visualization](skills/paper-visualization/SKILL.md) | 논문 Figure 및 실험 결과 시각화 |
 | [writing-style](skills/writing-style/SKILL.md) | 두괄식 실험 문서 작성 |
 | [goal-md](skills/goal-md/SKILL.md) | 연구 목적과 입출력 시스템 정의 및 구현 검증 기준 작성 |
-| [research-project](skills/research-project/SKILL.md) | 연구 프로젝트 구조화 및 Git 기반 실험 버전 관리 |
+| [project-management](skills/project-management/SKILL.md) | 연구 프로젝트 구조화 및 Git 기반 실험 버전 관리 |
 | [interview-me](https://github.com/addyosmani/agent-skills/tree/main/skills/interview-me) | 인터뷰 기반 요구사항 구체화 |
 
 설치 또는 업데이트 후 새 세션에서 `/skills`로 여섯 스킬이 인식되는지 확인합니다.
