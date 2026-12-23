@@ -9,7 +9,7 @@ if (( $# > 1 )); then echo "Usage: bash install.sh [--check]" >&2; exit 2; fi
 
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 target="${HOME:?}/.agents/skills"
-skills=(paper-writing paper-visualization writing-style)
+skills=(paper-writing paper-visualization writing-style goal-md)
 
 matches() {
   [[ -d "$dest" && ! -L "$dest" ]] &&
