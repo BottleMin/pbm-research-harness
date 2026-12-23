@@ -1,0 +1,268 @@
+"""
+check_figure.py — pre-submission checks for a figure PDF/PNG.
+
+    python check_figure.py figures/ablation.pdf --venue icml --span column
+    python check_figure.py figures/*.pdf --venue cvpr --span full
+
+What it checks (and why):
+  * printed width vs. the venue's column/text width -> the scale LaTeX will apply.
+    Every font size below is reported *after* that scale, because that is what readers see.
+  * smallest / median text size in pt (needs pdfplumber, falls back to pdftotext -bbox).
+    < 6 pt is unreadable in print; aim for 7–9 pt (caption text is 9 pt in most templates).
+  * fonts: all embedded, and no Type 3 fonts (some camera-ready checkers reject them,
+    and they render poorly). Fix with rcParams pdf.fonttype = 42 (figstyle.setup does it).
+  * raster images inside the PDF and their effective DPI at printed size
+    (a plot that is entirely one raster image was probably saved as PNG->PDF).
+  * file size (big PDFs slow down reviewers' viewers and can hit upload limits).
+
+Exit code is 1 if any check FAILs, so it can sit in a Makefile.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import shutil
+import statistics
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from venue_specs import VENUES, width as venue_width  # noqa: E402  (no matplotlib needed)
+
+OK, WARN, FAIL, SKIP = "OK  ", "WARN", "FAIL", "SKIP"
+
+
+def _run(cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=60).stdout
+    except Exception:
+        return ""
+
+
+def page_size_in(pdf):
+    try:
+        import pypdf
+        box = pypdf.PdfReader(pdf).pages[0].mediabox
+        return float(box.width) / 72, float(box.height) / 72
+    except Exception:
+        pass
+    if shutil.which("pdfinfo"):
+        m = re.search(r"Page size:\s+([\d.]+) x ([\d.]+) pts", _run(["pdfinfo", pdf]))
+        if m:
+            return float(m.group(1)) / 72, float(m.group(2)) / 72
+    # last resort: read the MediaBox straight from the file
+    m = re.search(rb"/MediaBox\s*\[\s*([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)",
+                  open(pdf, "rb").read())
+    if m:
+        x0, y0, x1, y1 = (float(v) for v in m.groups())
+        return (x1 - x0) / 72, (y1 - y0) / 72
+    return None, None
+
+
+def text_sizes(pdf):
+    try:
+        import pdfplumber
+        with pdfplumber.open(pdf) as doc:
+            # pdfplumber's "size" is the bbox height, which is wrong for rotated text
+            # (y-axis labels); use the bbox width for non-upright glyphs instead.
+            sizes = [round(ch["size"] if ch.get("upright", True) else ch["x1"] - ch["x0"], 2)
+                     for ch in doc.pages[0].chars if ch["text"].strip() and ch["text"] not in ".,:;'`-"]
+        return sizes, "pdfplumber"
+    except Exception:
+        pass
+    if shutil.which("pdftotext"):
+        out = _run(["pdftotext", "-bbox", pdf, "-"])
+        hs = [float(m.group(2)) - float(m.group(1))
+              for m in re.finditer(r'yMin="([\d.]+)"[^>]*yMax="([\d.]+)"', out)]
+        return [h / 1.15 for h in hs], "pdftotext-bbox (approx.)"
+    return [], None
+
+
+def _pypdf_walk(pdf):
+    """Yield (kind, obj) for fonts and image XObjects on page 1, including nested forms."""
+    import pypdf
+    page = pypdf.PdfReader(pdf).pages[0]
+    seen = set()
+
+    def walk(res):
+        if res is None:
+            return
+        res = res.get_object()
+        for _, f in (res.get("/Font") or {}).items():
+            yield "font", f.get_object()
+        for _, x in (res.get("/XObject") or {}).items():
+            x = x.get_object()
+            if id(x) in seen:
+                continue
+            seen.add(id(x))
+            if x.get("/Subtype") == "/Image":
+                yield "image", x
+            elif x.get("/Subtype") == "/Form":
+                yield from walk(x.get("/Resources"))
+
+    yield from walk(page.get("/Resources"))
+
+
+def fonts(pdf):
+    """List fonts as {name, type, emb}. Uses poppler's pdffonts, else pypdf. None = can't check."""
+    if shutil.which("pdffonts"):
+        out = _run(["pdffonts", pdf])
+        rows = []
+        for line in out.splitlines()[2:]:
+            parts = line.split()
+            if len(parts) < 5:
+                continue
+            emb = parts[-5] if len(parts) >= 7 else "?"
+            rows.append({"name": parts[0], "type": " ".join(parts[1:3]) if parts[1] == "Type" else parts[1],
+                         "emb": emb})
+        return rows
+    try:
+        rows = []
+        for kind, f in _pypdf_walk(pdf):
+            if kind != "font":
+                continue
+            sub = str(f.get("/Subtype", "?")).lstrip("/")
+            desc = f.get("/FontDescriptor")
+            if sub == "Type0" and f.get("/DescendantFonts"):
+                desc = f["/DescendantFonts"][0].get_object().get("/FontDescriptor")
+            desc = desc.get_object() if desc is not None else {}
+            emb = "yes" if sub == "Type3" or any(k in desc for k in ("/FontFile", "/FontFile2", "/FontFile3")) else "no"
+            rows.append({"name": str(f.get("/BaseFont", "?")).lstrip("/"),
+                         "type": "Type 3" if sub == "Type3" else sub, "emb": emb})
+        return rows
+    except ImportError:
+        pass
+    except Exception:
+        pass
+    raw = open(pdf, "rb").read()   # last resort: can still catch Type 3
+    if b"/Type3" in raw:
+        return [{"name": "?", "type": "Type 3", "emb": "?"}]
+    return None
+
+
+def images(pdf):
+    """List raster images as {w, h, xppi, yppi}; ppi is None without poppler. None = can't check."""
+    if shutil.which("pdfimages"):
+        out = _run(["pdfimages", "-list", pdf])
+        imgs = []
+        for line in out.splitlines()[2:]:
+            p = line.split()
+            if len(p) >= 14 and p[2] == "image":
+                imgs.append({"w": int(p[3]), "h": int(p[4]), "xppi": float(p[12]), "yppi": float(p[13])})
+        return imgs
+    try:
+        return [{"w": int(x["/Width"]), "h": int(x["/Height"]), "xppi": None, "yppi": None}
+                for kind, x in _pypdf_walk(pdf) if kind == "image"]
+    except Exception:
+        return None
+
+
+def check_pdf(pdf, venue, span, min_pt, scale_override=None):
+    res = []
+    w, h = page_size_in(pdf)
+    target = venue_width(venue, span) if venue else None
+    scale = 1.0
+    if w and target:
+        scale = scale_override or target / w
+        status = OK if 0.97 <= scale <= 1.03 else (WARN if 0.85 <= scale <= 1.15 else FAIL)
+        res.append((status, f"size {w:.2f} x {h:.2f} in; {venue} {span} width = {target:.2f} in "
+                            f"-> LaTeX scales by {scale:.2f}"
+                            + ("" if status == OK else "  (re-create the figure at the target width "
+                                                       "instead of letting LaTeX rescale it)")))
+    elif w:
+        res.append((OK, f"size {w:.2f} x {h:.2f} in"))
+
+    else:
+        res.append((SKIP, "Page size unavailable. Check PDF dimensions manually."))
+
+    sizes, how = text_sizes(pdf)
+    if sizes:
+        eff = sorted(s * scale for s in sizes)
+        smin, smed = eff[0], statistics.median(eff)
+        if smin >= min_pt:
+            status, note = OK, ""
+        elif smed >= min_pt:
+            status, note = WARN, (f"; a few glyphs are at {smin:.1f} pt — usually exponents/sub-"
+                                  "scripts (e.g. 10^3 tick labels) or tiny annotations; "
+                                  "prefer plain tick labels or larger annotation text")
+        else:
+            status, note = FAIL, "; main labels are too small — raise font sizes or shrink the figure less"
+        res.append((status, f"text size at print: min {smin:.1f} pt, median {smed:.1f} pt "
+                            f"[{how}] (target >= {min_pt} pt, ideally 7–9 pt){note}"))
+        if smed > 11:
+            res.append((WARN, f"median text {smed:.1f} pt is larger than the 10 pt body text; "
+                              "figure text usually sits at 7–9 pt"))
+    elif how is None:
+        res.append((SKIP, "text-size check skipped: needs `pip install pdfplumber` or poppler (pdftotext)"))
+    else:
+        res.append((WARN, "no vector text found — labels may be rasterized (PNG pasted into PDF?)"))
+
+    fl = fonts(pdf)
+    if fl is None:
+        res.append((SKIP, "font check skipped: needs poppler (pdffonts) or `pip install pypdf`"))
+    else:
+        t3 = [f for f in fl if "Type 3" in f["type"]]
+        notemb = [f for f in fl if f["emb"] == "no"]
+        if t3:
+            res.append((FAIL, f"Type 3 fonts: {', '.join(f['name'] for f in t3)} -> set pdf.fonttype=42"))
+        if notemb:
+            res.append((FAIL, f"fonts not embedded: {', '.join(f['name'] for f in notemb)}"))
+        if fl and not t3 and not notemb:
+            res.append((OK, f"fonts embedded, no Type 3 "
+                            f"({', '.join(sorted({f['name'].split('+')[-1] for f in fl}))})"))
+
+    imgs = images(pdf)
+    if imgs is None:
+        res.append((SKIP, "raster-image check skipped: needs poppler (pdfimages) or `pip install pypdf`"))
+    elif imgs:
+        if imgs[0]["xppi"] is None:
+            res.append((OK, f"{len(imgs)} raster image(s) (effective ppi needs poppler's pdfimages)"))
+        else:
+            ppi = min(min(i["xppi"], i["yppi"]) / scale for i in imgs)
+            res.append((WARN if ppi < 200 else OK, f"{len(imgs)} raster image(s); lowest effective ppi {ppi:.0f}"
+                        + (" (< 200 ppi looks soft in print; fine if that is the images' native resolution, "
+                           "otherwise raise dpi or use higher-resolution sources)" if ppi < 200 else "")))
+        if len(imgs) == 1 and how and not sizes:
+            res.append((WARN, "One raster image and no detected text. Confirm that any plot lines and labels remain vector."))
+
+    mb = os.path.getsize(pdf) / 1e6
+    res.append((OK if mb < 3 else WARN, f"file size {mb:.2f} MB" + ("" if mb < 3 else
+               " (large: lower dpi in image grids, or rasterize=True only on dense scatter layers)")))
+    return res
+
+
+def check_png(png, venue, span):
+    from PIL import Image
+    im = Image.open(png)
+    target = venue_width(venue, span) if venue else None
+    res = [(OK, f"{im.size[0]} x {im.size[1]} px")]
+    if target:
+        ppi = im.size[0] / target
+        # Matplotlib truncates fractional pixel dimensions at export.
+        adequate = im.size[0] >= int(300 * target)
+        res.append((OK if adequate else WARN, f"{ppi:.0f} ppi at {target:.2f} in print width"
+                    + ("" if adequate else " (prefer a vector PDF, or >= 300 ppi)")))
+    return res
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("files", nargs="+")
+    p.add_argument("--venue", choices=sorted(VENUES))
+    p.add_argument("--span", default="column", help="column | full | fraction of full width (e.g. 0.48)")
+    p.add_argument("--min-pt", type=float, default=6.5)
+    a = p.parse_args(argv)
+    span = a.span if a.span in ("column", "full") else float(a.span)
+    failed = False
+    for f in a.files:
+        print(f"\n== {f}")
+        res = check_pdf(f, a.venue, span, a.min_pt) if f.lower().endswith(".pdf") else check_png(f, a.venue, span)
+        for status, msg in res:
+            print(f"  [{status}] {msg}")
+            failed |= status == FAIL
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()
