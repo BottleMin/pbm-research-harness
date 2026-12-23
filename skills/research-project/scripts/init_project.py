@@ -1,4 +1,4 @@
-"""Create a minimal research project in a new directory."""
+"""Create a research project or ensure Git for an existing directory."""
 import argparse
 from pathlib import Path
 import subprocess
@@ -7,26 +7,44 @@ import subprocess
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", type=Path)
-    parser.add_argument("--git", action="store_true", help="Initialize a Git repository")
+    parser.add_argument("--git", action="store_true", help=argparse.SUPPRESS)  # legacy
+    parser.add_argument("--git-only", action="store_true",
+                        help="Ensure Git in an existing directory without scaffolding")
     args = parser.parse_args()
     root = args.target.expanduser().absolute()
-    if root.exists() or root.is_symlink():
-        parser.error("Target already exists. Choose a new directory.")
-    if not root.parent.is_dir():
+    if args.git_only:
+        if not root.is_dir():
+            parser.error("Git-only mode requires an existing directory.")
+    elif root.exists() or root.is_symlink():
+        parser.error("Target already exists. Use --git-only to check Git.")
+    elif not root.parent.is_dir():
         parser.error("Parent directory must exist.")
-    if args.git:
-        try:
-            probe = subprocess.run(
-                ["git", "rev-parse", "--git-dir"], cwd=root.parent,
-                capture_output=True, text=True, env=git_env()
-            )
-        except FileNotFoundError:
-            parser.error("Git is unavailable.")
-        if probe.returncode == 0:
-            parser.error("Inside a repository. Omit --git.")
-        if "not a git repository" not in probe.stderr:
-            parser.error(probe.stderr)
-    root.mkdir()
+
+    probe_dir = root if args.git_only else root.parent
+    try:
+        probe = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"], cwd=probe_dir,
+            capture_output=True, text=True, env=git_env()
+        )
+    except FileNotFoundError:
+        parser.error("Git is unavailable.")
+    if probe.returncode:
+        if not probe.stderr.startswith("fatal: not a git repository (or any"):
+            parser.error(probe.stderr.strip())
+        for directory in (probe_dir.resolve(), *probe_dir.resolve().parents):
+            marker = directory / ".git"
+            if marker.exists() or marker.is_symlink():
+                parser.error(f"Cannot verify existing Git metadata at {marker}")
+
+    if not args.git_only:
+        root.mkdir()
+    if probe.returncode:
+        subprocess.run(["git", "init", "-q"], cwd=root, check=True, env=git_env())
+        print(f"Initialized Git: {root}")
+    else:
+        print(f"Using existing Git: {probe.stdout.strip()}")
+    if args.git_only:
+        return
     for folder in ("src", "tests", "data", "configs", "docs", "reports"):
         (root / folder).mkdir()
     files = {
@@ -85,8 +103,6 @@ __pycache__/
     for name, body in files.items():
         with (root / name).open("x", encoding="utf-8") as output:
             output.write(body)
-    if args.git:
-        subprocess.run(["git", "init", "-q"], cwd=root, check=True, env=git_env())
     print(root)
 
 
