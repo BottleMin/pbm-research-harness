@@ -1,13 +1,41 @@
 # byungmin-codex
 
-Mac, Linux SSH 서버, Dev Container에서 사용하는 Codex 스킬의 설치 및 검증 방법을 정리합니다.
+Mac, Linux SSH 서버, Dev Container에서 사용하는 Codex 전역 프롬프트와 스킬의 설치 및 검증 방법을 정리합니다.
 
 | 구분 | 항목 | 설정 방법 |
 | --- | --- | --- |
+| [전역 프롬프트](#전역-프롬프트) | `AGENTS.md` | `${CODEX_HOME:-$HOME/.codex}/AGENTS.md`에 복사 |
 | [개인 저장소 스킬](#개인-저장소-스킬) | `paper-writing`, `paper-visualization` | 이 저장소의 [skills/](skills/)에서 복사 |
 | [외부 스킬](#외부-스킬) | `interview-me` | 원작자의 GitHub 저장소에서 개별 설치 |
 
 **에이전트 실행 규칙** — 요청한 구분의 실행 절차만 수행하고 검증 결과를 보고합니다. 확인만 요청받으면 검증 단계만 수행합니다. 실패하면 중단하고 실패한 명령과 원인을 보고합니다.
+
+## 전역 프롬프트
+
+이 저장소 루트의 [AGENTS.md](AGENTS.md)를 현재 Codex 실행 환경의 전역 프롬프트로 설정합니다. Mac, SSH 서버, Dev Container마다 각각 설치해야 합니다. 아래 명령은 저장소 루트에서 실행합니다.
+
+### 실행
+
+```bash
+codex_home="${CODEX_HOME:-$HOME/.codex}"
+mkdir -p "$codex_home" &&
+if [ -L "$codex_home/AGENTS.md" ]; then
+  echo "ERROR: existing AGENTS.md is a symbolic link" >&2
+  false
+elif [ -e "$codex_home/AGENTS.md" ]; then
+  cp -p "$codex_home/AGENTS.md" "$codex_home/AGENTS.md.bak.$(date +%Y%m%d-%H%M%S)"
+fi && cp AGENTS.md "$codex_home/AGENTS.md"
+```
+
+기존 전역 프롬프트가 있으면 백업한 후 교체합니다. 심볼릭 링크가 있으면 설치를 중단하고 경로를 확인합니다. `AGENTS.override.md`가 있으면 Codex가 해당 파일을 우선하므로 별도로 확인합니다.
+
+### 검증
+
+```bash
+cmp AGENTS.md "${CODEX_HOME:-$HOME/.codex}/AGENTS.md"
+```
+
+종료 코드가 0이면 설치본이 원본과 일치합니다. 적용 여부는 새 Codex 세션에서 확인합니다.
 
 ## 개인 저장소 스킬
 
