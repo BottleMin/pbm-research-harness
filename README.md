@@ -5,7 +5,7 @@ Mac, Linux SSH 서버, Dev Container에서 사용하는 Codex 전역 프롬프�
 | 구분 | 항목 | 설정 방법 |
 | --- | --- | --- |
 | [전역 프롬프트](#전역-프롬프트) | `AGENTS.md` | `${CODEX_HOME:-$HOME/.codex}/AGENTS.md`에 복사 |
-| [개인 저장소 스킬](#개인-저장소-스킬) | `paper-writing`, `paper-visualization` | 이 저장소의 [skills/](skills/)에서 복사 |
+| [개인 저장소 스킬](#개인-저장소-스킬) | `paper-writing`, `paper-visualization`, `writing-style` | 이 저장소의 [skills/](skills/)에서 복사 |
 | [외부 스킬](#외부-스킬) | `interview-me` | 원작자의 GitHub 저장소에서 개별 설치 |
 
 **에이전트 실행 규칙** — 요청한 구분의 실행 절차만 수행하고 검증 결과를 보고합니다. 확인만 요청받으면 검증 단계만 수행합니다. 실패하면 중단하고 실패한 명령과 원인을 보고합니다.
@@ -43,6 +43,7 @@ cmp AGENTS.md "${CODEX_HOME:-$HOME/.codex}/AGENTS.md"
 | --- | --- | --- |
 | [paper-writing](skills/paper-writing/SKILL.md) | 연구의 차별점 정리, 영문 초안 작성, 주장과 실험 근거 검토 | [AD 작성 가이드](skills/paper-writing/references/ad.md) · [표현과 주장 강도](skills/paper-writing/references/language.md) |
 | [paper-visualization](skills/paper-visualization/SKILL.md) | 프로젝트별 정량·정성 Figure 스크립트 작성과 PNG·PDF 출력 | [입력 형식](skills/paper-visualization/references/format.md) · [디자인 프리셋](skills/paper-visualization/references/design.md) |
+| [writing-style](skills/writing-style/SKILL.md) | 실험 문서의 두괄식 구성과 읽기 쉬운 문체 | — |
 
 ### 실행
 
@@ -65,7 +66,7 @@ else
 fi && bash "$repo/install.sh"
 ```
 
-두 스킬을 `~/.agents/skills/`에 복사합니다. 동일한 설치본은 유지하고 변경된 설치본은 백업합니다. 해당 원본을 가리키는 링크는 실제 폴더로 교체합니다. 다른 링크나 끊어진 링크가 있으면 설치 전에 중단합니다.
+세 스킬을 `~/.agents/skills/`에 복사합니다. 동일한 설치본은 유지하고 변경된 설치본은 백업합니다. 해당 원본을 가리키는 링크는 실제 폴더로 교체합니다. 다른 링크나 끊어진 링크가 있으면 설치 전에 중단합니다.
 
 ### 검증
 
@@ -75,7 +76,7 @@ fi && bash "$repo/install.sh"
 bash install.sh --check
 ```
 
-두 스킬 모두 `OK`이고 종료 코드가 0이면 원본과 설치본이 일치합니다. `MISMATCH`는 누락 또는 차이, `ERROR`는 경로 또는 검증 오류를 뜻합니다. 설치 중 `BACKUP`이 출력됐다면 해당 경로를 결과에 포함합니다.
+세 스킬 모두 `OK`이고 종료 코드가 0이면 원본과 설치본이 일치합니다. `MISMATCH`는 누락 또는 차이, `ERROR`는 경로 또는 검증 오류를 뜻합니다. 설치 중 `BACKUP`이 출력됐다면 해당 경로를 결과에 포함합니다.
 
 ### 변경 사항 관리
 
@@ -86,7 +87,7 @@ bash install.sh --check
 <details>
 <summary>참고용 사용 예시 · 설치 과정에서 실행하지 않음</summary>
 
-새 세션에서 `/skills`로 두 스킬을 확인합니다. 아래 예시의 입력 파일명은 프로젝트에 맞게 바꿉니다.
+새 세션에서 `/skills`로 세 스킬을 확인합니다. 아래 예시의 입력 파일명은 프로젝트에 맞게 바꿉니다.
 
 ### 논문 작성과 교정
 
