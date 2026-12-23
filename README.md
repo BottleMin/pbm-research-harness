@@ -1,149 +1,31 @@
 # byungmin-codex
 
-Mac, Linux SSH 서버, Dev Container에서 사용하는 Codex 전역 프롬프트와 스킬의 설치 및 검증 방법을 정리합니다.
+Mac, Linux SSH 서버, Dev Container에서 공통으로 사용하는 Codex 전역 프롬프트와 스킬 모음입니다.
 
-| 구분 | 항목 | 설정 방법 |
-| --- | --- | --- |
-| [전역 프롬프트](#전역-프롬프트) | `AGENTS.md` | `${CODEX_HOME:-$HOME/.codex}/AGENTS.md`에 복사 |
-| [개인 저장소 스킬](#개인-저장소-스킬) | `paper-writing`, `paper-visualization`, `writing-style` | 이 저장소의 [skills/](skills/)에서 복사 |
-| [외부 스킬](#외부-스킬) | `interview-me` | 원작자의 GitHub 저장소에서 개별 설치 |
+## 설정
 
-**에이전트 실행 규칙** — 요청한 구분의 실행 절차만 수행하고 검증 결과를 보고합니다. 확인만 요청받으면 검증 단계만 수행합니다. 실패하면 중단하고 실패한 명령과 원인을 보고합니다.
-
-## 전역 프롬프트
-
-이 저장소 루트의 [AGENTS.md](AGENTS.md)를 현재 Codex 실행 환경의 전역 프롬프트로 설정합니다. Mac, SSH 서버, Dev Container마다 각각 설치해야 합니다. 아래 명령은 저장소 루트에서 실행합니다.
-
-### 실행
-
-```bash
-codex_home="${CODEX_HOME:-$HOME/.codex}"
-mkdir -p "$codex_home" &&
-if [ -L "$codex_home/AGENTS.md" ]; then
-  echo "ERROR: existing AGENTS.md is a symbolic link" >&2
-  false
-elif [ -e "$codex_home/AGENTS.md" ]; then
-  cp -p "$codex_home/AGENTS.md" "$codex_home/AGENTS.md.bak.$(date +%Y%m%d-%H%M%S)"
-fi && cp AGENTS.md "$codex_home/AGENTS.md"
-```
-
-기존 전역 프롬프트가 있으면 백업한 후 교체합니다. 심볼릭 링크가 있으면 설치를 중단하고 경로를 확인합니다. `AGENTS.override.md`가 있으면 Codex가 해당 파일을 우선하므로 별도로 확인합니다.
-
-### 검증
-
-```bash
-cmp AGENTS.md "${CODEX_HOME:-$HOME/.codex}/AGENTS.md"
-```
-
-종료 코드가 0이면 설치본이 원본과 일치합니다. 적용 여부는 새 Codex 세션에서 확인합니다.
-
-## 개인 저장소 스킬
-
-| 스킬 | 용도 | 참고 자료 |
-| --- | --- | --- |
-| [paper-writing](skills/paper-writing/SKILL.md) | 연구의 차별점 정리, 영문 초안 작성, 주장과 실험 근거 검토 | [AD 작성 가이드](skills/paper-writing/references/ad.md) · [표현과 주장 강도](skills/paper-writing/references/language.md) |
-| [paper-visualization](skills/paper-visualization/SKILL.md) | 프로젝트별 정량·정성 Figure 스크립트 작성과 PNG·PDF 출력 | [입력 형식](skills/paper-visualization/references/format.md) · [디자인 프리셋](skills/paper-visualization/references/design.md) |
-| [writing-style](skills/writing-style/SKILL.md) | 실험 문서의 두괄식 구성과 읽기 쉬운 문체 | — |
-
-### 실행
-
-Codex가 실행되는 환경에서 진행합니다. SSH는 원격 서버에서, Dev Container는 컨테이너 안에서 실행합니다. Bash와 Git이 필요하며 최초 복제에는 저장소 접근 권한이 있는 GitHub CLI를 사용합니다.
-
-**이미 최신 저장소를 열었다면** 루트에서 [install.sh](install.sh)를 실행합니다.
-
-```bash
-bash install.sh
-```
-
-**새 환경에 설치하거나 최신 버전으로 업데이트할 때** 아래 블록 하나를 실행합니다. 복제나 업데이트에 실패하면 설치도 중단됩니다.
-
-```bash
-repo="$HOME/.local/share/byungmin-codex"
-if [ -d "$repo/.git" ]; then
-  git -C "$repo" -c credential.helper= -c credential.https://github.com.helper="!gh auth git-credential" pull --ff-only
-else
-  mkdir -p "$HOME/.local/share" && gh repo clone BottleMin/byungmin-codex "$repo"
-fi && bash "$repo/install.sh"
-```
-
-세 스킬을 `~/.agents/skills/`에 복사합니다. 동일한 설치본은 유지하고 변경된 설치본은 백업합니다. 해당 원본을 가리키는 링크는 실제 폴더로 교체합니다. 다른 링크나 끊어진 링크가 있으면 설치 전에 중단합니다.
-
-### 검증
-
-설치에 사용한 저장소 루트에서 실행합니다. 파일을 변경하지 않습니다.
-
-```bash
-bash install.sh --check
-```
-
-세 스킬 모두 `OK`이고 종료 코드가 0이면 원본과 설치본이 일치합니다. `MISMATCH`는 누락 또는 차이, `ERROR`는 경로 또는 검증 오류를 뜻합니다. 설치 중 `BACKUP`이 출력됐다면 해당 경로를 결과에 포함합니다.
-
-### 변경 사항 관리
-
-- 스킬을 수정할 때는 `~/.local/share/byungmin-codex/skills/` 아래 원본을 편집하고 변경 사항을 검토한 뒤 Git으로 커밋하고 푸시합니다. 각 기기에서 위 업데이트 블록을 다시 실행합니다.
-- 동기화가 충돌하면 `git -C ~/.local/share/byungmin-codex status`와 `git -C ~/.local/share/byungmin-codex diff`로 로컬 변경 사항을 먼저 확인합니다.
-- 실험 데이터, 미공개 원고, 생성한 그림, 인증 정보는 스킬 디렉터리 밖에 보관합니다.
-
-<details>
-<summary>참고용 사용 예시 · 설치 과정에서 실행하지 않음</summary>
-
-새 세션에서 `/skills`로 세 스킬을 확인합니다. 아래 예시의 입력 파일명은 프로젝트에 맞게 바꿉니다.
-
-### 논문 작성과 교정
+Codex에서 다음 요청을 입력합니다.
 
 ```text
-$paper-writing
-intro.tex에서 기존 연구가 고정한 조건과 그로 인해 생기는 실패 사례를 찾아줘.
-우리가 새롭게 정의한 결정을 중심으로 Introduction을 고쳐줘.
-각 contribution에 대응하는 실험과 아직 검증하지 못한 주장을 구분해줘.
+https://github.com/BottleMin/byungmin-codex 를 참고해서 현재 환경에 Codex를 설정해 줘.
+
+1. 저장소의 AGENTS.md를 ${CODEX_HOME:-$HOME/.codex}/AGENTS.md에 전역 프롬프트로 설정해 줘. 기존 파일이 있으면 백업해 줘.
+2. $skill-installer를 사용해서 BottleMin/byungmin-codex 저장소의 다음 스킬을 설치해 줘.
+   - skills/paper-writing
+   - skills/paper-visualization
+   - skills/writing-style
+3. $skill-installer를 사용해서 adyosmani/agent-skills 저장소의 skills/interview-me도 함께 설치해 줘.
+
+이미 설치된 스킬은 확인하고, 설치 결과와 실패한 항목을 보고해 줘.
 ```
 
-기존 연구의 성과, 숨은 가정, 구체적인 실패와 원인, 새로운 표현 또는 의사결정, 검증 근거 순으로 논리를 점검합니다. AD 원고에서는 관측 선택과 결함 판정, 녹화 데이터 재생과 실제 촬영을 구분합니다.
+## 스킬
 
-```bash
-python3 -B ~/.agents/skills/paper-writing/scripts/audit_writing.py --ad intro.tex
-```
+| 스킬 | 용도 |
+| --- | --- |
+| [paper-writing](skills/paper-writing/SKILL.md) | 논문 작성 및 교정 |
+| [paper-visualization](skills/paper-visualization/SKILL.md) | 논문 Figure 및 실험 결과 시각화 |
+| [writing-style](skills/writing-style/SKILL.md) | 두괄식 실험 문서 작성 |
+| [interview-me](https://github.com/addyosmani/agent-skills/tree/main/skills/interview-me) | 인터뷰 기반 요구사항 구체화 |
 
-검사 결과는 검토할 표현의 위치를 알려줍니다. 최초성, 통계적 유의성, 인용의 타당성은 관련 논문과 실험 자료에서 별도로 확인합니다.
-
-### 실험 결과 시각화
-
-Codex가 프로젝트의 실제 데이터 구조와 실행 방식에 맞춰 독립 실행 가능한 Figure 스크립트를 작성하거나 기존 코드를 수정합니다. 예제는 디자인 참고용입니다. 설치 경로와 전용 JSON에 의존하지 않습니다. 각 Figure는 같은 이름의 PNG(300 dpi)와 PDF만 저장합니다. MP4는 별도 영상 요청에만 적용합니다.
-
-기본값은 Times New Roman, 축 라벨 8 pt, 눈금과 범례 7 pt, 왼쪽과 아래쪽 축, 얇은 회색 격자, 채운 원형 마커입니다. 제안 방법은 주홍색으로 표시합니다. 학회별 지면 폭과 흑백 인쇄 옵션도 지원합니다.
-
-폰트 파일 폴더는 `PAPER_FONT_DIR`로 지정합니다. Times New Roman이 없으면 경고와 함께 대체 서체를 사용합니다. 최종 제출 시 `PAPER_STRICT_FONT=1`을 설정하면 지정 폰트가 없을 때 출력을 중단합니다. MP4 예제는 H.264 인코딩을 지원하는 FFmpeg가 필요합니다.
-
-```bash
-python3 -B ~/.agents/skills/paper-visualization/scripts/example.py ./paper-demo
-python3 -B ~/.agents/skills/paper-visualization/scripts/example.py ./paper-demo --video
-```
-
-```text
-$paper-visualization
-results.csv의 방법별 가중 ECDF를 그리고 residual ratio 1에 기준선을 표시해줘.
-정성 비교는 Input, GT, Baseline, Ours 순서로 배치하고 같은 샘플에는 동일한 ROI를 적용해줘.
-```
-
-시각화에는 Python 3.9 이상이 필요합니다. 아래 명령은 현재 Python 환경에 의존성을 설치하고 합성 데이터로 PNG와 PDF만 생성합니다.
-
-```bash
-python3 -m pip install "matplotlib>=3.6" "numpy>=1.23" "Pillow>=9"
-python3 -B ~/.agents/skills/paper-visualization/scripts/demo.py ./paper-demo
-```
-
-</details>
-
-## 외부 스킬
-
-외부 스킬은 이 저장소에 복사하지 않고 출처, 용도, 설치 요청 문구를 기록합니다.
-
-### 실행
-
-[interview-me](https://github.com/addyosmani/agent-skills/tree/main/skills/interview-me)는 질문을 하나씩 주고받으며 작업 목표와 요구사항을 구체화하는 스킬입니다. 설치하려면 Codex에 아래 문장을 입력하세요.
-
-> Addy Osmani의 `interview-me` 스킬을 설치해 줘. (https://github.com/addyosmani/agent-skills / `interview-me`)
-
-### 검증
-
-설치된 `interview-me/SKILL.md`의 경로와 `name: interview-me`를 확인합니다. 새 세션에서 스킬 인식 여부를 별도로 확인하고, 확인하지 못했다면 파일 설치 여부만 보고합니다.
+설치 후 새 세션에서 `/skills`로 네 스킬이 인식되는지 확인합니다.
