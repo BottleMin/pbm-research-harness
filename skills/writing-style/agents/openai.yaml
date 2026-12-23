@@ -1,0 +1,6 @@
+interface:
+  display_name: "실험 문서 작성"
+  short_description: "실험 보고서를 핵심 결론과 근거가 먼저 보이도록 다듬기"
+  default_prompt: "$writing-style 실험 보고서를 핵심 결론과 근거가 먼저 보이도록 다듬어줘."
+policy:
+  allow_implicit_invocation: true

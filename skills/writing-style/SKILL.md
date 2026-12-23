@@ -1,6 +1,6 @@
 ---
 name: writing-style
-description: Write and revise research experiment documents, plans, logs, and reports using a conclusion-first, human-readable style.
+description: Write or revise research experiment plans, logs and reports in a conclusion-first style. 실험 계획서, 연구 일지, 실험 보고서 작성과 두괄식 문서 교정에 사용한다. 논문 원고는 paper-writing에 맡긴다.
 ---
 
 # Writing Style

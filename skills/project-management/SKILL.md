@@ -1,6 +1,6 @@
 ---
 name: project-management
-description: Organize evolving research repositories and experimental workflows with Git. Use for 연구 프로젝트 구조화, 실험 폴더 정리, 스크립트 중복 해소, 실험 조건·버전 관리, 재현 가능한 실험 관리, or starting a research codebase. Choose between reusing a project, applying the standard layout, and tailoring a layout with interview-me. Skip isolated Git questions, paper editing and plotting unless repository organization is requested.
+description: Manage research project structure, experiment configurations, reproducibility and Git workflows. Use when starting, reusing or reorganizing a research repository, deduplicating training scripts, separating experiment settings from code, or tracking runs and versions. 한국어 요청 예시로 “새 연구 프로젝트 만들어줘”, “프로젝트 구조 잡아줘”, “실험 폴더 정리해줘”, “중복 학습 스크립트를 설정으로 분리해줘”, “실험 결과와 코드 버전을 연결해줘”가 있다. Skip standalone Git commands, general coding, paper writing and plotting unless project organization is also requested.
 ---
 
 # 연구 프로젝트 관리

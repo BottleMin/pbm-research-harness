@@ -1,6 +1,6 @@
 ---
 name: goal-md
-description: 연구 목적과 입출력 시스템을 정의하고 설계 및 구현의 일관성을 검증하기 위한 goal.md 작성.
+description: Define or review goal.md, research objectives, system inputs and outputs, and implementation acceptance criteria. 연구 목표 문서 작성, 입출력 정의, 설계와 구현의 일관성 검토에 사용한다.
 ---
 
 # Goal Document

@@ -16,8 +16,12 @@ https://github.com/BottleMin/pbm-research-codex 를 참고해서 현재 환경�
    - 내용이 다르면 기존 파일을 고유한 백업 경로에 복사한 뒤 최신본으로 교체해 줘.
    - 설치 또는 교체 후 원본과 내용이 일치하는지 검증하고, 검증에 실패하면 이전 상태로 복원해 줘.
 
-2. $skill-installer를 사용해 아래 스킬을 각 저장소의 최신 버전으로 설치하거나 업데이트해 줘.
-   - BottleMin/pbm-research-codex: skills/paper-writing, skills/paper-visualization, skills/writing-style, skills/goal-md, skills/project-management
+2. 최신 main을 임시 경로에 받아 저장소 루트에서 bash install.sh --project-only를 실행해 줘.
+   - project-management 설치와 검증은 이 명령으로 처리해 줘. 실패하면 기존 설치를 보존하고 오류를 알려 줘.
+   - research-project가 있으면 새 버전 검증 후 기존 폴더 또는 링크 자체를 스킬 검색 경로 밖에 백업하고 경로를 알려 줘.
+
+3. $skill-installer를 사용해 아래 스킬을 각 저장소의 최신 버전으로 설치하거나 업데이트해 줘.
+   - BottleMin/pbm-research-codex: skills/paper-writing, skills/paper-visualization, skills/writing-style, skills/goal-md
    - addyosmani/agent-skills: skills/interview-me
 
 ${CODEX_HOME:-$HOME/.codex}/skills와 ~/.agents/skills에서 기존 설치본을 확인해 줘.
@@ -26,6 +30,14 @@ ${CODEX_HOME:-$HOME/.codex}/skills와 ~/.agents/skills에서 기존 설치본을
 검증에 실패하면 백업을 복원해 줘. 중복 설치나 심볼릭 링크는 변경하지 말고 알려 줘.
 전역 AGENTS.md와 각 스킬에 대해 신규 설치, 업데이트, 최신 유지, 보류 또는 실패 여부와 백업 경로를 알려 줘.
 ```
+
+## 이전 이름에서 업데이트
+
+최신 저장소에서 `bash install.sh`를 실행하면 `research-project`가 `project-management`로 전환됩니다. 이 스킬만 업데이트하려면 `bash install.sh --project-only`를 실행하세요. `bash install.sh --check`는 파일을 변경하지 않고 전환이 필요한지 확인합니다. 기존 폴더는 백업되며 로컬 수정은 새 버전에 자동 병합되지 않습니다. 새 세션에서 `$project-management`로 호출하세요.
+
+## 자동 호출
+
+저장소의 다섯 스킬은 모두 `agents/openai.yaml`에 `allow_implicit_invocation: true`를 설정합니다. 별도로 설치하는 `interview-me`는 Codex의 기본 자동 호출 설정을 사용합니다. 설치 후 새 세션에서 요청에 맞는 스킬을 Codex가 선택합니다. 특정 스킬을 지정하려면 `$project-management`처럼 이름을 입력하세요. 자동 호출만으로 커밋이나 푸시가 승인되지는 않습니다.
 
 ## 스킬
 
