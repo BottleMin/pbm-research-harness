@@ -1,0 +1,4 @@
+interface:
+  display_name: "연구 프로젝트 관리"
+  short_description: "Git과 설정 파일로 연구 코드와 실험 결과를 체계적으로 관리합니다"
+  default_prompt: "$research-project 현재 연구 프로젝트를 살펴보고 반복 실험과 버전 관리가 쉬운 구조로 정리해줘."

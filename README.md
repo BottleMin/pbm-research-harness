@@ -4,7 +4,7 @@ Mac, Linux SSH 서버, Dev Container에서 공통으로 사용하는 Codex 전�
 
 ## 설치 및 업데이트
 
-최초 설치와 업데이트 모두 Codex에 아래 요청을 입력합니다. 실행할 때마다 Codex가 [AGENTS.md](AGENTS.md)와 스킬 5개의 최신 버전을 확인하고 변경된 항목만 자동으로 업데이트합니다.
+최초 설치와 업데이트 모두 Codex에 아래 요청을 입력합니다. 실행할 때마다 Codex가 [AGENTS.md](AGENTS.md)와 스킬 6개의 최신 버전을 확인하고 변경된 항목만 자동으로 업데이트합니다.
 
 ```text
 https://github.com/BottleMin/pbm-research-codex 를 참고해서 현재 환경에 Codex를 설정해 줘.
@@ -17,7 +17,7 @@ https://github.com/BottleMin/pbm-research-codex 를 참고해서 현재 환경�
    - 설치 또는 교체 후 원본과 내용이 일치하는지 검증하고, 검증에 실패하면 이전 상태로 복원해 줘.
 
 2. $skill-installer를 사용해 아래 스킬을 각 저장소의 최신 버전으로 설치하거나 업데이트해 줘.
-   - BottleMin/pbm-research-codex: skills/paper-writing, skills/paper-visualization, skills/writing-style, skills/goal-md
+   - BottleMin/pbm-research-codex: skills/paper-writing, skills/paper-visualization, skills/writing-style, skills/goal-md, skills/research-project
    - addyosmani/agent-skills: skills/interview-me
 
 ${CODEX_HOME:-$HOME/.codex}/skills와 ~/.agents/skills에서 기존 설치본을 확인해 줘.
@@ -35,6 +35,7 @@ ${CODEX_HOME:-$HOME/.codex}/skills와 ~/.agents/skills에서 기존 설치본을
 | [paper-visualization](skills/paper-visualization/SKILL.md) | 논문 Figure 및 실험 결과 시각화 |
 | [writing-style](skills/writing-style/SKILL.md) | 두괄식 실험 문서 작성 |
 | [goal-md](skills/goal-md/SKILL.md) | 연구 목적과 입출력 시스템 정의 및 구현 검증 기준 작성 |
+| [research-project](skills/research-project/SKILL.md) | 연구 프로젝트 구조화 및 Git 기반 실험 버전 관리 |
 | [interview-me](https://github.com/addyosmani/agent-skills/tree/main/skills/interview-me) | 인터뷰 기반 요구사항 구체화 |
 
-설치 또는 업데이트 후 새 세션에서 `/skills`로 다섯 스킬이 인식되는지 확인합니다.
+설치 또는 업데이트 후 새 세션에서 `/skills`로 여섯 스킬이 인식되는지 확인합니다.
