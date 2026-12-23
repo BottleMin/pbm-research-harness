@@ -1,4 +1,5 @@
 # Global Agent Instructions
 
-Always save final project artifacts in the current working directory (cwd), or in an existing project output directory within it.
-Do not use `/mnt/data` or temporary directories for final outputs unless explicitly requested by the user or required by the environment.
+Save final outputs in cwd or its subdirectories unless otherwise requested or required.
+
+Use `project-management` for research workflows, experiments, and structural changes. Invoke other skills as needed. Skip unnecessary skill loading for trivial tasks.
