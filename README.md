@@ -59,8 +59,8 @@ bash setup.sh --check
 ```
 
 - 업데이트할 때도 최신 사본에서 같은 명령을 실행합니다. `--check`는 변경 없이 검사하고, 다르면 종료 코드 1을 반환합니다.
-- Codex는 `~/.codex/AGENTS.md`를 읽습니다. Claude는 `~/.claude/pbm-research.md`를 읽고, `~/.claude/CLAUDE.md`에는 이 파일을 불러오는 한 줄만 넣습니다. `CODEX_HOME`과 `CLAUDE_CONFIG_DIR`를 따릅니다.
-- `CLAUDE.md`의 다른 내용은 유지합니다. Codex의 `AGENTS.md`는 파일 전체를 바꿉니다. 바뀌는 파일은 같은 폴더의 `pbm-backup-*`에 백업합니다.
+- Codex는 `~/.codex/AGENTS.md`를 읽습니다. Claude는 `~/.claude/AGENTS.md`를 읽습니다. 전역 지침은 `~/.claude/CLAUDE.md`를 거쳐야 읽히므로 이 파일에는 `@AGENTS.md` 한 줄만 넣습니다. `CODEX_HOME`과 `CLAUDE_CONFIG_DIR`를 따릅니다.
+- `CLAUDE.md`의 다른 내용은 유지합니다. 두 폴더의 `AGENTS.md`는 파일 전체를 바꿉니다. 바뀌는 파일은 같은 폴더의 `pbm-backup-*`에 백업합니다.
 - 설치한 뒤에는 저장소 사본을 지워도 됩니다.
 - Claude 계정이나 GitHub에서 설치한 `pbm-research`가 이미 있으면 플러그인은 건너뛰고 지침만 설정합니다. 이때 플러그인은 원래 설치한 곳에서 업데이트합니다. 버전이 다르면 `OUTDATED`로 알립니다.
 
@@ -85,7 +85,7 @@ bash /opt/pbm-research-harness/setup.sh
 
 ### Claude에서 제거
 
-`bash setup.sh`로 설치한 것은 다음 두 명령을 실행하고 `CLAUDE.md`에서 `@pbm-research.md` 줄을 지우면 제거됩니다. Codex는 아래의 초기화를 사용합니다.
+`bash setup.sh`로 설치한 것은 다음 두 명령을 실행하고 `CLAUDE.md`에서 `@AGENTS.md` 줄을 지우면 제거됩니다. Codex는 아래의 초기화를 사용합니다.
 
 ```bash
 claude plugin uninstall pbm-research@pbm-research
