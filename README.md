@@ -37,7 +37,7 @@ ${CODEX_HOME:-$HOME/.codex}/skills와 ~/.agents/skills에서 기존 설치본을
 
 ## 자동 호출
 
-저장소의 다섯 스킬은 모두 `agents/openai.yaml`에 `allow_implicit_invocation: true`를 설정합니다. 별도로 설치하는 `interview-me`는 Codex의 기본 자동 호출 설정을 사용합니다. 설치 후 새 세션에서 요청에 맞는 스킬을 Codex가 선택합니다. 특정 스킬을 지정하려면 `$project-management`처럼 이름을 입력하세요. 자동 호출만으로 커밋이나 푸시가 승인되지는 않습니다.
+전환 후 새 세션에서 `$project-management`를 직접 입력하면 프로젝트 관리 스킬을 사용할 수 있습니다. 이 스킬은 자동 호출을 끕니다(`allow_implicit_invocation: false`). 나머지 네 스킬과 별도로 설치하는 `interview-me`는 자동 호출을 허용합니다. 자동 호출만으로 커밋이나 푸시가 승인되지는 않습니다.
 
 ## 스킬
 
