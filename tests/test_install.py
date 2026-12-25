@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -38,6 +39,52 @@ class Installation(unittest.TestCase):
         self.assertEqual(updater.read_bytes(), (REPO / "skills/codex-settings-update/SKILL.md").read_bytes())
         self.install("--check")
         self.assertNotIn("BACKUP", self.install())
+
+    def test_bytecode_does_not_trigger_reinstall_but_source_edits_do(self):
+        self.install()
+        scripts = self.agents / "paper-visualization/scripts"
+        env = os.environ.copy()
+        env.pop("PYTHONPYCACHEPREFIX", None)
+        env.pop("PYTHONDONTWRITEBYTECODE", None)
+        subprocess.run([sys.executable, "-c", "import venue_specs"],
+                       cwd=scripts, env=env, check=True)
+        cache = next((scripts / "__pycache__").glob("venue_specs.*.pyc"))
+        (scripts / "old.pyc").touch()
+        (scripts / "old.pyo").touch()
+        self.install("--check")
+        self.assertNotIn("BACKUP", self.install())
+        self.assertTrue(cache.exists())
+
+        source = scripts / "venue_specs.py"
+        original = source.read_bytes()
+        source.write_text("local changes")
+        self.install("--check", success=False)
+        self.assertIn("BACKUP", self.install())
+        self.assertEqual(source.read_bytes(), original)
+        self.install("--check")
+
+    def test_internal_link_blocks_only_affected_skill(self):
+        self.install("--project-only")
+        local = self.new / "SKILL.md"
+        local.write_text("keep this version")
+        linked = self.new / "scripts/local"
+        linked.symlink_to(local)
+        self.install("--check", success=False)
+        self.assertFalse((self.agents / "goal-md").exists())
+        self.assertNotIn("BACKUP", self.install(success=False))
+        self.assertTrue(linked.is_symlink())
+        self.assertEqual(linked.read_text(), "keep this version")
+        self.assertTrue((self.agents / "goal-md/SKILL.md").is_file())
+
+    def test_broken_link_in_cache_is_not_ignored(self):
+        self.install()
+        cache = self.new / "scripts/__pycache__"
+        cache.mkdir(exist_ok=True)
+        link = cache / "missing.pyc"
+        link.symlink_to(self.home / "missing")
+        self.install("--check", success=False)
+        self.assertNotIn("BACKUP", self.install("--project-only", success=False))
+        self.assertTrue(link.is_symlink())
 
     def test_existing_codex_install_and_backup(self):
         updater = self.codex / "codex-settings-update"

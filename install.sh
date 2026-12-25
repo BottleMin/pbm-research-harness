@@ -29,8 +29,7 @@ destination() {
 
 matches() {
   [[ -d "$dest" && ! -L "$dest" ]] &&
-    links=$(find "$dest" -type l -print) && [[ -z "$links" ]] &&
-    diff -qr "$src" "$dest" >/dev/null
+    diff -qr -x '__pycache__' -x '*.pyc' -x '*.pyo' "$src" "$dest" >/dev/null
 }
 
 # Validate every source and destination before changing any installation.
@@ -42,16 +41,21 @@ for skill in "${skills[@]}"; do
     echo "ERROR invalid source $src" >&2
     exit 1
   fi
-  if [[ -L "$dest" ]]; then
-    echo "ERROR unexpected symlink $dest" >&2
-    exit 1
-  fi
 done
 
 status=0
 for skill in "${skills[@]}"; do
   src="$repo/skills/$skill"
   dest=$(destination "$skill")
+  # Check links before excluding caches, including broken links and the root.
+  if [[ -e "$dest" || -L "$dest" ]]; then
+    links=$(find -P "$dest" -type l -print)
+    if [[ -n "$links" ]]; then
+      echo "SKIPPED symlink in $dest" >&2
+      status=1
+      continue
+    fi
+  fi
   if matches; then
     echo "OK $skill"
     continue
