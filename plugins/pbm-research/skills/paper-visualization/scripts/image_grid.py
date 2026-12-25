@@ -38,6 +38,7 @@ import argparse
 import json
 import os
 import sys
+import warnings
 from typing import Sequence
 
 import numpy as np
@@ -53,16 +54,37 @@ BOX_COLORS = ["#D55E00", "#0072B2", "#E69F00", "#009E73"]  # Okabe–Ito, distin
 
 
 # ----------------------------------------------------------------------------- images
+def _to_uint8(arr: np.ndarray) -> np.ndarray:
+    """Convert [0, 1] or [0, 255] data to uint8 without letting slight overshoot pick the range."""
+    if arr.dtype == np.uint8:
+        return arr
+    if not np.isfinite(arr).all():
+        raise ValueError("image contains NaN or infinite values")
+    low, high = float(arr.min()), float(arr.max())
+    if arr.dtype.kind == "f":
+        # Model outputs in [0, 1] often overshoot. A true 0-255 image never peaks at 2.
+        limit = 1 if high <= 2 else 255
+    elif arr.dtype == np.uint16 and high > 255:
+        limit = 65535
+    else:
+        limit = 1 if high <= 1 else 255
+    if low < 0 or high > limit:
+        warnings.warn(f"image values [{low:g}, {high:g}] clipped to [0, {limit}]", stacklevel=3)
+    return (np.clip(arr.astype(float) / limit, 0, 1) * 255).round().astype(np.uint8)
+
+
 def _load(img) -> Image.Image:
     if isinstance(img, Image.Image):
         im = img
     elif isinstance(img, np.ndarray):
-        arr = img
-        if arr.dtype != np.uint8:
-            arr = np.clip(arr * (255 if arr.max() <= 1.0 else 1), 0, 255).astype(np.uint8)
-        im = Image.fromarray(arr)
+        im = Image.fromarray(_to_uint8(img))
     else:
         im = Image.open(img)
+    if im.mode.startswith("I;16") or (im.mode == "I" and im.format == "PNG"):
+        # 16-bit files use the full range. Pillow's RGB conversion would saturate them.
+        im = Image.fromarray((np.asarray(im).astype(float) / 257).round().astype(np.uint8))
+    elif im.mode in ("I", "F"):
+        im = Image.fromarray(_to_uint8(np.asarray(im)))
     if im.mode not in ("RGB", "L"):
         im = im.convert("RGB")
     return im
@@ -150,7 +172,7 @@ def make_grid(rows: Sequence[Sequence], col_labels: Sequence[str] | None = None,
         zooms = [[] for _ in range(nr)]
     elif len(zooms) and isinstance(zooms[0], (int, float)):
         zooms = [[tuple(zooms)] for _ in range(nr)]
-    elif len(zooms) and all(isinstance(b, (int, float)) for b in zooms[0]):
+    elif len(zooms) and len(zooms[0]) and all(isinstance(b, (int, float)) for b in zooms[0]):
         zooms = [list(map(tuple, zooms)) for _ in range(nr)]   # same boxes for all rows
     zooms = [[tuple(b) for b in rz] for rz in zooms]
     assert len(zooms) == nr, "zooms must be one list per row (or one list for all rows)"

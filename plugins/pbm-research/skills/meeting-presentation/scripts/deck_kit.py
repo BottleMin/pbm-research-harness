@@ -167,6 +167,7 @@ class Deck:
     def replace_text(self, tb, lines, size=16):
         """이미 있는 텍스트 상자의 글을 바꾼다. 상자를 지우고 다시 만들지 않는다. 아래 끝 y를 돌려준다."""
         if textbox.is_plain_text(tb) and textbox.format_problems(tb):
+            textbox.body_pr(tb).set("wrap", "square")  # 새 글은 원래 상자 폭 안에서 줄바꿈
             textbox.normalize(tb)
         body = tb.text_frame._txBody
         for p in body.findall(qn("a:p"))[1:]:
