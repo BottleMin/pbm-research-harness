@@ -15,7 +15,7 @@ SKILLS = {"goal-md", "meeting-presentation", "pbm-research-clear", "pbm-research
           "paper-visualization", "research-partner", "writing-style"}
 
 
-CODEX_ONLY = {"pbm-research-clear", "pbm-research-doctor", "pbm-research-update"}
+CODEX_ONLY = {"pbm-research-clear"}
 
 
 class Installation(unittest.TestCase):
@@ -185,7 +185,7 @@ class Installation(unittest.TestCase):
         shutil.copy2(REPO / "AGENTS.md", instructions)
         self.install("--doctor")
 
-        updater = self.skills / "codex/pbm-research-update/SKILL.md"
+        updater = self.skills / "pbm-research-update/SKILL.md"
         updater.write_text("outdated")
         self.assertIn("OK global instructions", self.install("--doctor", success=False))
         self.assertEqual(updater.read_text(), "outdated")

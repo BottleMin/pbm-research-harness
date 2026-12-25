@@ -9,6 +9,7 @@ import unittest
 REPO = Path(__file__).resolve().parents[1]
 BUNDLE = REPO / "plugins/pbm-research"
 RESEARCH = {"goal-md", "meeting-presentation", "paper-visualization", "research-partner", "writing-style"}
+SETTINGS = {"pbm-research-doctor", "pbm-research-update"}
 
 
 class SharedPlugin(unittest.TestCase):
@@ -24,13 +25,14 @@ class SharedPlugin(unittest.TestCase):
         self.assertNotIn("version", entry)
 
     def test_claude_sees_only_portable_skills(self):
-        self.assertEqual({p.parent.name for p in (BUNDLE / "skills").glob("*/SKILL.md")}, RESEARCH)
-        for name in RESEARCH:
+        self.assertEqual({p.parent.name for p in (BUNDLE / "skills").glob("*/SKILL.md")}, RESEARCH | SETTINGS)
+        for name in RESEARCH | SETTINGS:
             text = (BUNDLE / "skills" / name / "SKILL.md").read_text()
-            # Claude uploads reject other frontmatter keys. Bodies must not depend on one agent.
+            # Claude uploads reject other frontmatter keys.
             header, body = text.split("---\n", 2)[1:]
             self.assertEqual(set(re.findall(r"^([\w-]+):", header, re.M)), {"name", "description"})
-            self.assertIsNone(re.search(r"\b(codex|claude|chatgpt)\b", body, re.I), name)
+            if name in RESEARCH:  # Research must not depend on one agent. Settings differ by agent.
+                self.assertIsNone(re.search(r"\b(codex|claude|chatgpt)\b", body, re.I), name)
             for link in re.findall(r"\]\(([^)#:]+)\)", body):
                 self.assertTrue((BUNDLE / "skills" / name / link).is_file(), f"{name}: {link}")
 
@@ -40,7 +42,7 @@ class SharedPlugin(unittest.TestCase):
             result = subprocess.run(["claude", "plugin", "validate", "--strict", str(path)],
                                     capture_output=True, text=True, timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(set(re.findall(r"skills: pbm-research:([\w-]+)", result.stdout)), RESEARCH)
+        self.assertEqual(set(re.findall(r"skills: pbm-research:([\w-]+)", result.stdout)), RESEARCH | SETTINGS)
 
 
 if __name__ == "__main__":
