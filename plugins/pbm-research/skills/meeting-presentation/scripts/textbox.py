@@ -7,6 +7,8 @@
   python textbox.py check  deck.pptx              어긋난 상자 찾기
   python textbox.py repair deck.pptx out.pptx     제자리에서 진짜 텍스트 상자로 바꾸기 (글 위치 유지)
   python textbox.py repair deck.pptx out.pptx --merge   같은 영역의 소제목·본문 상자를 하나로 합치기까지
+
+세로쓰기 글은 높이로 맞춤을 판단할 수 없어 진단과 수리에서 제외하고 그대로 둔다.
 """
 import argparse
 import copy
@@ -83,6 +85,10 @@ def insets(b):
     return [int(b.get(k, d)) for k, d in (("lIns", IN_X), ("tIns", IN_Y), ("rIns", IN_X), ("bIns", IN_Y))]
 
 
+def is_vertical(sh):
+    return body_pr(sh).get("vert", "horz") != "horz"
+
+
 def _lst_default(sh, lvl):
     ls = sh._element.txBody.find(qn("a:lstStyle"))
     for tag in (f"a:lvl{lvl + 1}pPr", "a:defPPr"):
@@ -101,14 +107,14 @@ def run_size(sh, p, rp):
     return int(sz) / 100, b in ("1", "true")
 
 
-def text_height(sh, inner_w=None):
-    """글만의 높이(EMU). inner_w: 안쪽 폭(EMU)."""
+def _measure(sh, inner_w=None):
+    """글만의 (줄바꿈 없는 가장 긴 줄의 폭, 높이). 단위 EMU, inner_w는 안쪽 폭."""
     b = body_pr(sh)
     l, t, r, _ = insets(b)
     W = (inner_w if inner_w is not None else sh.width - l - r) / PT
     if b.get("wrap") == "none":
         W = 1e9
-    h = 0.0
+    h = widest = 0.0
     for i, p in enumerate(sh.text_frame.paragraphs):
         pPr = p._p.pPr
         ind = int(pPr.get("marL", 0)) / PT if pPr is not None else 0
@@ -138,11 +144,22 @@ def text_height(sh, inner_w=None):
             if pct is not None:
                 ls = int(pct.get("val")) / 100000
         h += wrap_count(chars, W - ind) * mx * LINE * ls
-    return int(h * PT)
+        x = 0.0
+        for c, cw in chars:
+            x = 0.0 if c in "\n\v" else x + cw
+            widest = max(widest, ind + x)
+    return int(widest * PT), int(h * PT)
+
+
+def text_height(sh, inner_w=None):
+    """글만의 높이(EMU). inner_w: 안쪽 폭(EMU)."""
+    return _measure(sh, inner_w)[1]
 
 
 def refit(sh):
-    """글을 바꾼 뒤 반드시 부른다. 위치와 폭은 그대로 두고 높이만 글에 맞춘다."""
+    """글을 바꾼 뒤 반드시 부른다. 위치와 폭은 그대로 두고 높이만 글에 맞춘다. 세로쓰기는 그대로 둔다."""
+    if is_vertical(sh):
+        return sh
     _, t, _, b = insets(body_pr(sh))
     sh.height = text_height(sh) + t + b
     return sh
@@ -153,6 +170,8 @@ def refit(sh):
 def is_plain_text(sh):
     """채우기와 테두리가 없어 글 상자 노릇만 하는 개체인가."""
     if not getattr(sh, "has_text_frame", False) or sh.is_placeholder or not sh.text_frame.text.strip():
+        return False
+    if is_vertical(sh):
         return False
     el = sh._element
     if el.find(qn("p:style")) is not None:
@@ -263,17 +282,24 @@ def normalize(sh):
     b = body_pr(sh)
     l, t, r, bo = insets(b)
     inner_w, inner_h = sh.width - l - r, sh.height - t - bo
-    th = text_height(sh, inner_w)
+    natural_w, th = _measure(sh, inner_w)
+    left = sh.left + l
+    nowrap = b.get("wrap") == "none"
+    if nowrap:
+        # 줄바꿈 없는 글은 한 줄로 보이던 모습을 지키고 상자 폭을 글에 맞춘다.
+        pPr = sh.text_frame.paragraphs[0]._p.pPr
+        align = pPr.get("algn", "l") if pPr is not None else "l"
+        left += {"ctr": (inner_w - natural_w) / 2, "r": inner_w - natural_w}.get(align, 0)
+        inner_w = natural_w
     top = sh.top + t + {"ctr": (inner_h - th) / 2, "b": inner_h - th}.get(b.get("anchor"), 0)
     _clean_runs(sh)
     for k in list(b.attrib):
         del b.attrib[k]
     for c in list(b):
         b.remove(c)
-    b.set("wrap", "square")
+    b.set("wrap", "none" if nowrap else "square")
     etree.SubElement(b, qn("a:spAutoFit"))
-    x = sh.left + l - IN_X
-    sh.left, sh.top = int(x), int(top - IN_Y)
+    sh.left, sh.top = int(left - IN_X), int(top - IN_Y)
     sh.width, sh.height = int(inner_w + 2 * IN_X), int(th + 2 * IN_Y)
     nv = sh._element.nvSpPr.cNvSpPr
     nv.set("txBox", "1")
@@ -347,6 +373,8 @@ def merge_columns(slide, max_gap=1.6):
         beside = any(o.top < bottom and o.top + o.height > a.top and
                      (o.left + o.width <= a.left + 150000 or o.left >= a.left + a.width - 150000) for o in others)
         body = a._element.txBody
+        if any(body_pr(c).get("wrap") != "none" for c in stack):
+            body_pr(a).set("wrap", "square")
         for c in stack[1:]:
             ps = c.text_frame.paragraphs
             if _is_head(ps[0]) or not _is_head(a.text_frame.paragraphs[-1]):

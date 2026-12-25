@@ -8,7 +8,7 @@ from zipfile import ZipFile
 from lxml import etree
 from pptx import Presentation
 from pptx.enum.text import PP_ALIGN
-from pptx.util import Pt
+from pptx.util import Inches, Pt
 
 REPO = Path(__file__).resolve().parents[1]
 SKILL = REPO / "plugins/pbm-research/skills/meeting-presentation"
@@ -146,3 +146,63 @@ class MeetingPresentation(unittest.TestCase):
         self.assertEqual(saved.shape_id, box.shape_id)
         self.assertEqual(textbox.check(self.output), [])
         self.assertEqual(check_deck.check(self.output), ([], []))
+
+    def raw_box(self, wrap="square", vert=None, align=None):
+        d = Deck()
+        box = d.slide("시험").shapes.add_textbox(Inches(4), Inches(2), Inches(2), Inches(1))
+        box.text_frame.text = "이동 물체의 픽업 위치 오차를 측정한 결과를 비교"
+        p = box.text_frame.paragraphs[0]
+        p.runs[0].font.size = Pt(16)
+        p.alignment = align
+        body = textbox.body_pr(box)
+        body.set("wrap", wrap)
+        body.set("anchor", "ctr")
+        if vert:
+            body.set("vert", vert)
+        return d, box
+
+    def test_repair_keeps_unwrapped_text_on_one_line_inside_its_box(self):
+        for i, align in enumerate((None, PP_ALIGN.CENTER, PP_ALIGN.RIGHT)):
+            with self.subTest(align=align):
+                d, box = self.raw_box("none", align=align)
+                source, dest = self.root / f"n{i}.pptx", self.root / f"n{i}-fixed.pptx"
+                d.save(source)
+                textbox.repair(source, dest)
+                saved = Presentation(dest).slides[0].shapes[-1]
+                self.assertEqual(textbox.body_pr(saved).get("wrap"), "none")
+                self.assertGreater(saved.width, Inches(4))  # 25 glyphs at 16 pt cannot fit in 2 in
+                self.assertLess(saved.height, Pt(16 * 2))   # one line plus insets
+                edge = {None: lambda b: b.left, PP_ALIGN.CENTER: lambda b: b.left + b.width / 2,
+                        PP_ALIGN.RIGHT: lambda b: b.left + b.width}[align]
+                self.assertAlmostEqual(edge(saved), edge(box), delta=2)
+                self.assertAlmostEqual(saved.top + saved.height / 2, box.top + box.height / 2, delta=2)
+                self.assertEqual(textbox.check(dest), [])
+
+    def test_replacing_unwrapped_text_wraps_in_the_original_width(self):
+        d, box = self.raw_box("none")
+        width = box.width
+        d.replace_text(box, "새 본문이 원래 상자의 폭 안에서 줄바꿈되는지 확인")
+        self.assertEqual(textbox.body_pr(box).get("wrap"), "square")
+        self.assertEqual(box.width, width)
+        self.assertGreater(box.height, Pt(16 * 2))
+
+    def test_merge_with_wrapping_body_keeps_wrapping(self):
+        d, box = self.raw_box("none")
+        box.text_frame.text = "가" * 9
+        box.text_frame.paragraphs[0].runs[0].font.size = Pt(16)
+        textbox.normalize(box)
+        slide = d.prs.slides[0]
+        d.text(slide, "본문은 상자 폭에 맞춰 여러 줄로 나뉘어야 한다", x=4, y=3, w=box.width / 914400)
+        self.assertEqual(textbox.merge_columns(slide), 1)
+        self.assertEqual(textbox.body_pr(box).get("wrap"), "square")
+        self.assertFalse(textbox.problems(box))
+
+    def test_vertical_text_is_left_untouched(self):
+        d, box = self.raw_box(vert="vert270")
+        box.width, box.height = Inches(0.5), Inches(4)
+        original = etree.tostring(box._element)
+        d.save(self.source)
+        self.assertEqual(textbox.check(self.source), [])
+        self.assertEqual(check_deck.check(self.source), ([], []))
+        self.assertEqual(textbox.repair(self.source, self.output)["글상자"], 0)
+        self.assertEqual(etree.tostring(Presentation(self.output).slides[0].shapes[-1]._element), original)

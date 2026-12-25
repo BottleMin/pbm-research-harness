@@ -173,8 +173,8 @@ def check_pdf(pdf, venue, span, min_pt, scale_override=None):
         sizes, how = text_sizes(pdf)
         fl = fonts(pdf)
         imgs = images(pdf)
-    except (OSError, subprocess.SubprocessError, ValueError) as error:
-        return [(FAIL, f"PDF inspection failed: {error}")]
+    except Exception as error:  # Each optional PDF parser raises its own types for damaged files.
+        return [(FAIL, f"PDF inspection failed: {type(error).__name__}: {error}")]
 
     target = venue_width(venue, span) if venue else None
     scale = 1.0

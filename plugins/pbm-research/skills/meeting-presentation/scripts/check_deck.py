@@ -32,6 +32,8 @@ def leaves(shapes, dx=0, dy=0, sx=1, sy=1):
 
 
 def est_height(sh, w):
+    if textbox.is_vertical(sh):
+        return 0  # 세로쓰기는 저장된 상자 높이를 쓴다
     l, tp, rr, b = textbox.insets(textbox.body_pr(sh))
     return (textbox.text_height(sh, w * 914400 - l - rr) + tp + b) / 914400
 
@@ -112,7 +114,7 @@ def check(path):
                     if not cover:
                         if g[0] < -0.01 or g[1] < -0.01 or g[1] + g[3] > height + 0.01 or g[0] + g[2] > width + 0.01:
                             F(f"글 '{sh.text_frame.text.strip()[:14]}' 상자가 화면 밖")
-                        g = g[:3] + [max(g[3] if "spAutoFit" not in sh._element.xml else 0, est_height(sh, g[2]))]
+                        g = g[:3] + [max(g[3] if textbox.is_vertical(sh) or "spAutoFit" not in sh._element.xml else 0, est_height(sh, g[2]))]
                     x = sh._element.xml
                     cols = set(re.findall(r'<a:rPr[^>]*>\s*<a:solidFill>\s*<a:srgbClr val="(\w+)"', x)) - {"000000"}
                     if cols:

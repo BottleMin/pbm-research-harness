@@ -1,13 +1,16 @@
 """Verify inspection failures and the data visible in exported figures."""
 from contextlib import redirect_stdout
 from io import StringIO
+import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+import warnings
 
+import numpy as np
 from PIL import Image
 
 REPO = Path(__file__).resolve().parents[1]
@@ -65,6 +68,21 @@ class FigureChecks(unittest.TestCase):
              patch.object(fig, "_run", return_value=IMAGE_HEADER + rows):
             images = fig.images("figure.pdf")
         self.assertEqual([(im["xppi"], im["yppi"]) for im in images], [(72, 144), (300, 400)])
+
+
+    def test_damaged_pdf_fails_without_skipping_later_files(self):
+        with tempfile.TemporaryDirectory(dir=REPO) as work:
+            bad, good = Path(work) / "bad.pdf", Path(work) / "good.png"
+            bad.write_bytes(b"not a pdf")
+            image = Image.new("RGB", (32, 32), "white")
+            image.putpixel((0, 0), (0, 0, 0))
+            image.save(good)
+            output = StringIO()
+            with redirect_stdout(output), self.assertRaises(SystemExit) as result:
+                fig.main([str(bad), str(good)])
+        self.assertEqual(result.exception.code, 1)
+        self.assertIn("[FAIL] PDF inspection failed", output.getvalue())
+        self.assertIn("32 x 32 px", output.getvalue())
 
 
 class PngChecks(unittest.TestCase):
@@ -188,3 +206,56 @@ class FigureOutput(unittest.TestCase):
                         self.assertEqual(rgb.getpixel((w // 8, h // 4)), (255, 0, 0))
                         right = (255, 0, 0) if path.stem == "crop" else (0, 0, 255)
                         self.assertEqual(rgb.getpixel((3 * w // 4, 3 * h // 4)), right)
+
+
+class ImageGridInputs(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with patch.object(sys, "path", [str(SCRIPTS), *sys.path]):
+            import image_grid
+        cls.grid = image_grid
+
+    def load(self, source):
+        return np.asarray(self.grid._load(source))
+
+    def test_slight_overshoot_does_not_darken_unit_range_images(self):
+        unit = np.full((4, 4, 3), 0.5)
+        over = unit.copy()
+        over[0, 0] = 1.02
+        with self.assertWarnsRegex(UserWarning, "clipped"):
+            loaded = self.load(over)
+        np.testing.assert_array_equal(loaded[1:], self.load(unit)[1:])
+        self.assertEqual(loaded[0, 0, 0], 255)
+        self.assertEqual(self.load(unit)[0, 0, 0], 128)
+
+    def test_byte_range_floats_masks_and_invalid_values(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            self.assertEqual(self.load(np.array([[0., 100.], [200., 255.]])).tolist(), [[0, 100], [200, 255]])
+            self.assertEqual(self.load(np.array([[False, True]])).tolist(), [[0, 255]])
+            self.assertEqual(self.load(np.array([[0, 1]])).tolist(), [[0, 255]])
+        with self.assertRaisesRegex(ValueError, "NaN"):
+            self.load(np.array([[0.5, np.nan]]))
+
+    def test_16_bit_png_keeps_gradation(self):
+        with tempfile.TemporaryDirectory(dir=REPO) as work:
+            path = Path(work) / "depth.png"
+            Image.fromarray(np.array([[0, 257, 32896, 65535]], np.uint16)).save(path)
+            self.assertEqual(self.load(path)[0].tolist(), [0, 1, 128, 255])
+
+    def test_spec_accepts_zooms_on_any_row(self):
+        from matplotlib import pyplot as plt
+        with tempfile.TemporaryDirectory(dir=REPO) as work, plt.rc_context():
+            folder = Path(work)
+            Image.new("RGB", (32, 32), "blue").save(folder / "a.png")
+            for zoomed in (0, 1):
+                rows = [{"images": ["a.png"]}, {"images": ["a.png"]}]
+                rows[zoomed]["zooms"] = [[0.1, 0.1, 0.3, 0.3]]
+                spec = folder / "spec.json"
+                spec.write_text(json.dumps({"rows": rows, "out": str(folder / "grid")}))
+                self.grid.main(["--spec", str(spec)])
+                # Two full images plus one inset. Only the zoomed row carries a box.
+                chart = plt.gcf()
+                self.assertEqual(len(chart.axes), 3)
+                self.assertEqual(len(chart.axes[zoomed].patches), 1)
+                plt.close(chart)
