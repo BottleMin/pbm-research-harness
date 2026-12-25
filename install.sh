@@ -9,24 +9,21 @@ if (( $# > 1 )); then echo "Usage: bash install.sh [--check|--project-only]" >&2
 
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 target="${HOME:?}/.agents/skills"
-skills=(paper-writing paper-visualization writing-style goal-md project-management)
+skills=(paper-writing paper-visualization writing-style goal-md project-management codex-settings-update)
 
 if [[ ${1:-} == --project-only ]]; then skills=(project-management); fi
 
 codex="${CODEX_HOME:-$HOME/.codex}/skills"
-project_root="$target"
-# Keep an existing installation in place, including a renamed Codex-only install.
-if [[ -e "$codex/project-management" || -L "$codex/project-management" ]] ||
-   { [[ ! -e "$target/project-management" && ! -L "$target/project-management" ]] &&
-     [[ -e "$codex/research-project" || -L "$codex/research-project" ]]; }; then
-  project_root="$codex"
-fi
-
 destination() {
-  if [[ "$1" == project-management ]]; then
-    echo "$project_root/$1"
+  local primary="$target/$1" alternate="$codex/$1"
+  if [[ -e "$alternate" || -L "$alternate" ]]; then
+    if [[ -e "$primary" || -L "$primary" ]]; then
+      echo "ERROR duplicate skill $1" >&2
+      return 1
+    fi
+    echo "$alternate"
   else
-    echo "$target/$1"
+    echo "$primary"
   fi
 }
 
@@ -45,7 +42,7 @@ for skill in "${skills[@]}"; do
     echo "ERROR invalid source $src" >&2
     exit 1
   fi
-  if [[ -L "$dest" && ! "$dest" -ef "$src" ]]; then
+  if [[ -L "$dest" ]]; then
     echo "ERROR unexpected symlink $dest" >&2
     exit 1
   fi
@@ -70,9 +67,7 @@ for skill in "${skills[@]}"; do
   stage=$(mktemp -d "$(dirname "$root")/copy-$skill.XXXXXX")
   cp -R "$src" "$stage/new"
   diff -qr "$src" "$stage/new"
-  if [[ -L "$dest" ]]; then
-    mv "$dest" "$stage/previous"
-  elif [[ -e "$dest" ]]; then
+  if [[ -e "$dest" ]]; then
     mv "$dest" "$stage/previous"
     echo "BACKUP $stage/previous"
   fi
@@ -84,25 +79,5 @@ for skill in "${skills[@]}"; do
   fi
   if [[ ! -e "$stage/previous" ]]; then rmdir "$stage"; fi
   echo "INSTALLED $skill"
-done
-
-# Run even when project-management was already current. Move legacy links
-# themselves, never their targets. Keep the backup outside skill discovery.
-for root in "$target" "$codex"; do
-  legacy="$root/research-project"
-  if [[ ! -e "$legacy" && ! -L "$legacy" ]]; then continue; fi
-  if [[ ${1:-} == --check ]]; then
-    echo "MIGRATION PENDING $legacy" >&2
-    status=1
-    continue
-  fi
-  if [[ ! -L "$legacy" && ! -f "$legacy/SKILL.md" ]]; then
-    echo "ERROR unrecognized legacy path $legacy" >&2
-    exit 1
-  fi
-  backup=$(mktemp -d "$(dirname "$root")/legacy-skill.XXXXXX")
-  mv "$legacy" "$backup/research-project"
-  echo "MIGRATED $legacy -> $project_root/project-management"
-  echo "BACKUP $backup/research-project"
 done
 exit "$status"

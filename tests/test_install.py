@@ -8,9 +8,9 @@ import unittest
 REPO = Path(__file__).resolve().parents[1]
 
 
-class Migration(unittest.TestCase):
+class Installation(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = tempfile.TemporaryDirectory(dir=REPO)
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name)
         self.agents = self.home / ".agents/skills"
@@ -32,26 +32,36 @@ class Migration(unittest.TestCase):
         self.install("--check", success=False)
         self.assertTrue(self.old.exists())
         self.install()
-        self.assertFalse(self.old.exists())
+        self.assertEqual((self.old / "SKILL.md").read_text(), "custom edits")
         self.assertTrue((self.new / "SKILL.md").is_file())
-        saved = list(self.home.glob(".agents/legacy-skill.*/research-project/SKILL.md"))
-        self.assertEqual([p.read_text() for p in saved], ["custom edits"])
+        updater = self.agents / "codex-settings-update/SKILL.md"
+        self.assertEqual(updater.read_bytes(), (REPO / "skills/codex-settings-update/SKILL.md").read_bytes())
         self.install("--check")
         self.assertNotIn("BACKUP", self.install())
 
-    def test_codex_and_already_current(self):
-        old = self.codex / "research-project"
-        old.mkdir(parents=True)
-        (old / "SKILL.md").touch()
+    def test_existing_codex_install_and_backup(self):
+        updater = self.codex / "codex-settings-update"
+        updater.mkdir(parents=True)
+        (updater / "SKILL.md").write_text("old version")
+        self.install()
+        self.install("--check")
+        self.assertFalse((self.agents / updater.name).exists())
+        saved = list(self.codex.parent.glob("copy-codex-settings-update.*/previous/SKILL.md"))
+        self.assertEqual([p.read_text() for p in saved], ["old version"])
+
+    def test_project_only_ignores_other_names(self):
+        self.codex.mkdir(parents=True)
+        link = self.codex / self.old.name
+        link.symlink_to(self.home / "missing")
         self.install("--project-only")
-        self.assertFalse(old.exists())
-        self.assertTrue((self.codex / "project-management/SKILL.md").is_file())
-        self.assertFalse(self.agents.exists())
-        self.agents.mkdir(parents=True)
-        self.old.symlink_to(self.home / "missing")
-        self.install("--project-only")
-        self.assertFalse(self.old.is_symlink())
-        self.assertFalse(self.new.exists())
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(list(self.agents.iterdir()), [self.new])
+
+    def test_duplicate_installations_untouched(self):
+        for root in (self.agents, self.codex):
+            (root / self.new.name).mkdir(parents=True)
+        self.install(success=False)
+        self.assertEqual(list(self.agents.iterdir()), [self.new])
 
     def test_blocked_destination_preserves_old(self):
         self.old.mkdir(parents=True)
