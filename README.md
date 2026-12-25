@@ -16,6 +16,8 @@
 | `plugins/pbm-research/skills/codex/` | Codex 전용 업데이트, 진단, 초기화 스킬 |
 | `.claude-plugin/`, `plugins/pbm-research/.claude-plugin/` | Claude 마켓플레이스와 플러그인 정보 |
 | `.agents/plugins/`, `plugins/pbm-research/.codex-plugin/` | Codex 마켓플레이스와 플러그인 정보 |
+| `setup.sh` | 설치된 Codex와 Claude에 전역 지침과 플러그인을 한 번에 설정. 컨테이너에서도 사용 |
+| `install.sh` | Codex 플러그인 설치, 진단, 제거 |
 | `run.py` | 플러그인 없이 어떤 에이전트로든 스킬을 실행하는 공통 실행기 |
 | `agents.json` | 에이전트별 실행 명령. 하네스에 의존하는 설정은 여기에만 둠 |
 | `evals/` | 같은 과제를 여러 에이전트와 모델에서 돌려 비교하는 평가 |
@@ -44,6 +46,55 @@ python /path/to/pbm-research-codex/run.py --check --agent claude
 
 `FAIL`이 나오면 `agents.json`의 해당 명령만 고칩니다. 프롬프트를 표준 입력으로 받아 현재 폴더에서 작업하고 답을 표준 출력으로 내는 에이전트라면 같은 파일에 한 줄로 추가할 수 있습니다. 두 에이전트 모두 파일 수정과 웹 검색을 허용하고, 명령은 격리된 환경에서만 자동 실행합니다. Linux에서 Claude를 쓰려면 `bubblewrap`과 `socat`이 필요하며, 없으면 스크립트를 쓰는 그림과 슬라이드 작업이 막힐 수 있습니다.
 
+## 한 번에 설치: 로컬, 서버, 컨테이너
+
+저장소 루트에서 실행합니다. Codex와 Claude Code 중 설치된 것을 찾아 전역 지침과 플러그인을 각각 설정합니다. **하나만 있어도 됩니다.** 로그인과 네트워크는 설치할 때 필요하지 않고 Python 3.9 이상만 있으면 됩니다.
+
+```bash
+bash setup.sh
+```
+
+```bash
+bash setup.sh --check
+```
+
+- 업데이트할 때도 최신 사본에서 같은 명령을 실행합니다. `--check`는 변경 없이 검사하고, 다르면 종료 코드 1을 반환합니다.
+- Codex는 `~/.codex/AGENTS.md`를 읽습니다. Claude는 `~/.claude/pbm-research.md`를 읽고, `~/.claude/CLAUDE.md`에는 이 파일을 불러오는 한 줄만 넣습니다. `CODEX_HOME`과 `CLAUDE_CONFIG_DIR`를 따릅니다.
+- `CLAUDE.md`의 다른 내용은 유지합니다. Codex의 `AGENTS.md`는 파일 전체를 바꿉니다. 바뀌는 파일은 같은 폴더의 `pbm-backup-*`에 백업합니다.
+- 설치한 뒤에는 저장소 사본을 지워도 됩니다.
+- Claude 계정이나 GitHub에서 설치한 `pbm-research`가 이미 있으면 플러그인은 건너뛰고 지침만 설정합니다. 이때 플러그인은 원래 설치한 곳에서 업데이트합니다.
+
+### 컨테이너
+
+비공개 저장소이므로 호스트에서 받아 컨테이너에 전달하면 컨테이너에 GitHub 인증을 넣지 않아도 됩니다. Dockerfile에서는 CLI를 설치한 다음에 추가합니다.
+
+```dockerfile
+COPY pbm-research-codex /opt/pbm-research-codex
+RUN bash /opt/pbm-research-codex/setup.sh
+```
+
+`~/.claude`나 `~/.codex`를 볼륨으로 연결하면 이미지에 넣은 설정이 가려집니다. 이때는 저장소를 읽기 전용으로 연결하고 컨테이너가 시작될 때 실행합니다. 여러 번 실행해도 됩니다. Dev Container에서는 `postCreateCommand`에 넣습니다.
+
+```bash
+bash /opt/pbm-research-codex/setup.sh
+```
+
+설정은 실행한 사용자의 홈에 저장됩니다. root로 실행하면 `/root/.claude`와 `/root/.codex`입니다. 에이전트를 쓸 사용자로 실행하세요. 호스트의 `~/.claude`나 `~/.codex`를 그대로 연결하지 말고 컨테이너 전용 볼륨을 쓰세요. 플러그인 위치가 전체 경로로 저장되므로 홈 경로가 다른 호스트와 함께 쓰면 한쪽에서 스킬을 찾지 못할 수 있습니다.
+
+에이전트를 사용하려면 로그인이나 API 키는 별도로 필요합니다. 컨테이너가 네임스페이스를 막으면 에이전트의 자체 격리 기능이 동작하지 않을 수 있으므로 `python3 run.py --check --agent claude`로 확인합니다.
+
+### Claude에서 제거
+
+`bash setup.sh`로 설치한 것은 다음 두 명령을 실행하고 `CLAUDE.md`에서 `@pbm-research.md` 줄을 지우면 제거됩니다. Codex는 아래의 초기화를 사용합니다.
+
+```bash
+claude plugin uninstall pbm-research@pbm-research
+```
+
+```bash
+claude plugin marketplace remove pbm-research
+```
+
 ## Claude 계정에 설치
 
 1. [claude.ai/customize/plugins](https://claude.ai/customize/plugins)에서 **Add → Add marketplace**를 선택합니다.
@@ -67,7 +118,7 @@ claude plugin install pbm-research@pbm-research
 비공개 저장소에 접근할 수 있는 GitHub 계정, Python 3.9 이상, `codex plugin`을 지원하는 Codex CLI가 필요합니다. 기기별로 한 번 요청하세요.
 
 ```text
-https://github.com/BottleMin/pbm-research-codex 의 최신 main에서 README에 따라 bash install.sh로 pbm-research 플러그인을 설치하고 전역 지침도 업데이트해줘.
+https://github.com/BottleMin/pbm-research-codex 의 최신 main에서 bash setup.sh를 실행해 pbm-research 플러그인과 전역 지침을 설치해줘.
 ```
 
 기존 개별 스킬을 사용하는 기기도 같은 절차로 전환합니다. 이전 업데이트 스킬이 개별 복사를 안내해도 최신 main의 설치 스크립트만 사용하세요.
@@ -80,7 +131,7 @@ https://github.com/BottleMin/pbm-research-codex 의 최신 main에서 README에 
 
 ### 로컬 Codex 진단
 
-최신 main 사본의 루트에서 `bash install.sh --doctor`를 실행합니다. 현재 사본과 로컬 전역 지침, CLI 플러그인을 비교해 두 항목이 모두 일치할 때만 종료 코드 0을 반환합니다. 이 명령 자체는 GitHub에서 최신 커밋을 받거나 설정을 변경하지 않습니다.
+최신 main 사본의 루트에서 `bash install.sh --doctor`를 실행합니다. Claude까지 함께 보려면 `bash setup.sh --check`를 씁니다. 현재 사본과 로컬 전역 지침, CLI 플러그인을 비교해 두 항목이 모두 일치할 때만 종료 코드 0을 반환합니다. 이 명령 자체는 GitHub에서 최신 커밋을 받거나 설정을 변경하지 않습니다.
 
 ### PBM Research 초기화
 
@@ -106,13 +157,9 @@ bash install.sh --check
 
 ### 전역 지침 업데이트
 
-[AGENTS.md](AGENTS.md)는 Codex와 Claude가 함께 쓰는 유일한 전역 지침입니다. 아이디어를 낼 때는 자유롭게, 구현과 구현 설계는 엄격하게 진행하도록 단계별로 기준을 나눕니다. Claude Code는 로컬 Codex의 파일을 그대로 가져옵니다. `~/.claude/CLAUDE.md`에 아래 한 줄을 넣으면 이후 `AGENTS.md`만 고쳐도 양쪽에 반영됩니다. 이 파일은 `install.sh`가 만들거나 점검하지 않습니다.
+[AGENTS.md](AGENTS.md)는 Codex와 Claude가 함께 쓰는 유일한 전역 지침입니다. 아이디어를 낼 때는 자유롭게, 구현과 구현 설계는 엄격하게 진행하도록 단계별로 기준을 나눕니다. 로컬에서는 `bash setup.sh`가 양쪽에 같은 내용을 적용합니다. 고칠 때는 설치된 파일이 아니라 저장소의 `AGENTS.md`를 고치고 다시 실행합니다.
 
-```text
-@~/.codex/AGENTS.md
-```
-
-[AGENTS.md](AGENTS.md)는 플러그인과 별도로 적용합니다. 로컬 Codex에서는 `${CODEX_HOME:-$HOME/.codex}/AGENTS.md`와 비교합니다. 링크는 보류하고 변경본은 고유한 경로에 백업한 뒤 교체합니다. 적용 후 원본과 비교하고 검증 실패 시 복원합니다. Codex Cloud에서는 Codex Personalization을 사용합니다. 도구가 없으면 Settings → Personalization → Custom instructions → Codex에서 적용합니다.
+직접 적용할 때 로컬 Codex에서는 `${CODEX_HOME:-$HOME/.codex}/AGENTS.md`와 비교합니다. 링크는 보류하고 변경본은 고유한 경로에 백업한 뒤 교체합니다. 적용 후 원본과 비교하고 검증 실패 시 복원합니다. Codex Cloud에서는 Codex Personalization을 사용합니다. 도구가 없으면 Settings → Personalization → Custom instructions → Codex에서 적용합니다.
 
 ## 평가
 
