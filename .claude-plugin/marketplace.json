@@ -1,0 +1,12 @@
+{
+  "name": "pbm-research",
+  "description": "Research skills shared by Claude and Codex.",
+  "owner": { "name": "BottleMin" },
+  "plugins": [
+    {
+      "name": "pbm-research",
+      "source": "./plugins/pbm-research",
+      "description": "Research strategy, concise goals, paper figures, experiment reports and meeting slides."
+    }
+  ]
+}
