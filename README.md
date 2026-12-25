@@ -16,7 +16,7 @@ https://github.com/BottleMin/pbm-research-codex 의 최신 main에서 skills/cod
 
 - 로컬 Codex에서는 [AGENTS.md](AGENTS.md)를 `${CODEX_HOME:-$HOME/.codex}/AGENTS.md`와 비교합니다. 링크는 보류하고 변경본은 고유한 경로에 백업한 뒤 교체합니다. 설치 후 검증하고 실패하면 복원합니다.
 - Codex Cloud에서는 개인 설정에서 전역 지침을 관리합니다. 편집 도구가 없으면 Settings → Personalization → Custom instructions → Codex에서 직접 적용합니다.
-- 이 저장소의 스킬 6개와 외부 스킬 `interview-me`를 확인합니다. 기존 설치 위치를 유지하며 중복과 심볼릭 링크는 보류합니다.
+- 이 저장소의 스킬 7개와 외부 스킬 `interview-me`를 확인합니다. 기존 설치 위치를 유지하며 중복과 심볼릭 링크는 보류합니다.
 - 저장소에 포함된 스킬만 설치할 때는 최신 사본에서 `bash install.sh`를 실행합니다. `--check`는 검사만 수행하고 `--project-only`는 프로젝트 관리 스킬만 설치합니다.
 
 설치본 비교 시 Python 캐시(`__pycache__`, `*.pyc`, `*.pyo`)는 무시합니다. 스킬 폴더 자체나 내부에 심볼릭 링크가 있으면 캐시 안의 링크도 포함해 해당 스킬을 보류합니다. 이 경우 설치 스크립트는 나머지 스킬을 처리한 뒤 종료 코드 1을 반환합니다.
@@ -32,9 +32,10 @@ https://github.com/BottleMin/pbm-research-codex 의 최신 main에서 skills/cod
 | [codex-settings-update](skills/codex-settings-update/SKILL.md) | 현재 기기의 Codex 설정과 스킬 업데이트 |
 | [paper-writing](skills/paper-writing/SKILL.md) | 논문 작성 및 교정 |
 | [paper-visualization](skills/paper-visualization/SKILL.md) | 논문 Figure 및 실험 결과 시각화 |
+| [meeting-presentation](skills/meeting-presentation/SKILL.md) | 미팅용 슬라이드 작성·리디자인에만 사용. 회의록, 보고서, 단순 검토는 제외 |
 | [writing-style](skills/writing-style/SKILL.md) | 두괄식 실험 문서 작성 |
 | [goal-md](skills/goal-md/SKILL.md) | 연구 목적과 입출력 시스템 정의 및 구현 검증 기준 작성 |
 | [project-management](skills/project-management/SKILL.md) | 연구 프로젝트 구조화 및 Git 기반 실험 버전 관리 |
 | [interview-me](https://github.com/addyosmani/agent-skills/tree/main/skills/interview-me) | 인터뷰 기반 요구사항 구체화 |
 
-설치 또는 업데이트 후 새 세션에서 `/skills`로 일곱 스킬이 인식되는지 확인합니다.
+설치 또는 업데이트 후 새 세션에서 `/skills`로 여덟 스킬이 인식되는지 확인합니다.

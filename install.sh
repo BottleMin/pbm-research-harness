@@ -9,7 +9,7 @@ if (( $# > 1 )); then echo "Usage: bash install.sh [--check|--project-only]" >&2
 
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 target="${HOME:?}/.agents/skills"
-skills=(paper-writing paper-visualization writing-style goal-md project-management codex-settings-update)
+skills=(paper-writing paper-visualization writing-style goal-md project-management meeting-presentation codex-settings-update)
 
 if [[ ${1:-} == --project-only ]]; then skills=(project-management); fi
 
