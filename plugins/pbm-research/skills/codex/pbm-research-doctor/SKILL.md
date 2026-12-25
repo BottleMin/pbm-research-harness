@@ -5,7 +5,7 @@ description: “Codex 설정이 최신인지 확인해줘”, “pbm-research �
 
 # PBM Research 진단
 
-설치, 설정 변경, 복구는 하지 않는다. 업데이트 직후에는 같은 사본과 SHA를 재사용한다. 단독 실행 시 기존 인증으로 https://github.com/BottleMin/pbm-research-codex 의 최신 main을 별도 폴더에 받아 SHA를 확인한다. 기준을 확인할 수 없으면 최신 여부를 단정하지 않는다.
+설치, 설정 변경, 복구는 하지 않는다. 업데이트 직후에는 같은 사본과 SHA를 재사용한다. 단독 실행 시 기존 인증으로 https://github.com/BottleMin/pbm-research-harness 의 최신 main을 별도 폴더에 받아 SHA를 확인한다. 기준을 확인할 수 없으면 최신 여부를 단정하지 않는다.
 
 요청한 항목만 검사한다. 기본 대상은 전역 지침과 CLI 플러그인이다.
 
