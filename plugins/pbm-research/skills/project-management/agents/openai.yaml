@@ -1,7 +1,0 @@
-interface:
-  display_name: "연구 프로젝트 관리"
-  short_description: "Git과 설정 파일로 연구 코드와 실험 결과를 체계적으로 관리합니다"
-  default_prompt: "$pbm-research:project-management 연구 프로젝트 구조를 잡아줘. 기존 프로젝트 활용, 기본 구조 적용, 목적별 설계 중 어떤 방식이 필요한지 먼저 물어봐 줘."
-
-policy:
-  allow_implicit_invocation: false

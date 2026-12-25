@@ -1,0 +1,6 @@
+interface:
+  display_name: "PBM Research 초기화"
+  short_description: "PBM 플러그인과 전역 지침을 백업 후 제거합니다. 재설치하지 않습니다."
+  default_prompt: "$pbm-research:pbm-research-clear PBM 플러그인과 PBM 전역 지침을 백업한 뒤 제거해줘. 재설치하지 마."
+policy:
+  allow_implicit_invocation: false

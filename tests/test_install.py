@@ -11,8 +11,8 @@ import unittest
 
 REPO = Path(__file__).resolve().parents[1]
 BUNDLE = REPO / "plugins/pbm-research"
-SKILLS = {"codex-settings-update", "goal-md", "meeting-presentation",
-          "paper-visualization", "project-management", "writing-style"}
+SKILLS = {"goal-md", "meeting-presentation", "pbm-research-clear", "pbm-research-doctor", "pbm-research-update",
+          "paper-visualization", "research-partner", "writing-style"}
 
 
 class Installation(unittest.TestCase):
@@ -55,17 +55,17 @@ class Installation(unittest.TestCase):
         for name in SKILLS:
             yaml = (self.skills / name / "agents/openai.yaml").read_text()
             self.assertIn("$pbm-research:" + name, yaml)
-            policy = "false" if name == "project-management" else "true"
+            policy = "false" if name == "pbm-research-clear" else "true"
             self.assertIn("allow_implicit_invocation: " + policy, yaml)
         self.assertFalse((self.agents / "interview-me").exists())
         prompt = self.command("codex", "debug", "prompt-input", "일반 작업")
         names = re.findall(r"- pbm-research:([a-z-]+):", prompt)
-        self.assertCountEqual(names, SKILLS - {"project-management"})
+        self.assertCountEqual(names, SKILLS - {"pbm-research-clear"})
 
     def test_migrate_both_roots_without_touching_other_skills(self):
         other = [self.standalone(n) for n in ("interview-me", "research-project", "custom")]
         original = [(p.stat().st_ino, p.read_bytes()) for p in other]
-        legacy = [self.standalone(n) for n in SKILLS | {"paper-writing"}]
+        legacy = [self.standalone(n) for n in SKILLS | {"codex-settings-update", "paper-writing", "project-management"}]
         legacy.append(self.standalone("goal-md", "second copy", self.codex / "skills"))
         copies = [p.read_bytes() for p in legacy]
         self.install("--check", success=False)
@@ -78,6 +78,88 @@ class Installation(unittest.TestCase):
         self.assertNotIn("BACKUP", self.install())
         self.assertEqual([(p.stat().st_ino, p.read_bytes()) for p in other], original)
 
+    def test_clear_backs_up_and_uninstalls_without_reinstalling(self):
+        self.install("--clear")
+        self.assertFalse(self.codex.exists())
+        self.codex.mkdir()
+        config = self.codex / "config.toml"
+        config.write_text('model_reasoning_effort = "high"\n')
+        unrelated = self.standalone("interview-me")
+        original = unrelated.read_bytes()
+        self.install()
+        instructions = self.codex / "AGENTS.md"
+        shutil.copy2(REPO / "AGENTS.md", instructions)
+        self.install("--doctor")
+        local = self.skills / "goal-md/SKILL.md"
+        local.write_text("local changes")
+        self.install("--clear")
+        self.assertFalse(instructions.exists())
+        self.assertFalse(self.cache.exists())
+        self.assertFalse((self.codex / "pbm-research-source").exists())
+        self.assertNotIn("pbm-research", config.read_text())
+        self.assertIn('model_reasoning_effort = "high"', config.read_text())
+        self.assertEqual(unrelated.read_bytes(), original)
+        saved, = self.codex.glob("pbm-backup-*")
+        self.assertEqual((saved / "AGENTS.md").read_bytes(), (REPO / "AGENTS.md").read_bytes())
+        self.assertEqual((saved / "pbm-research" / local.relative_to(self.cache)).read_text(), "local changes")
+        self.assertTrue((saved / "pbm-research-source/.agents/plugins/marketplace.json").is_file())
+        self.assertNotIn("pbm-research:", self.command("codex", "debug", "prompt-input", "test"))
+        self.assertNotIn("BACKUP", self.install("--clear"))
+        self.assertEqual(list(self.codex.glob("pbm-backup-*")), [saved])
+        self.install("--check", success=False)
+
+    def test_clear_refuses_repository_instructions(self):
+        self.install()
+        path = self.codex / "AGENTS.md"
+        os.link(REPO / "AGENTS.md", path)
+        self.install("--clear", success=False)
+        self.assertTrue(path.samefile(REPO / "AGENTS.md"))
+        self.install("--check")
+
+    def test_clear_preserves_personal_text_and_unrecognized_instructions(self):
+        self.install()
+        path = self.codex / "AGENTS.md"
+        pbm = (REPO / "AGENTS.md").read_bytes().replace(b"\n", b"\r\n")
+        original = b"personal\r\n" + pbm + b"another rule\r\n"
+        path.write_bytes(original)
+        self.install("--clear")
+        self.assertEqual(path.read_bytes(), b"personal\r\nanother rule\r\n")
+        self.assertEqual(next(self.codex.glob("pbm-backup-*/AGENTS.md")).read_bytes(), original)
+        for content in (pbm + pbm, b"unrelated", pbm.replace(b"Never", b"Sometimes")):
+            path.write_bytes(content)
+            self.assertIn("SKIP", self.install("--clear"))
+            self.assertEqual(path.read_bytes(), content)
+
+    def test_clear_plugin_only_and_reject_unsafe_paths(self):
+        self.install()
+        path = self.codex / "AGENTS.md"
+        path.symlink_to(REPO / "AGENTS.md")
+        self.install("--clear", success=False)
+        self.install("--check")
+        path.unlink()
+        shutil.copy2(REPO / "AGENTS.md", path)
+        index = self.codex / "pbm-research-source/.agents/plugins/marketplace.json"
+        original = index.read_bytes()
+        index.write_text('{"plugins": [{"name":"other"}]}')
+        self.install("--clear", success=False)
+        self.assertTrue(self.skills.exists())
+        index.write_bytes(original)
+        self.install("--clear-plugin")
+        self.assertFalse(self.cache.exists())
+        self.assertEqual(path.read_bytes(), (REPO / "AGENTS.md").read_bytes())
+
+    def test_failed_clear_restores_files_before_touching_instructions(self):
+        self.install()
+        path = self.codex / "AGENTS.md"
+        shutil.copy2(REPO / "AGENTS.md", path)
+        wrapper = self.home / "codex"
+        wrapper.write_text('#!/bin/sh\nif [ "$2" = remove ]; then exit 1; fi\nexec "' +
+                           shutil.which("codex") + '" "$@"\n')
+        wrapper.chmod(0o700)
+        self.env["PATH"] = str(self.home) + os.pathsep + self.env["PATH"]
+        self.install("--clear", success=False)
+        self.install("--doctor")
+
     def test_reintroduced_duplicate_needs_no_plugin_reinstall(self):
         self.install()
         old = self.standalone("paper-visualization")
@@ -85,6 +167,46 @@ class Installation(unittest.TestCase):
         self.assertNotIn("INSTALLED", self.install())
         self.assertFalse(old.exists())
         self.install("--check")
+
+    def test_doctor_checks_both_targets_without_repairing_them(self):
+        self.install("--doctor", success=False)
+        self.assertFalse(self.codex.exists())
+        self.install()
+        instructions = self.codex / "AGENTS.md"
+        self.assertIn("OK pbm-research@", self.install("--doctor", success=False))
+        self.assertFalse(instructions.exists())
+        instructions.write_text("custom instructions")
+        self.install("--doctor", success=False)
+        self.assertEqual(instructions.read_text(), "custom instructions")
+        shutil.copy2(REPO / "AGENTS.md", instructions)
+        self.install("--doctor")
+
+        updater = self.skills / "pbm-research-update/SKILL.md"
+        updater.write_text("outdated")
+        self.assertIn("OK global instructions", self.install("--doctor", success=False))
+        self.assertEqual(updater.read_text(), "outdated")
+        self.assertFalse(list(self.codex.glob("pbm-backup-*")))
+        self.install()
+        self.install("--doctor")
+
+    def test_doctor_rejects_overrides_links_and_retired_updater(self):
+        self.install()
+        instructions = self.codex / "AGENTS.md"
+        instructions.symlink_to(REPO / "AGENTS.md")
+        self.install("--doctor", success=False)
+        self.assertTrue(instructions.is_symlink())
+        instructions.unlink()
+        shutil.copy2(REPO / "AGENTS.md", instructions)
+        override = self.codex / "AGENTS.override.md"
+        override.write_text("different instructions")
+        self.install("--doctor", success=False)
+        override.unlink()
+        old = self.standalone("codex-settings-update")
+        self.install("--doctor", success=False)
+        self.assertTrue(old.exists())
+        self.install()
+        self.assertFalse(old.exists())
+        self.install("--doctor")
 
     def test_bytecode_ignored_and_changed_file_backed_up(self):
         self.install()

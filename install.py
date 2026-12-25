@@ -18,8 +18,8 @@ INDEX = Path(".agents/plugins/marketplace.json")
 PACKAGE = Path("plugins") / PLUGIN
 SOURCE = CODEX / "pbm-research-source"
 CACHE = CODEX / "plugins/cache" / MARKET / PLUGIN
-SKILLS = ("codex-settings-update", "goal-md", "meeting-presentation",
-          "paper-visualization", "project-management", "writing-style")
+SKILLS = ("goal-md", "meeting-presentation", "pbm-research-clear", "pbm-research-doctor", "pbm-research-update",
+          "paper-visualization", "research-partner", "writing-style")
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo")
 
 
@@ -43,8 +43,8 @@ def standalone():
     for root in (HOME / ".agents/skills", CODEX / "skills"):
         if root.is_symlink() or root.parent.is_symlink():
             raise ValueError(f"symlink in skill root {root}")
-        # Retire the former standalone writing skill without installing it again.
-        for name in (*SKILLS, "paper-writing"):
+        # Back up retired standalone skills outside the discovery paths.
+        for name in (*SKILLS, "codex-settings-update", "paper-writing", "project-management"):
             path = root / name
             if path.is_symlink() or path.exists():
                 check_links(path)
@@ -65,6 +65,107 @@ def backup(path, folder):
     return dest
 
 
+def check_instructions():
+    path = CODEX / "AGENTS.md"
+    override = CODEX / "AGENTS.override.md"
+    if path.is_symlink() or override.is_symlink():
+        raise ValueError("global instructions use a symlink, check manually")
+    if override.exists() and override.read_bytes().strip():
+        raise ValueError(f"global instructions overridden by {override}")
+    if not path.is_file():
+        raise ValueError(f"missing {path}")
+    if path.read_bytes() != (REPO / "AGENTS.md").read_bytes():
+        raise ValueError(f"{path} differs from repository AGENTS.md")
+    print(f"OK global instructions: {path}")
+
+
+def check_paths():
+    check_links(SOURCE)
+    if any(p.is_symlink() for p in (CODEX / "plugins", CACHE.parent.parent, CACHE.parent)):
+        raise ValueError(f"symlink in plugin cache path {CACHE}")
+    check_links(CACHE)
+    if SOURCE.exists() and (not (SOURCE / INDEX).is_file() or (SOURCE / ".git").exists()):
+        raise ValueError(f"unmanaged directory {SOURCE}")
+
+
+def remaining_instructions(path):
+    # Only a complete, unique block of whole lines belongs to PBM.
+    original = path.read_bytes()
+    lines = original.splitlines(keepends=True)
+    block = (REPO / "AGENTS.md").read_bytes().splitlines()
+    text = original.splitlines()
+    matches = [i for i in range(len(text)) if text[i:i + len(block)] == block]
+    if not block or len(matches) != 1:
+        print(f"SKIP {path}: no unique PBM block, preserved for manual review")
+        return None
+    i = matches[0]
+    return original, b"".join(lines[:i] + lines[i + len(block):])
+
+
+def clear(include_instructions):
+    if not CODEX.exists():
+        print("No local Codex installation")
+        return
+    check_paths()
+    markets = cli("marketplace", "list")["marketplaces"]
+    registered = next((m for m in markets if m["name"] == MARKET), None)
+    if registered and Path(registered["root"]).resolve() != SOURCE.resolve():
+        raise ValueError("refusing to remove a marketplace registered elsewhere")
+    if SOURCE.exists() and json.loads((SOURCE / INDEX).read_bytes()) != json.loads((REPO / INDEX).read_bytes()):
+        raise ValueError("refusing to remove a modified or shared marketplace")
+    current = installed()
+    path = CODEX / "AGENTS.md"
+    instructions = None
+    if include_instructions:
+        if path.is_symlink():
+            raise ValueError(f"refusing to change symlink {path}")
+        if path.is_file():
+            if path.samefile(REPO / "AGENTS.md"):
+                raise ValueError("global instructions point to the repository file")
+            instructions = remaining_instructions(path)
+    if not (registered or current or CACHE.exists() or SOURCE.exists() or instructions):
+        print("No managed PBM installation to remove")
+        return
+
+    folder = Path(tempfile.mkdtemp(prefix="pbm-backup-", dir=CODEX))
+    print(f"BACKUP {folder}", flush=True)
+    if instructions:
+        original, remaining = instructions
+        (folder / path.name).write_bytes(original)
+        if (folder / path.name).read_bytes() != original:
+            raise ValueError("could not verify instructions backup")
+    # Move both trees out of discovery before the CLI deletes its cache.
+    moved = []
+    try:
+        for tree in (CACHE, SOURCE):
+            if tree.exists():
+                moved.append((tree, backup(tree, folder)))
+        if current:
+            cli("remove", SELECTOR)
+        if registered:
+            cli("marketplace", "remove", MARKET)
+        if installed() or any(m["name"] == MARKET for m in cli("marketplace", "list")["marketplaces"]):
+            raise ValueError("PBM registration still present")
+    except BaseException:
+        for tree, saved in reversed(moved):
+            if not tree.exists():
+                saved.rename(tree)
+        raise
+    if registered or current or moved:
+        print(f"REMOVED {SELECTOR}")
+    if instructions:
+        if path.is_symlink() or path.read_bytes() != original:
+            raise ValueError("global instructions changed during removal, left untouched")
+        if remaining:
+            replacement = folder / "remaining"
+            replacement.write_bytes(remaining)
+            replacement.chmod(0o600)
+            replacement.replace(path)
+        else:
+            path.unlink()
+        print(f"REMOVED PBM instructions from {path}")
+
+
 def main(check):
     bundle = REPO / PACKAGE
     check_links(REPO / "plugins")
@@ -77,12 +178,7 @@ def main(check):
     version = json.loads((bundle / ".codex-plugin/plugin.json").read_text())["version"]
     expected = files(bundle)
     old = list(standalone())
-    check_links(SOURCE)
-    if any(p.is_symlink() for p in (CODEX / "plugins", CACHE.parent.parent, CACHE.parent)):
-        raise ValueError(f"symlink in plugin cache path {CACHE}")
-    check_links(CACHE)
-    if SOURCE.exists() and (not (SOURCE / INDEX).is_file() or (SOURCE / ".git").exists()):
-        raise ValueError(f"unmanaged directory {SOURCE}")
+    check_paths()
     if check and not CODEX.is_dir():
         raise ValueError("plugin not installed")
     if not check:
@@ -97,14 +193,30 @@ def main(check):
                 if entry["name"] == PLUGIN:
                     raise ValueError(f"another installation exists: {entry['pluginId']}")
     current = installed()
-    synced = (registered and current and current["enabled"] and current["version"] == version
-              and (SOURCE / INDEX).is_file()
-              and (SOURCE / INDEX).read_bytes() == (REPO / INDEX).read_bytes()
-              and files(SOURCE / PACKAGE) == expected and files(CACHE / version) == expected)
-    if check and (not synced or old):
-        raise ValueError(f"update required, standalone copies: {len(old)}")
+    mismatch = None
+    if not registered or not current:
+        mismatch = "marketplace or plugin not installed"
+    elif not current["enabled"]:
+        mismatch = "plugin disabled"
+    elif current["version"] != version:
+        mismatch = f"installed {current['version']}, expected {version}"
+    elif not (SOURCE / INDEX).is_file() or (SOURCE / INDEX).read_bytes() != (REPO / INDEX).read_bytes():
+        mismatch = "marketplace index differs"
+    elif files(SOURCE / PACKAGE) != expected:
+        mismatch = "marketplace source differs"
+    elif files(CACHE / version) != expected:
+        mismatch = "installed plugin files differ"
 
-    if not synced:
+    if check:
+        if old:
+            copies = "standalone copies: " + ", ".join(map(str, old))
+            mismatch = f"{mismatch}, {copies}" if mismatch else copies
+        if mismatch:
+            raise ValueError(mismatch)
+        print(f"OK {SELECTOR} {version} ({len(SKILLS)} skills)")
+        return
+
+    if mismatch:
         install(registered, current, bundle, version, expected)
     # Only verified installations can replace legacy skills, including the updater.
     backups = {}
@@ -160,9 +272,26 @@ def install(registered, current, bundle, version, expected):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="verify without installing")
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="verify the CLI plugin without installing")
+    mode.add_argument("--doctor", action="store_true", help="verify local global instructions and CLI plugin")
+    mode.add_argument("--clear", action="store_true", help="back up and remove PBM plugin and local PBM instructions")
+    mode.add_argument("--clear-plugin", action="store_true", help="back up and remove only the CLI plugin")
+    args = parser.parse_args()
+    failed = False
+    if args.doctor:
+        try:
+            check_instructions()
+        except (OSError, ValueError) as error:
+            print(f"ERROR global instructions: {error}", file=sys.stderr)
+            failed = True
     try:
-        main(parser.parse_args().check)
+        if args.clear or args.clear_plugin:
+            clear(args.clear)
+        else:
+            main(args.check or args.doctor)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
-        sys.exit(f"ERROR {error}")
+        sys.exit(f"ERROR {SELECTOR}: {error}")
+    if failed:
+        sys.exit(1)
