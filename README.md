@@ -2,6 +2,11 @@
 
 연구용 스킬 8개를 Codex 플러그인 `pbm-research` 하나로 관리합니다. [interview-me](https://github.com/addyosmani/agent-skills/tree/main/skills/interview-me)는 별도 스킬입니다. 이 저장소에서는 설치하거나 업데이트하지 않습니다.
 
+## 설계 원칙
+
+- Codex의 기본 동작을 존중하고, 중복되거나 충돌하는 지침을 줄여 에이전트의 자율성을 유지합니다.
+- 핵심 테스트와 평가 스크립트는 모델이나 하네스가 바뀌어도 독립적으로 실행할 수 있게 작성합니다.
+
 ## 최초 설치 또는 기존 기기 전환
 
 비공개 저장소에 접근할 수 있는 GitHub 계정, Python 3.9 이상, `codex plugin`을 지원하는 Codex CLI가 필요합니다. 기기별로 한 번 요청하세요.
