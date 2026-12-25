@@ -1,4 +1,6 @@
 interface:
   display_name: "Codex 설정 업데이트"
   short_description: "pbm-research-codex에서 최신 전역 지침과 스킬을 확인하고 적용합니다"
-  default_prompt: "$codex-settings-update Codex 설정 업데이트해줘."
+  default_prompt: "$pbm-research:codex-settings-update Codex 설정 업데이트해줘."
+policy:
+  allow_implicit_invocation: true

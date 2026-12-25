@@ -1,6 +1,6 @@
 ---
 name: project-management
-description: Explicit use only. Set up or reorganize a research project, or plan reproducible experiments when the user requests $project-management.
+description: Explicit use only. Set up or reorganize a research project, or plan reproducible experiments when the user requests $pbm-research:project-management.
 ---
 
 # 연구 프로젝트 관리

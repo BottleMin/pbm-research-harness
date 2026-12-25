@@ -1,6 +1,6 @@
 ---
 name: paper-writing
-description: Write, revise, translate or critically audit ML/CV research papers in English or Korean using a novelty-first professor writing guide. Use for 논문 작성, 교수님 스타일, 영문 교정, novelty, problem framing, abstract, introduction, contribution, related work, method, experiment discussion, captions, LaTeX and citation verification, especially anomaly detection and active inspection. Use paper-visualization for rendering plots.
+description: Write, revise, translate or critically audit ML/CV research papers in English or Korean using a novelty-first professor writing guide. Use for 논문 작성, 교수님 스타일, 영문 교정, novelty, problem framing, abstract, introduction, contribution, related work, method, experiment discussion, captions, LaTeX and citation verification, especially anomaly detection and active inspection. Use pbm-research:paper-visualization for rendering plots.
 ---
 
 # Paper Writing
