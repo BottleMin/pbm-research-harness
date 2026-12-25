@@ -46,8 +46,8 @@ class Setup(unittest.TestCase):
         shutil.rmtree(repo)
         self.assertIn("OK Claude plugin", self.setup("claude", check=True))
         self.assertFalse(self.codex.exists())
-        self.assertEqual((self.claude / "pbm-research.md").read_bytes(), SHARED)
-        self.assertEqual((self.claude / "CLAUDE.md").read_text(), "@pbm-research.md\n")
+        self.assertEqual((self.claude / "AGENTS.md").read_bytes(), SHARED)
+        self.assertEqual((self.claude / "CLAUDE.md").read_text(), "@AGENTS.md\n")
         self.assertNotRegex(self.setup("claude"), "UPDATED|BACKUP")
 
     def test_codex_only(self):
@@ -63,9 +63,24 @@ class Setup(unittest.TestCase):
         (self.claude / "CLAUDE.md").write_text("my rule\n@~/.codex/AGENTS.md\nlast rule")
         self.setup("codex", "claude")
         self.setup("codex", "claude", check=True)
-        self.assertEqual((self.claude / "CLAUDE.md").read_text(), "my rule\n@pbm-research.md\nlast rule")
+        self.assertEqual((self.claude / "CLAUDE.md").read_text(), "my rule\n@AGENTS.md\nlast rule")
         self.assertEqual([p.read_text() for p in self.codex.glob("pbm-backup-*/AGENTS.md")], ["old rules\n"])
         self.assertEqual(len(list(self.claude.glob("pbm-backup-*/CLAUDE.md"))), 1)
+
+    def test_instructions_from_older_versions_move_to_agents_md(self):
+        self.claude.mkdir()
+        (self.claude / "CLAUDE.md").write_text("my rule\n@pbm-research.md\n")
+        (self.claude / "pbm-research.md").write_text("edited by hand\n")
+        self.setup("claude", check=True, success=False)
+        self.assertTrue((self.claude / "pbm-research.md").exists())
+        self.setup("claude")
+        self.setup("claude", check=True)
+        self.assertEqual((self.claude / "AGENTS.md").read_bytes(), SHARED)
+        self.assertEqual((self.claude / "CLAUDE.md").read_text(), "my rule\n@AGENTS.md\n")
+        self.assertFalse((self.claude / "pbm-research.md").exists())
+        saved = list(self.claude.glob("pbm-backup-*/pbm-research.md"))
+        self.assertEqual([p.read_text() for p in saved], ["edited by hand\n"])
+        self.assertNotRegex(self.setup("claude"), "UPDATED|BACKUP|REMOVED")
 
     def test_changed_skill_is_detected_and_repaired(self):
         self.setup("claude")

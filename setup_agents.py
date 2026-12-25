@@ -18,13 +18,20 @@ import tempfile
 import install
 
 CLAUDE = Path(os.environ.get("CLAUDE_CONFIG_DIR") or install.HOME / ".claude").absolute()
-SHARED = CLAUDE / "pbm-research.md"
+SHARED = CLAUDE / "AGENTS.md"
+OLD_SHARED = CLAUDE / "pbm-research.md"
 SOURCE = CLAUDE / "pbm-research-source"
 INDEX = Path(".claude-plugin/marketplace.json")
 MARKET = install.PLUGIN
 SELECTOR = f"{install.PLUGIN}@{MARKET}"
 IMPORT = f"@{SHARED.name}"
-OLD_IMPORT = "@~/.codex/AGENTS.md"
+OLD_IMPORTS = (f"@{OLD_SHARED.name}", "@~/.codex/AGENTS.md")
+
+
+def backup(path):
+    saved = Path(tempfile.mkdtemp(prefix="pbm-backup-", dir=path.parent)) / path.name
+    saved.write_bytes(path.read_bytes())
+    print(f"BACKUP {saved}")
 
 
 def write(path, data):
@@ -36,9 +43,7 @@ def write(path, data):
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     if old.strip():
-        saved = Path(tempfile.mkdtemp(prefix="pbm-backup-", dir=path.parent)) / path.name
-        saved.write_bytes(old)
-        print(f"BACKUP {saved}")
+        backup(path)
     path.write_bytes(data)
     print(f"UPDATED {path}")
 
@@ -46,7 +51,7 @@ def write(path, data):
 def with_import(text):
     """Return CLAUDE.md with one import of the shared instructions and everything else unchanged."""
     lines = text.splitlines(keepends=True)
-    found = [i for i, line in enumerate(lines) if line.strip() in (IMPORT, OLD_IMPORT)]
+    found = [i for i, line in enumerate(lines) if line.strip() in (IMPORT, *OLD_IMPORTS)]
     if not found:
         return text + ("\n" if text and not text.endswith("\n") else "") + IMPORT + "\n"
     return "".join(IMPORT + "\n" if i == found[0] else line
@@ -123,6 +128,10 @@ def setup_claude(check):
     if not check:
         write(SHARED, shared)
         write(memory, with_import(text).encode("utf-8"))
+        if OLD_SHARED.is_file():  # Installed by 1.10 and earlier. Nothing imports it now.
+            backup(OLD_SHARED)
+            OLD_SHARED.unlink()
+            print(f"REMOVED {OLD_SHARED}")
     elif not SHARED.is_file() or SHARED.read_bytes() != shared or with_import(text) != text:
         raise ValueError(f"{memory} does not import the current AGENTS.md")
     print(f"OK Claude instructions: {memory}")
