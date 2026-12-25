@@ -127,10 +127,10 @@ class MeetingPresentation(unittest.TestCase):
         etree.SubElement(wrapper, mc + "Fallback").append(body)
         self.assertTrue(check_deck.has_notes(s))
 
-    def test_custom_section_order_and_text_replacement(self):
+    def test_text_replacement_preserves_shape_and_slide_order(self):
         d = Deck()
-        d.slide("결과", "결")
-        s = d.slide("후속 검증", "검증")
+        d.slide("결과")
+        s = d.slide("후속 검증")
         d.text(s, "기존 본문")
         d.save(self.source)
         d = Deck.open(self.source)
@@ -138,7 +138,10 @@ class MeetingPresentation(unittest.TestCase):
         box = s.shapes[-1]
         d.replace_text(box, "# 변경\n- 새로운 본문")
         d.save(self.output)
-        saved = Presentation(self.output).slides[1].shapes[-1]
+        deck = Presentation(self.output)
+        self.assertEqual([slide.shapes.title.text for slide in deck.slides], ["결과", "후속 검증"])
+        self.assertNotIn("sectionLst", deck.part._element.xml)
+        saved = deck.slides[1].shapes[-1]
         self.assertEqual(saved.text, "변경\n새로운 본문")
         self.assertEqual(saved.shape_id, box.shape_id)
         self.assertEqual(textbox.check(self.output), [])

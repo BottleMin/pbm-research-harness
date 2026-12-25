@@ -10,13 +10,13 @@ Typical use
     fig, ax = fs.figure("cvpr", span="column", aspect=0.62)
     colors = fs.method_colors(["DDPM", "DDIM", "Ours"], ours="Ours")
     ...
-    fs.save(fig, "figures/ablation")               # -> ablation.pdf + ablation.png
+    fs.save(fig, "figures/ablation")               # -> ablation.png
 
 Design choices (why):
 - The figure is created at the *exact* printed width, so 8 pt in matplotlib is 8 pt in
   the paper. Scaling a 10-inch figure down to a 3.3-inch column is the #1 cause of
   unreadable plots.
-- Fonts are embedded as TrueType (Type 42). Type 3 fonts are rejected by some
+- For optional PDF export, fonts are embedded as TrueType (Type 42). Type 3 fonts are rejected by some
   submission systems / camera-ready checkers and look bad when zoomed.
 - The palette is Okabe–Ito (colorblind-safe). "Ours" gets the strongest color; baselines
   get calmer ones so the reader's eye lands on the contribution.
@@ -240,7 +240,7 @@ def plain_log_axis(ax, axis: str = "x", base: float = 10, ticks=None):
     a.set_minor_formatter(NullFormatter())
 
 
-def save(fig, stem: str, formats=("pdf", "png"), dpi: int = 300, **kw) -> list[str]:
+def save(fig, stem: str, formats=("png",), dpi: int = 300, **kw) -> list[str]:
     """Save at the exact figure size (no bbox cropping, so the printed size stays as designed)."""
     os.makedirs(os.path.dirname(os.path.abspath(stem)), exist_ok=True)
     out = []

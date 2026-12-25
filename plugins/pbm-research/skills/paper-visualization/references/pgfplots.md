@@ -8,7 +8,9 @@ Choose PGFPlots over matplotlib when:
 Stay with matplotlib for image grids, heatmaps with many cells, >~2,000 points (PGFPlots is
 slow and can exceed TeX memory), or data that needs heavy processing.
 
-## Template (standalone, compiles to a PDF you `\includegraphics`)
+## Optional standalone PDF
+
+Compile the standalone template only when PDF output is requested. Otherwise use the plot source in the existing document.
 
 Compiling standalone keeps the main paper fast and lets you check the PDF with
 `check_figure.py`. Put data in a CSV next to the `.tex` file.

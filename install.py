@@ -19,7 +19,7 @@ PACKAGE = Path("plugins") / PLUGIN
 SOURCE = CODEX / "pbm-research-source"
 CACHE = CODEX / "plugins/cache" / MARKET / PLUGIN
 SKILLS = ("codex-settings-update", "goal-md", "meeting-presentation",
-          "paper-visualization", "paper-writing", "project-management", "writing-style")
+          "paper-visualization", "project-management", "writing-style")
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo")
 
 
@@ -43,7 +43,8 @@ def standalone():
     for root in (HOME / ".agents/skills", CODEX / "skills"):
         if root.is_symlink() or root.parent.is_symlink():
             raise ValueError(f"symlink in skill root {root}")
-        for name in SKILLS:
+        # Retire the former standalone writing skill without installing it again.
+        for name in (*SKILLS, "paper-writing"):
             path = root / name
             if path.is_symlink() or path.exists():
                 check_links(path)

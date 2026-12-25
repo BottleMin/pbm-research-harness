@@ -5,11 +5,11 @@ Read design.md for style, theme and design overrides. This optional JSON rendere
 Use Python 3.9+ with matplotlib >=3.6, numpy >=1.23 and Pillow >=9. Run from the skill folder or use absolute script paths. Keep outputs outside the skill.
 
 ```sh
-python -B scripts/demo.py /tmp/paper-demo
-python -B scripts/render.py /path/to/existing-spec.json /tmp/paper-demo/figure2
+python -B scripts/demo.py ./paper-demo
+python -B scripts/render.py /path/to/existing-spec.json ./paper-demo/figure2
 ```
 
-Demo fixtures are temporary. Each stem produces only .pdf and .png. Keep the original spec beside its images. Existing output files at that stem are replaced. Use a fresh stem for revisions.
+Demo fixtures are temporary. Each stem produces one 300 dpi PNG by default. Keep the original spec beside its images. Existing output files at that stem are replaced. Use a fresh stem for revisions.
 
 ## Quantitative
 

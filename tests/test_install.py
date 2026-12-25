@@ -11,7 +11,7 @@ import unittest
 
 REPO = Path(__file__).resolve().parents[1]
 BUNDLE = REPO / "plugins/pbm-research"
-SKILLS = {"codex-settings-update", "goal-md", "meeting-presentation", "paper-writing",
+SKILLS = {"codex-settings-update", "goal-md", "meeting-presentation",
           "paper-visualization", "project-management", "writing-style"}
 
 
@@ -65,7 +65,7 @@ class Installation(unittest.TestCase):
     def test_migrate_both_roots_without_touching_other_skills(self):
         other = [self.standalone(n) for n in ("interview-me", "research-project", "custom")]
         original = [(p.stat().st_ino, p.read_bytes()) for p in other]
-        legacy = [self.standalone(n) for n in SKILLS]
+        legacy = [self.standalone(n) for n in SKILLS | {"paper-writing"}]
         legacy.append(self.standalone("goal-md", "second copy", self.codex / "skills"))
         copies = [p.read_bytes() for p in legacy]
         self.install("--check", success=False)
@@ -80,7 +80,7 @@ class Installation(unittest.TestCase):
 
     def test_reintroduced_duplicate_needs_no_plugin_reinstall(self):
         self.install()
-        old = self.standalone("paper-writing")
+        old = self.standalone("paper-visualization")
         self.install("--check", success=False)
         self.assertNotIn("INSTALLED", self.install())
         self.assertFalse(old.exists())

@@ -78,7 +78,7 @@ Fine-grained differences (texture, edges, text, artifacts) are invisible at 1.5 
 
 ## File size
 
-Image grids are where PDFs balloon. `make_grid(dpi=450)` already downsamples each image to
+For optional PDF output, watch the file size. `make_grid(dpi=450)` already downsamples each image to
 what the printed cell can show (~450 ppi). If the grid PDF is > 3 MB, lower `dpi` to 300;
 the main paper's figures rarely need more. Keep full-resolution comparisons for the
 supplementary material or project page.
@@ -117,7 +117,7 @@ fig = make_grid(
     label_pos="bottom",         # or "top"
     ref_col=None,               # column every image is aligned to (default: last)
     fontsize=8, dpi=450,
-    out="figures/qualitative",  # writes .pdf and .png
+    out="figures/qualitative",  # writes .png
 )
 ```
 Equivalent CLI: `python image_grid.py --pattern "res/{row}/{col}.png" --rows ... --cols ...`

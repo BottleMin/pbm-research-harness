@@ -93,12 +93,11 @@ def panel(ax, letter, text=""):
     ax.set_title(f"({letter}) {text}".rstrip(), loc="left", fontweight="bold", fontsize=8)
 
 def save(fig, stem, *, dpi=300):
-    """Write exactly two files at the designed physical size."""
+    """Write a PNG at the designed physical size."""
     stem=Path(stem)
     stem.parent.mkdir(parents=True,exist_ok=True)
     fig.canvas.draw()
-    for fmt in ("png", "pdf"):
-        fig.savefig(str(stem)+"."+fmt, dpi=dpi, bbox_inches=None)
+    fig.savefig(f"{stem}.png", dpi=dpi, bbox_inches=None)
 
 def movie(fig, update, frames, path, *, fps=30, width=1920, height=1080):
     """Update existing artists. Preallocate axes and use fixed limits before calling."""

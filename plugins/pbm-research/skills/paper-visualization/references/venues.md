@@ -40,7 +40,7 @@ reviewer complaint. Because `figstyle` builds the figure at the printed width, t
 sizes you set are the printed sizes — as long as LaTeX includes it at (close to) 100%:
 
 ```latex
-\includegraphics[width=\columnwidth]{figures/ablation.pdf}  % scale ≈ 1.0 by construction
+\includegraphics[width=\columnwidth]{figures/ablation.png}  % scale ≈ 1.0 by construction
 ```
 
 Avoid `width=0.8\linewidth` on a figure designed at full column width (fonts shrink to 80%).
@@ -53,7 +53,7 @@ Single-column figure in a two-column paper:
 ```latex
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\columnwidth]{figures/scaling.pdf}
+  \includegraphics[width=\columnwidth]{figures/scaling.png}
   \caption{\textbf{Accuracy vs.\ model size.} Ours (red) improves over all baselines
   at every scale; shaded regions show $\pm$1 std over 3 seeds.}
   \label{fig:scaling}
@@ -65,14 +65,14 @@ Full-width figure:
 ```latex
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=\textwidth]{figures/qualitative.pdf}
+  \includegraphics[width=\textwidth]{figures/qualitative.png}
   \caption{\textbf{Qualitative comparison on DIV2K.} Zoomed regions (boxes) highlight
   texture recovery. Best viewed zoomed in.}
   \label{fig:qualitative}
 \end{figure*}
 ```
 
-Side-by-side sub-figures (prefer one multi-panel PDF with (a)/(b) labels; use
+Side-by-side sub-figures (prefer one multi-panel figure with (a)/(b) labels; use
 `subcaption` only when each panel needs its own referenceable caption):
 
 ```latex
@@ -80,10 +80,10 @@ Side-by-side sub-figures (prefer one multi-panel PDF with (a)/(b) labels; use
 \begin{figure}[t]
   \centering
   \begin{subfigure}[b]{0.49\linewidth}
-    \includegraphics[width=\linewidth]{figures/a.pdf}\caption{Loss}\label{fig:a}
+    \includegraphics[width=\linewidth]{figures/a.png}\caption{Loss}\label{fig:a}
   \end{subfigure}\hfill
   \begin{subfigure}[b]{0.49\linewidth}
-    \includegraphics[width=\linewidth]{figures/b.pdf}\caption{Accuracy}\label{fig:b}
+    \includegraphics[width=\linewidth]{figures/b.png}\caption{Accuracy}\label{fig:b}
   \end{subfigure}
   \caption{…}
 \end{figure}
@@ -98,7 +98,7 @@ Wrapped figure in NeurIPS/ICLR:
 \begin{wrapfigure}{r}{0.45\textwidth}
   \centering
   \vspace{-1em}
-  \includegraphics[width=0.45\textwidth]{figures/ablation.pdf}
+  \includegraphics[width=0.45\textwidth]{figures/ablation.png}
   \caption{…}
   \vspace{-1em}
 \end{wrapfigure}

@@ -12,8 +12,6 @@
 import os
 import re
 import sys
-import uuid
-from itertools import groupby
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
@@ -33,7 +31,6 @@ L, R, TOP, BOTTOM = 0.30, 13.03, 0.80, 7.20            # 본문 영역(인치)
 FULL = R - L
 LINE = textbox.LINE
 INSET_X, INSET_Y = 0.1, 0.05
-SECTION_URI = "{521415D9-36F7-43E2-AB2F-B90AF26B5E84}"
 
 _TOK = re.compile(r"(\*\*.+?\*\*|_\{.+?\}|\^\{.+?\})")
 
@@ -117,8 +114,6 @@ class Deck:
     def __init__(self, template=TEMPLATE):
         self.prs = Presentation(template)
         self.layouts = {l.name: l for l in self.prs.slide_layouts}
-        self.editing = False
-        self.parts = []  # 장마다의 기·승·전·결·부록
 
     def _warn(self, slide, bottom, what):
         if bottom > BOTTOM + 0.01:
@@ -129,11 +124,9 @@ class Deck:
     @classmethod
     def open(cls, path):
         """기존 덱을 고칠 때. 장은 d.prs.slides[i]로 꺼낸다. 원본과 다른 이름으로 저장한다."""
-        d = cls(path); d.editing = True
-        return d
+        return cls(path)
 
     def cover(self, title, date):
-        self.parts.append("표지")
         s = self.prs.slides.add_slide(self.layouts["제목 슬라이드"])
         s.shapes.title.text = title
         s.placeholders[1].text = date
@@ -142,33 +135,10 @@ class Deck:
                 ph._element.getparent().remove(ph._element)
         return s
 
-    def slide(self, title, part=None):
-        """part는 선택 사항이다. 지정한 순서대로 구역을 만든다."""
-        self.parts.append(part)
+    def slide(self, title):
         s = self.prs.slides.add_slide(self.layouts["제목만"])
         _runs(s.shapes.title.text_frame.paragraphs[0], title, 24)  # 굵기는 레이아웃에서 상속
         return s
-
-    def _sections(self):
-        P14 = "http://schemas.microsoft.com/office/powerpoint/2010/main"
-        root = self.prs.part._element
-        ext_lst = root.find(qn("p:extLst"))
-        if ext_lst is None:
-            ext_lst = etree.SubElement(root, qn("p:extLst"))
-        for e in list(ext_lst):
-            if e.get("uri") == SECTION_URI:
-                ext_lst.remove(e)
-        ext = etree.Element(qn("p:ext")); ext.set("uri", SECTION_URI)
-        ext_lst.insert(0, ext)
-        lst = etree.SubElement(ext, f"{{{P14}}}sectionLst", nsmap={"p14": P14})
-        ids = [x.get("id") for x in self.prs.slides._sldIdLst]
-        for part, group in groupby(zip(ids, self.parts), key=lambda item: item[1]):
-            sec = etree.SubElement(lst, f"{{{P14}}}section")
-            sec.set("name", part or "본문")
-            sec.set("id", "{" + str(uuid.uuid4()).upper() + "}")
-            sl = etree.SubElement(sec, f"{{{P14}}}sldIdLst")
-            for slide_id, _ in group:
-                etree.SubElement(sl, f"{{{P14}}}sldId").set("id", slide_id)
 
     # ---- 요소
     def text(self, s, lines, x=L, y=TOP, w=FULL, size=16, center=None, fill=None, pad=(INSET_X, INSET_Y)):
@@ -294,7 +264,5 @@ class Deck:
                                   poster_frame_image=poster, mime_type="video/mp4")
 
     def save(self, path):
-        if not self.editing and any(part and part != "표지" for part in self.parts):
-            self._sections()
         textbox.save_copy(self.prs, path)
         return path

@@ -7,7 +7,7 @@ description: Write or revise reproducible ML/CV figure code and publication-read
 
 ## Define the comparison
 
-- Identify the question the figure answers. Choose the main takeaway from the actual data. Check metric direction, units, splits, sample alignment, seeds, missing observations and aggregation before highlighting a result.
+- Identify the question the figure answers. Choose the main takeaway from the actual data. Check metric direction, units, splits, sample alignment, seeds, missing observations and aggregation before highlighting a result. If the inputs cannot support the comparison, identify the affected data and stop that comparison. Never silently discard or impute invalid values.
 - Read the project’s plotting code and data format. Preserve its CLI and metric definitions. Edit the requested script directly. For a new script, read the original inputs and include a runnable command.
 - Measure the manuscript’s target width when possible. Otherwise use the venue and span presets in [venues.md](references/venues.md) and state the assumption. Use English labels by default and the user's language for discussion.
 
@@ -23,12 +23,12 @@ description: Write or revise reproducible ML/CV figure code and publication-read
 - Use the project interpreter. Run `python scripts/check_env.py` from the skill directory when needed. Install packages only when authorized. Use existing project helpers or incorporate just the required code so the project runs independently of the skill.
 - For Matplotlib use scripts/figstyle.py with scripts/venue_specs.py. Add scripts/image_grid.py for image grids. Call setup after other themes, before creating axes. Use the full project method order for consistent colors. Reserve #D55E00 for the proposed method and distinguish series by shape or line style where needed.
 - Prefer Times New Roman, STIX math, 8 pt labels and 7 pt ticks and legends. Use PAPER_FONT_DIR for supplied fonts and PAPER_STRICT_FONT=1 for exact Times New Roman. Report fallbacks. Keep legends clear of data and panel labels aligned.
-- Export one vector PDF with embedded fonts and one 300 dpi PNG per static figure, with matching stems and dimensions. Keep vector text and axes. Rasterize dense data layers only as needed.
+- Save each static figure as a single 300 dpi PNG by default. Only export a PDF when explicitly requested. For PDF output use `fs.save(fig, stem, formats=("pdf",))` with embedded fonts.
 - For explicit video requests use scripts/paper_style.py configure(video=True) and movie with FFmpeg. Keep canvas, limits, normalization, timestamps and crops stable. Verify dimensions, timing and sampled frames.
 - For existing JSON specifications retain scripts/render.py and [format.md](references/format.md). New workflows can read project data directly.
 
 ## Verify and deliver
 
-Run `python scripts/check_figure.py figure.pdf figure.png --venue cvpr --span column` with the actual venue and span. Use measured widths when the manuscript differs. Fix failures, investigate warnings and report skipped checks. Inspect at print size for clipping, overlaps, contrast, legend mapping and ROI alignment. Check representative and extreme values against source data. Rerender after corrections.
+Run `python scripts/check_figure.py figure.png --venue cvpr --span column` with the actual output file, venue and span. Use measured widths when the manuscript differs. The PNG check detects unreadable or uniform images and checks resolution. Axes alone can pass. Verify that the exported figure shows the requested series or crops and compare representative and extreme values with the source. Inspect at print size for clipping, overlaps, contrast, legend mapping and ROI alignment. Investigate warnings and disclose skipped checks. Fix failures, rerender and recheck.
 
 Deliver the requested files, regeneration command and any assumptions. For manuscript placement include a short caption and LaTeX snippet when useful. For code-only requests test in temporary storage and return the code and usage.

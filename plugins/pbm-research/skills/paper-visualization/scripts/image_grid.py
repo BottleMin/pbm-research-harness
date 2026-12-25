@@ -7,9 +7,8 @@ Handles the tedious parts that are easy to get wrong by hand:
   * zoom-in boxes are given in *normalized* coords so one box applies to every method,
     the crops are taken from full-resolution pixels and enlarged with nearest-neighbour
     (shows real pixels, no viewer-side blur),
-  * method labels are vector text in the paper font; "Ours" is bold,
-  * images are embedded un-resampled in the PDF (interpolation='none') but first
-    downsampled to what the print resolution can show, so the PDF stays small.
+  * method labels use the paper font, with "Ours" in bold,
+  * images are downsampled to what the print resolution can show.
 
 Python use
 ----------
@@ -128,7 +127,7 @@ def make_grid(rows: Sequence[Sequence], col_labels: Sequence[str] | None = None,
               zoom_resample: str = "nearest", label_pos: str = "bottom", gap_pt: float = 1.5,
               ref_col: int | None = None, fontsize: float = 8, dpi: int = 450,
               box_lw: float = 0.8, upscale_resample: str = "nearest",
-              out: str | None = None, formats=("pdf", "png")):
+              out: str | None = None, formats=("png",)):
     """Build the grid and (optionally) save it. Returns the matplotlib Figure.
 
     rows       : list of rows; each row is a list of image paths / PIL images / arrays.
@@ -137,7 +136,7 @@ def make_grid(rows: Sequence[Sequence], col_labels: Sequence[str] | None = None,
     zoom_mode  : 'inset' (enlarged crop in a corner of each image) or 'below'
                  (crops in a strip under each image; best for 2+ boxes or fine detail).
     ref_col    : column whose size all others are aligned to (default: last = usually GT).
-    dpi        : print resolution used to cap embedded pixels (keeps the PDF small).
+    dpi        : print resolution used to cap embedded pixels.
     upscale_resample : how images smaller than the reference (LR inputs) are enlarged.
     """
     fs.setup(venue, fontsize=fontsize)
@@ -256,7 +255,7 @@ def make_crop_grid(rows: Sequence[Sequence], boxes, col_labels: Sequence[str] | 
                    zoom_resample: str = "nearest", gap_pt: float = 1.5, ref_gap_pt: float = 5,
                    fontsize: float = 8, dpi: int = 450, box_lw: float = 0.9,
                    box_color: str = BOX_COLORS[0], upscale_resample: str = "nearest",
-                   out: str | None = None, formats=("pdf", "png")):
+                   out: str | None = None, formats=("png",)):
     """Compact 'reference + crops' layout, common in restoration/SR papers:
 
         [ full reference image with box ] | crop(method 1) | crop(method 2) | ... | crop(GT)
