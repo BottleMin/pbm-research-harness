@@ -6,7 +6,6 @@
 
 - Codex의 기본 동작을 존중하고, 중복되거나 충돌하는 지침을 줄여 에이전트의 자율성을 유지합니다.
 - 핵심 테스트와 평가 스크립트는 모델이나 하네스가 바뀌어도 독립적으로 실행할 수 있게 작성합니다.
-
 - 연구 스킬 본문에는 특정 에이전트의 이름이나 전용 도구를 적지 않습니다. 목표와 좋은 결과의 조건을 정하고 생각하는 방법은 모델에 맡깁니다.
 
 ## 구조
@@ -17,9 +16,33 @@
 | `plugins/pbm-research/skills/codex/` | Codex 전용 업데이트, 진단, 초기화 스킬 |
 | `.claude-plugin/`, `plugins/pbm-research/.claude-plugin/` | Claude 마켓플레이스와 플러그인 정보 |
 | `.agents/plugins/`, `plugins/pbm-research/.codex-plugin/` | Codex 마켓플레이스와 플러그인 정보 |
-| `evals/` | 같은 과제를 Claude와 Codex에서 돌려 비교하는 평가 |
+| `run.py` | 플러그인 없이 어떤 에이전트로든 스킬을 실행하는 공통 실행기 |
+| `agents.json` | 에이전트별 실행 명령. 하네스에 의존하는 설정은 여기에만 둠 |
+| `evals/` | 같은 과제를 여러 에이전트와 모델에서 돌려 비교하는 평가 |
 
 배포할 때는 두 `plugin.json`의 `version`을 함께 올립니다. Claude는 이 값이 바뀌어야 업데이트로 인식합니다.
+
+## 하네스와 무관하게 실행
+
+대화하며 쓸 때는 아래의 플러그인이 편합니다. 플러그인의 스킬 선택과 전달 방식은 하네스가 정하므로 업데이트에 따라 달라질 수 있습니다. 항상 같은 조건이 필요하면 `run.py`를 사용합니다. Python 3.9 이상과 로그인한 에이전트 CLI만 있으면 되고 플러그인은 설치하지 않아도 됩니다. 연구 폴더에서 실행합니다.
+
+```bash
+python /path/to/pbm-research-codex/run.py goal-md "memo.md를 goal.md로 정리해줘" --agent claude
+```
+
+```bash
+python /path/to/pbm-research-codex/run.py research-partner "다음에 뭘 해야 할까?" --agent codex -- --model MODEL
+```
+
+스킬 이름을 직접 지정하고 `AGENTS.md`, 스킬 본문, 요청을 같은 프롬프트로 전달합니다. 스킬의 참고 문서와 스크립트는 실행하는 동안만 작업 폴더에 둡니다. `--` 뒤의 인자는 에이전트 명령에 그대로 붙습니다. 모델의 답 자체와 각 에이전트가 따로 읽는 개인 설정까지 같아지지는 않습니다.
+
+에이전트나 모델을 업데이트한 뒤에는 점검합니다. 파일 읽기와 쓰기, 스킬 스크립트 실행, 답변 출력을 추측할 수 없는 값으로 확인합니다.
+
+```bash
+python /path/to/pbm-research-codex/run.py --check --agent claude
+```
+
+`FAIL`이 나오면 `agents.json`의 해당 명령만 고칩니다. 프롬프트를 표준 입력으로 받아 현재 폴더에서 작업하고 답을 표준 출력으로 내는 에이전트라면 같은 파일에 한 줄로 추가할 수 있습니다. 두 에이전트 모두 파일 수정과 웹 검색을 허용하고, 명령은 격리된 환경에서만 자동 실행합니다. Linux에서 Claude를 쓰려면 `bubblewrap`과 `socat`이 필요하며, 없으면 스크립트를 쓰는 그림과 슬라이드 작업이 막힐 수 있습니다.
 
 ## Claude 계정에 설치
 
@@ -87,17 +110,17 @@ bash install.sh --check
 
 ## 평가
 
-같은 과제를 두 에이전트에 주고 답을 비교합니다. 로그인한 CLI가 필요하고 계정 사용량을 소모합니다.
+같은 스킬, 전역 지침, 과제를 여러 에이전트와 모델에 주고 답을 비교합니다. 계정 사용량을 소모합니다. 결과는 저장소 밖의 새 폴더에 저장하세요.
 
 ```bash
-python evals/run.py claude --plugin plugins/pbm-research --out /tmp/claude-eval
+python evals/run.py --agent claude --out ../eval-claude
 ```
 
 ```bash
-python evals/run.py codex --out /tmp/codex-eval
+python evals/run.py --agent codex --out ../eval-codex
 ```
 
-`goal.md`의 필수 항목과 분량은 자동으로 검사합니다. 연구 제안의 질은 저장된 답을 직접 읽고 비교합니다. Codex는 설치된 플러그인을 사용하므로 먼저 `install.sh`를 실행합니다.
+`goal.md`의 필수 항목과 분량은 자동으로 검사합니다. 연구 제안의 질은 저장된 답을 직접 읽고 비교합니다. `--bare`를 붙이면 요청만 보내므로, 설치된 플러그인에서 스킬이 자동으로 선택되는지 따로 볼 수 있습니다.
 
 모델 호출 없이 구조만 확인하려면 `python -m unittest discover -s tests`를 실행합니다.
 
