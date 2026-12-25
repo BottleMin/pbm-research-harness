@@ -25,7 +25,7 @@ SKILL = {"goal": "goal-md", "partner": "research-partner"}
 def check_goal(text):
     """Return rule violations that need no judgement."""
     lines = [line for line in text.splitlines() if line.strip()]
-    issues = [f"missing section {name}" for name in ("Goal", "I/O", "Validation")
+    issues = [f"missing section {name}" for name in ("Concept", "Goal", "I/O", "Analysis")
               if not re.search(rf"^#+ .*{re.escape(name)}", text, re.M)]
     if len(lines) > 40:
         issues.append(f"{len(lines)} non-empty lines, limit 40")
@@ -46,6 +46,8 @@ def evaluate(command, bare, case, number, out):
     if kind == "goal":
         goal = dest / "work/goal.md"
         issues += check_goal(goal.read_text(encoding="utf-8")) if goal.is_file() else ["goal.md not written"]
+        if "?" not in result.stdout and "정해 주세요" not in result.stdout:
+            issues.append("no question for the user in the answer")
     return dest.name, issues
 
 

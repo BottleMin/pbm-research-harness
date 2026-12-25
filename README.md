@@ -106,6 +106,12 @@ bash install.sh --check
 
 ### 전역 지침 업데이트
 
+[AGENTS.md](AGENTS.md)는 Codex와 Claude가 함께 쓰는 유일한 전역 지침입니다. 아이디어를 낼 때는 자유롭게, 구현과 구현 설계는 엄격하게 진행하도록 단계별로 기준을 나눕니다. Claude Code는 로컬 Codex의 파일을 그대로 가져옵니다. `~/.claude/CLAUDE.md`에 아래 한 줄을 넣으면 이후 `AGENTS.md`만 고쳐도 양쪽에 반영됩니다. 이 파일은 `install.sh`가 만들거나 점검하지 않습니다.
+
+```text
+@~/.codex/AGENTS.md
+```
+
 [AGENTS.md](AGENTS.md)는 플러그인과 별도로 적용합니다. 로컬 Codex에서는 `${CODEX_HOME:-$HOME/.codex}/AGENTS.md`와 비교합니다. 링크는 보류하고 변경본은 고유한 경로에 백업한 뒤 교체합니다. 적용 후 원본과 비교하고 검증 실패 시 복원합니다. Codex Cloud에서는 Codex Personalization을 사용합니다. 도구가 없으면 Settings → Personalization → Custom instructions → Codex에서 적용합니다.
 
 ## 평가
@@ -120,7 +126,7 @@ python evals/run.py --agent claude --out ../eval-claude
 python evals/run.py --agent codex --out ../eval-codex
 ```
 
-`goal.md`의 필수 항목과 분량은 자동으로 검사합니다. 연구 제안의 질은 저장된 답을 직접 읽고 비교합니다. `--bare`를 붙이면 요청만 보내므로, 설치된 플러그인에서 스킬이 자동으로 선택되는지 따로 볼 수 있습니다.
+`goal.md`의 필수 항목과 분량, 답변에 사용자에게 묻는 질문이 있는지는 자동으로 검사합니다. 연구 제안의 질은 저장된 답을 직접 읽고 비교합니다. `--bare`를 붙이면 요청만 보내므로, 설치된 플러그인에서 스킬이 자동으로 선택되는지 따로 볼 수 있습니다.
 
 모델 호출 없이 구조만 확인하려면 `python -m unittest discover -s tests`를 실행합니다.
 
@@ -138,7 +144,7 @@ Codex에서는 새 세션의 `/skills`에서 아래 8개를 확인합니다. 기
 | [`$pbm-research:paper-visualization`](plugins/pbm-research/skills/paper-visualization/SKILL.md) | 논문 Figure 및 실험 결과 시각화. 정적 그림은 기본 300 dpi PNG로 저장하며 PDF는 요청 시에만 생성 |
 | [`$pbm-research:meeting-presentation`](plugins/pbm-research/skills/meeting-presentation/SKILL.md) | 미팅용 슬라이드 작성·리디자인만 해당. 회의록, 보고서, 단순 검토 제외 |
 | [`$pbm-research:writing-style`](plugins/pbm-research/skills/writing-style/SKILL.md) | 두괄식 실험 문서 작성 |
-| [`$pbm-research:goal-md`](plugins/pbm-research/skills/goal-md/SKILL.md) | 연구 목표, 입출력과 합격 기준의 핵심만 한 화면의 `goal.md`로 정리 |
-| [`$pbm-research:research-partner`](plugins/pbm-research/skills/research-partner/SKILL.md) | 기존 방법에 얽매이지 않는 새 연구 방향 발굴과 다음 실험 추천 |
+| [`$pbm-research:goal-md`](plugins/pbm-research/skills/goal-md/SKILL.md) | 컨셉, 목표, 시스템 입출력, 분석 방법을 한 화면의 `goal.md`로 정리하고 분석에서 정할 것을 질문 |
+| [`$pbm-research:research-partner`](plugins/pbm-research/skills/research-partner/SKILL.md) | 아이디어와 의견을 자유롭게 주고받으며 새 연구 방향과 다음 실험을 함께 찾기 |
 
-“이 결과를 보면 다음에 어떤 실험을 해야 할까?”처럼 연구 판단이 필요한 요청에는 `research-partner`가 적합합니다. 이미 정한 실험을 실행하거나 결과를 그림으로 만드는 작업만 요청하면 적용하지 않습니다.
+아이디어를 요청하거나 “나는 이렇게 생각해”처럼 의견을 꺼낼 때, 다음 실험을 고민할 때는 `research-partner`가 적합합니다. 이미 정한 실험을 실행하거나 결과를 그림으로 만드는 작업만 요청하면 적용하지 않습니다.
