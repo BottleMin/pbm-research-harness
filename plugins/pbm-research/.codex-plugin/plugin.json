@@ -1,6 +1,6 @@
 {
   "name": "pbm-research",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Research goals, projects, papers, figures, reports, meeting slides and Codex settings.",
   "skills": "./skills/"
 }
