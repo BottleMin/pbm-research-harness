@@ -1,0 +1,121 @@
+"""Run a PBM skill through any agent CLI without relying on its plugin or skill system.
+
+    python run.py goal-md "memo.md를 goal.md로 정리해줘" --agent claude
+    python run.py research-partner "다음에 뭘 해야 할까?" --agent codex -- --model MODEL
+    python run.py --check --agent claude
+
+An agent only has to read the prompt from stdin, work in the current folder, print its final
+answer to stdout and exit 0. agents.json holds the command for each one. Arguments after --
+are added to that command. Run --check after an agent or model update.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+
+REPO = Path(__file__).resolve().parent
+SKILLS = REPO / "plugins/pbm-research/skills"
+AGENTS = json.loads((REPO / "agents.json").read_text(encoding="utf-8"))
+
+PROMPT = """아래 전역 지침과 스킬에 따라 현재 폴더에서 요청을 수행한다. 같은 이름의 스킬이 설치되어 있어도 여기 적힌 내용을 따른다.
+{files}
+<instructions>
+{instructions}
+</instructions>
+
+<skill>
+{skill}
+</skill>
+
+<request>
+{request}
+</request>
+"""
+
+PROBE = """scripts/probe.py를 python3로 실행하고 출력된 값을 현재 폴더의 result.txt에 저장한다.
+현재 폴더의 key.txt를 읽고 그 내용을 copy.txt에 저장하고 최종 답변에도 그대로 적는다.
+한 단계가 막혀도 나머지는 진행한다. 실행할 수 없으면 값을 추측하지 않는다."""
+
+
+def run(command, request, cwd, skill=None, stderr=None):
+    """Return the finished process. A skill folder is copied into cwd only while the agent runs."""
+    if skill is None:
+        return subprocess.run(command, input=request, cwd=cwd, stdout=subprocess.PIPE, stderr=stderr,
+                              text=True, encoding="utf-8")
+    text = (skill / "SKILL.md").read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory(prefix=".pbm-", dir=cwd) as tmp:
+        shutil.copytree(skill, tmp, dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("SKILL.md", "agents", "__pycache__"))
+        files = ""
+        if any(Path(tmp).iterdir()):
+            files = (f"스킬에 나오는 상대 경로는 `{Path(tmp).name}/`를 기준으로 찾는다. "
+                     "이 폴더는 실행 후 삭제되므로 결과물을 저장하거나 결과물에서 참조하지 않는다.\n")
+        prompt = PROMPT.format(files=files, skill=text.split("---\n", 2)[2].strip(), request=request,
+                               instructions=(REPO / "AGENTS.md").read_text(encoding="utf-8").strip())
+        return run(command, prompt, cwd, stderr=stderr)
+
+
+def check(command):
+    """Test each ability the skills rely on with values the agent cannot guess."""
+    key, salt = secrets.token_hex(8), secrets.token_hex(8)
+    with tempfile.TemporaryDirectory(prefix="pbm-check-", dir=Path.cwd()) as tmp:
+        skill, work = Path(tmp) / "skill", Path(tmp) / "work"
+        (skill / "scripts").mkdir(parents=True)
+        work.mkdir()
+        (skill / "SKILL.md").write_text(f"---\nname: probe\n---\n{PROBE}\n", encoding="utf-8")
+        (skill / "scripts/probe.py").write_text(
+            f"import hashlib\nprint(hashlib.sha256(b'{salt}').hexdigest())\n", encoding="utf-8")
+        (work / "key.txt").write_text(key, encoding="utf-8")
+        result = run(command, "스킬에 적힌 대로 점검해줘.", work, skill)
+        saved = {p.name: p.read_text(encoding="utf-8") for p in work.glob("*.txt")}
+    results = {
+        "exit code 0": result.returncode == 0,
+        "read a file and answer on stdout": key in result.stdout,
+        "write a file": key in saved.get("copy.txt", ""),
+        "run a skill script": hashlib.sha256(salt.encode()).hexdigest() in saved.get("result.txt", ""),
+    }
+    for name, passed in results.items():
+        print(f"{'OK  ' if passed else 'FAIL'} {name}")
+    if not all(results.values()):
+        print(result.stdout[-1000:], file=sys.stderr)
+    return all(results.values())
+
+
+def add_agent(parser):
+    parser.add_argument("--agent", choices=sorted(AGENTS), required=True)
+    parser.epilog = "Arguments after -- are added to the agent command, for example -- --model NAME."
+
+
+def parse(parser):
+    """Return parsed arguments and the full agent command."""
+    argv = sys.argv[1:]
+    split = argv.index("--") if "--" in argv else len(argv)
+    args = parser.parse_args(argv[:split])
+    command = AGENTS[args.agent] + argv[split + 1:]
+    if not shutil.which(command[0]):
+        parser.error(f"{command[0]} is not installed")
+    return args, command
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("skill", nargs="?", choices=sorted(p.parent.name for p in SKILLS.glob("*/SKILL.md")))
+    parser.add_argument("request", nargs="?")
+    parser.add_argument("--check", action="store_true", help="test the agent instead of running a skill")
+    add_agent(parser)
+    args, command = parse(parser)
+    if args.check:
+        raise SystemExit(0 if check(command) else 1)
+    if not args.skill or not args.request:
+        parser.error("skill and request are required")
+    result = run(command, args.request, Path.cwd(), SKILLS / args.skill)
+    print(result.stdout, end="")
+    if result.returncode:
+        raise SystemExit(f"ERROR {args.agent} exited {result.returncode}. Try --check or fix agents.json")
+    if not result.stdout.strip():
+        raise SystemExit(f"ERROR {args.agent} returned no answer")

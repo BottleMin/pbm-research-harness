@@ -12,4 +12,4 @@ description: “Codex 설정 업데이트해줘”, “코덱스 설정 동기�
 - **전역 지침** — 변경이 있을 때만 적용한다. 로컬은 README의 백업·검증·복원 절차를 따른다. Cloud는 Codex Personalization의 `get_custom_instructions`와 `update_custom_instructions`를 사용한다. 로컬 파일로 대체하지 않는다. 자동 적용이 불가능하면 **Settings → Personalization → Custom instructions → Codex** 경로와 복사할 AGENTS.md 본문을 제공한다.
 - **CLI 플러그인** — 저장소 루트에서 `bash install.sh`를 실행한다. 개별 스킬을 복사하거나 업데이트를 재호출하지 않는다. `interview-me`, 다른 스킬, 인증 정보와 원격 저장소는 그대로 둔다.
 
-충돌을 강제로 우회하지 말고 독립적인 작업은 계속한다. 마지막에 받은 사본의 `plugins/pbm-research/skills/pbm-research-doctor/SKILL.md`를 읽고 같은 SHA와 요청 범위로 점검한다. 백업 경로와 미해결 항목을 함께 보고하고 변경 시 새 세션에서 확인하도록 안내한다.
+충돌을 강제로 우회하지 말고 독립적인 작업은 계속한다. 마지막에 받은 사본의 `plugins/pbm-research/skills/codex/pbm-research-doctor/SKILL.md`를 읽고 같은 SHA와 요청 범위로 점검한다. 백업 경로와 미해결 항목을 함께 보고하고 변경 시 새 세션에서 확인하도록 안내한다.

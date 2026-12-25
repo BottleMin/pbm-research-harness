@@ -1,13 +1,68 @@
 # pbm-research-codex
 
-연구용 스킬 8개를 Codex 플러그인 `pbm-research` 하나로 관리합니다. [interview-me](https://github.com/addyosmani/agent-skills/tree/main/skills/interview-me)는 별도 스킬입니다. 이 저장소에서는 설치하거나 업데이트하지 않습니다.
+연구용 스킬을 Claude와 Codex에서 함께 쓰는 플러그인 `pbm-research` 하나로 관리합니다. 연구 스킬 5개는 양쪽에서 같은 파일을 쓰고, 설정 관리 스킬 3개는 Codex에만 표시됩니다. [interview-me](https://github.com/addyosmani/agent-skills/tree/main/skills/interview-me)는 별도 스킬입니다. 이 저장소에서는 설치하거나 업데이트하지 않습니다.
 
 ## 설계 원칙
 
 - Codex의 기본 동작을 존중하고, 중복되거나 충돌하는 지침을 줄여 에이전트의 자율성을 유지합니다.
 - 핵심 테스트와 평가 스크립트는 모델이나 하네스가 바뀌어도 독립적으로 실행할 수 있게 작성합니다.
+- 연구 스킬 본문에는 특정 에이전트의 이름이나 전용 도구를 적지 않습니다. 목표와 좋은 결과의 조건을 정하고 생각하는 방법은 모델에 맡깁니다.
 
-## 최초 설치 또는 기존 기기 전환
+## 구조
+
+| 경로 | 역할 |
+| --- | --- |
+| `plugins/pbm-research/skills/` | 공용 연구 스킬. 이 폴더만 고치면 양쪽에 반영 |
+| `plugins/pbm-research/skills/codex/` | Codex 전용 업데이트, 진단, 초기화 스킬 |
+| `.claude-plugin/`, `plugins/pbm-research/.claude-plugin/` | Claude 마켓플레이스와 플러그인 정보 |
+| `.agents/plugins/`, `plugins/pbm-research/.codex-plugin/` | Codex 마켓플레이스와 플러그인 정보 |
+| `run.py` | 플러그인 없이 어떤 에이전트로든 스킬을 실행하는 공통 실행기 |
+| `agents.json` | 에이전트별 실행 명령. 하네스에 의존하는 설정은 여기에만 둠 |
+| `evals/` | 같은 과제를 여러 에이전트와 모델에서 돌려 비교하는 평가 |
+
+배포할 때는 두 `plugin.json`의 `version`을 함께 올립니다. Claude는 이 값이 바뀌어야 업데이트로 인식합니다.
+
+## 하네스와 무관하게 실행
+
+대화하며 쓸 때는 아래의 플러그인이 편합니다. 플러그인의 스킬 선택과 전달 방식은 하네스가 정하므로 업데이트에 따라 달라질 수 있습니다. 항상 같은 조건이 필요하면 `run.py`를 사용합니다. Python 3.9 이상과 로그인한 에이전트 CLI만 있으면 되고 플러그인은 설치하지 않아도 됩니다. 연구 폴더에서 실행합니다.
+
+```bash
+python /path/to/pbm-research-codex/run.py goal-md "memo.md를 goal.md로 정리해줘" --agent claude
+```
+
+```bash
+python /path/to/pbm-research-codex/run.py research-partner "다음에 뭘 해야 할까?" --agent codex -- --model MODEL
+```
+
+스킬 이름을 직접 지정하고 `AGENTS.md`, 스킬 본문, 요청을 같은 프롬프트로 전달합니다. 스킬의 참고 문서와 스크립트는 실행하는 동안만 작업 폴더에 둡니다. `--` 뒤의 인자는 에이전트 명령에 그대로 붙습니다. 모델의 답 자체와 각 에이전트가 따로 읽는 개인 설정까지 같아지지는 않습니다.
+
+에이전트나 모델을 업데이트한 뒤에는 점검합니다. 파일 읽기와 쓰기, 스킬 스크립트 실행, 답변 출력을 추측할 수 없는 값으로 확인합니다.
+
+```bash
+python /path/to/pbm-research-codex/run.py --check --agent claude
+```
+
+`FAIL`이 나오면 `agents.json`의 해당 명령만 고칩니다. 프롬프트를 표준 입력으로 받아 현재 폴더에서 작업하고 답을 표준 출력으로 내는 에이전트라면 같은 파일에 한 줄로 추가할 수 있습니다. 두 에이전트 모두 파일 수정과 웹 검색을 허용하고, 명령은 격리된 환경에서만 자동 실행합니다. Linux에서 Claude를 쓰려면 `bubblewrap`과 `socat`이 필요하며, 없으면 스크립트를 쓰는 그림과 슬라이드 작업이 막힐 수 있습니다.
+
+## Claude 계정에 설치
+
+1. [claude.ai/customize/plugins](https://claude.ai/customize/plugins)에서 **Add → Add marketplace**를 선택합니다.
+2. `BottleMin/pbm-research-codex`를 입력합니다. 비공개 저장소이므로 GitHub 계정을 연결하고 Claude GitHub 앱에 이 저장소의 접근 권한을 줍니다.
+3. `pbm-research`를 설치합니다. claude.ai 채팅, Cowork와 같은 계정으로 로그인한 Claude Code에 적용됩니다.
+
+`pbm-research-skills`나 `meeting-presentation` 플러그인이 이미 있으면 같은 역할의 스킬이 두 번 표시됩니다. 새 플러그인을 확인한 뒤 이전 것을 끄세요. `paper-writing`은 이 플러그인에 없으므로 계속 쓰려면 이전 플러그인을 유지해야 합니다.
+
+특정 기기의 Claude Code에만 설치하려면 다음을 실행합니다.
+
+```bash
+claude plugin marketplace add BottleMin/pbm-research-codex
+```
+
+```bash
+claude plugin install pbm-research@pbm-research
+```
+
+## Codex 최초 설치 또는 기존 기기 전환
 
 비공개 저장소에 접근할 수 있는 GitHub 계정, Python 3.9 이상, `codex plugin`을 지원하는 Codex CLI가 필요합니다. 기기별로 한 번 요청하세요.
 
@@ -17,7 +72,7 @@ https://github.com/BottleMin/pbm-research-codex 의 최신 main에서 README에 
 
 기존 개별 스킬을 사용하는 기기도 같은 절차로 전환합니다. 이전 업데이트 스킬이 개별 복사를 안내해도 최신 main의 설치 스크립트만 사용하세요.
 
-## 이후 업데이트
+## Codex 업데이트
 
 새 세션에서 **“Codex 설정 업데이트해줘”**라고 요청하면 최신 main의 전역 지침과 플러그인을 적용하고, 같은 커밋을 기준으로 두 항목을 각각 점검합니다. 다른 기기에서도 업데이트 요청을 한 번씩 실행합니다.
 
@@ -53,19 +108,37 @@ bash install.sh --check
 
 [AGENTS.md](AGENTS.md)는 플러그인과 별도로 적용합니다. 로컬 Codex에서는 `${CODEX_HOME:-$HOME/.codex}/AGENTS.md`와 비교합니다. 링크는 보류하고 변경본은 고유한 경로에 백업한 뒤 교체합니다. 적용 후 원본과 비교하고 검증 실패 시 복원합니다. Codex Cloud에서는 Codex Personalization을 사용합니다. 도구가 없으면 Settings → Personalization → Custom instructions → Codex에서 적용합니다.
 
+## 평가
+
+같은 스킬, 전역 지침, 과제를 여러 에이전트와 모델에 주고 답을 비교합니다. 계정 사용량을 소모합니다. 결과는 저장소 밖의 새 폴더에 저장하세요.
+
+```bash
+python evals/run.py --agent claude --out ../eval-claude
+```
+
+```bash
+python evals/run.py --agent codex --out ../eval-codex
+```
+
+`goal.md`의 필수 항목과 분량은 자동으로 검사합니다. 연구 제안의 질은 저장된 답을 직접 읽고 비교합니다. `--bare`를 붙이면 요청만 보내므로, 설치된 플러그인에서 스킬이 자동으로 선택되는지 따로 볼 수 있습니다.
+
+모델 호출 없이 구조만 확인하려면 `python -m unittest discover -s tests`를 실행합니다.
+
 ## 스킬과 자동 호출
 
-새 세션의 `/skills`에서 아래 8개를 확인합니다. 기존 `$interview-me`는 독립적으로 유지됩니다. 초기화는 직접 호출할 때만 실행하고 나머지 7개는 요청에 따라 자동 선택될 수 있습니다.
+아래 직접 호출 이름은 Codex 기준입니다. Claude Code에서는 `/pbm-research:goal-md`처럼 부릅니다.
+
+Codex에서는 새 세션의 `/skills`에서 아래 8개를 확인합니다. 기존 `$interview-me`는 독립적으로 유지됩니다. 초기화는 직접 호출할 때만 실행하고 나머지 7개는 요청에 따라 자동 선택될 수 있습니다.
 
 | 직접 호출 | 용도 |
 | --- | --- |
-| [`$pbm-research:pbm-research-update`](plugins/pbm-research/skills/pbm-research-update/SKILL.md) | 전역 지침과 플러그인 업데이트 후 진단 |
-| [`$pbm-research:pbm-research-doctor`](plugins/pbm-research/skills/pbm-research-doctor/SKILL.md) | 전역 지침과 플러그인 적용 상태만 확인 |
-| [`$pbm-research:pbm-research-clear`](plugins/pbm-research/skills/pbm-research-clear/SKILL.md) | 직접 호출 시 PBM 플러그인과 전역 지침 백업 후 제거 |
+| [`$pbm-research:pbm-research-update`](plugins/pbm-research/skills/codex/pbm-research-update/SKILL.md) | 전역 지침과 플러그인 업데이트 후 진단 |
+| [`$pbm-research:pbm-research-doctor`](plugins/pbm-research/skills/codex/pbm-research-doctor/SKILL.md) | 전역 지침과 플러그인 적용 상태만 확인 |
+| [`$pbm-research:pbm-research-clear`](plugins/pbm-research/skills/codex/pbm-research-clear/SKILL.md) | 직접 호출 시 PBM 플러그인과 전역 지침 백업 후 제거 |
 | [`$pbm-research:paper-visualization`](plugins/pbm-research/skills/paper-visualization/SKILL.md) | 논문 Figure 및 실험 결과 시각화. 정적 그림은 기본 300 dpi PNG로 저장하며 PDF는 요청 시에만 생성 |
 | [`$pbm-research:meeting-presentation`](plugins/pbm-research/skills/meeting-presentation/SKILL.md) | 미팅용 슬라이드 작성·리디자인만 해당. 회의록, 보고서, 단순 검토 제외 |
 | [`$pbm-research:writing-style`](plugins/pbm-research/skills/writing-style/SKILL.md) | 두괄식 실험 문서 작성 |
-| [`$pbm-research:goal-md`](plugins/pbm-research/skills/goal-md/SKILL.md) | 연구 목표, 시스템 입출력과 구현 검증 기준 작성 |
-| [`$pbm-research:research-partner`](plugins/pbm-research/skills/research-partner/SKILL.md) | 연구 방향 재검토, 새 가설 발굴, 다음 실험 선택 |
+| [`$pbm-research:goal-md`](plugins/pbm-research/skills/goal-md/SKILL.md) | 연구 목표, 입출력과 합격 기준의 핵심만 한 화면의 `goal.md`로 정리 |
+| [`$pbm-research:research-partner`](plugins/pbm-research/skills/research-partner/SKILL.md) | 기존 방법에 얽매이지 않는 새 연구 방향 발굴과 다음 실험 추천 |
 
 “이 결과를 보면 다음에 어떤 실험을 해야 할까?”처럼 연구 판단이 필요한 요청에는 `research-partner`가 적합합니다. 이미 정한 실험을 실행하거나 결과를 그림으로 만드는 작업만 요청하면 적용하지 않습니다.

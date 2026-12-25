@@ -1,0 +1,4 @@
+{
+  "claude": ["claude", "-p", "--permission-mode", "acceptEdits", "--allowedTools=WebSearch", "--settings", "{\"sandbox\": {\"enabled\": true, \"autoAllowBashIfSandboxed\": true}}"],
+  "codex": ["codex", "exec", "--skip-git-repo-check", "--sandbox", "workspace-write"]
+}
