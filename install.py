@@ -20,8 +20,8 @@ SOURCE = CODEX / "pbm-research-source"
 CACHE = CODEX / "plugins/cache" / MARKET / PLUGIN
 SKILLS = ("goal-md", "meeting-presentation", "pbm-research-clear", "pbm-research-doctor", "pbm-research-update",
           "paper-visualization", "research-partner", "writing-style")
-# Codex finds nested skills. Claude reads only direct children, so these stay out of its plugin.
-CODEX_ONLY = ("pbm-research-clear", "pbm-research-doctor", "pbm-research-update")
+# Codex finds nested skills. Claude reads only direct children, so this stays out of its plugin.
+CODEX_ONLY = ("pbm-research-clear",)
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo")
 
 

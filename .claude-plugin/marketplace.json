@@ -6,7 +6,7 @@
     {
       "name": "pbm-research",
       "source": "./plugins/pbm-research",
-      "description": "Research strategy, concise goals, paper figures, experiment reports and meeting slides."
+      "description": "Research strategy, concise goals, paper figures, experiment reports, meeting slides and shared settings."
     }
   ]
 }

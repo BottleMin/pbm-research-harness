@@ -1,7 +1,7 @@
 {
   "name": "pbm-research",
-  "version": "1.9.0",
-  "description": "Research strategy, concise goals, paper figures, experiment reports and meeting slides.",
+  "version": "1.10.0",
+  "description": "Research strategy, concise goals, paper figures, experiment reports, meeting slides and shared settings.",
   "author": { "name": "BottleMin" },
   "repository": "https://github.com/BottleMin/pbm-research-harness"
 }

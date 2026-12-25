@@ -1,6 +1,7 @@
 """Set up real agent CLIs in isolated homes. No login, model calls or GitHub access."""
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -74,6 +75,26 @@ class Setup(unittest.TestCase):
         self.setup("claude")
         self.setup("claude", check=True)
         self.assertNotEqual(skill.read_text(), "changed")
+
+    def test_outdated_plugin_from_elsewhere_is_reported(self):
+        self.setup("claude", check=True, success=False)  # skips when Claude is missing
+        other = self.home / "other"
+        shutil.copytree(REPO / "plugins", other / "plugins", ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(REPO / ".claude-plugin", other / ".claude-plugin")
+        market = other / ".claude-plugin/marketplace.json"
+        market.write_text(market.read_text().replace('"name": "pbm-research",', '"name": "other",', 1))
+        manifest = other / "plugins/pbm-research/.claude-plugin/plugin.json"
+        current = manifest.read_text()
+        manifest.write_text(re.sub(r'"version": "[^"]+"', '"version": "0.0.1"', current))
+        env = {**os.environ, "HOME": str(self.home)}
+        env.pop("CLAUDE_CONFIG_DIR", None)
+        for args in (["marketplace", "add", str(other)], ["install", "pbm-research@other"]):
+            subprocess.run(["claude", "plugin", *args], env=env, check=True, capture_output=True, timeout=60)
+        output = self.setup("claude")
+        self.assertIn("OUTDATED Claude plugin, managed elsewhere: pbm-research@other 0.0.1", output)
+        self.assertIn("OK Claude instructions", output)
+        self.assertFalse((self.claude / "pbm-research-source").exists())
+        self.assertIn("0.0.1", self.setup("claude", check=True, success=False))
 
     def test_one_failure_does_not_stop_the_other(self):
         self.codex.mkdir()

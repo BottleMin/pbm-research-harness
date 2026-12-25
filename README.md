@@ -1,6 +1,6 @@
 # pbm-research-harness
 
-연구용 스킬을 Claude와 Codex에서 함께 쓰는 플러그인 `pbm-research` 하나로 관리합니다. 연구 스킬 5개는 양쪽에서 같은 파일을 쓰고, 설정 관리 스킬 3개는 Codex에만 표시됩니다. [interview-me](https://github.com/addyosmani/agent-skills/tree/main/skills/interview-me)는 별도 스킬입니다. 이 저장소에서는 설치하거나 업데이트하지 않습니다.
+연구용 스킬을 Claude와 Codex에서 함께 쓰는 플러그인 `pbm-research` 하나로 관리합니다. 연구 스킬 5개와 업데이트, 진단 스킬은 양쪽에서 같은 파일을 쓰고, 초기화 스킬은 Codex에만 표시됩니다. [interview-me](https://github.com/addyosmani/agent-skills/tree/main/skills/interview-me)는 별도 스킬입니다. 이 저장소에서는 설치하거나 업데이트하지 않습니다.
 
 ## 설계 원칙
 
@@ -12,8 +12,8 @@
 
 | 경로 | 역할 |
 | --- | --- |
-| `plugins/pbm-research/skills/` | 공용 연구 스킬. 이 폴더만 고치면 양쪽에 반영 |
-| `plugins/pbm-research/skills/codex/` | Codex 전용 업데이트, 진단, 초기화 스킬 |
+| `plugins/pbm-research/skills/` | 공용 스킬. 이 폴더만 고치면 양쪽에 반영 |
+| `plugins/pbm-research/skills/codex/` | Codex 전용 초기화 스킬 |
 | `.claude-plugin/`, `plugins/pbm-research/.claude-plugin/` | Claude 마켓플레이스와 플러그인 정보 |
 | `.agents/plugins/`, `plugins/pbm-research/.codex-plugin/` | Codex 마켓플레이스와 플러그인 정보 |
 | `setup.sh` | 설치된 Codex와 Claude에 전역 지침과 플러그인을 한 번에 설정. 컨테이너에서도 사용 |
@@ -62,7 +62,7 @@ bash setup.sh --check
 - Codex는 `~/.codex/AGENTS.md`를 읽습니다. Claude는 `~/.claude/pbm-research.md`를 읽고, `~/.claude/CLAUDE.md`에는 이 파일을 불러오는 한 줄만 넣습니다. `CODEX_HOME`과 `CLAUDE_CONFIG_DIR`를 따릅니다.
 - `CLAUDE.md`의 다른 내용은 유지합니다. Codex의 `AGENTS.md`는 파일 전체를 바꿉니다. 바뀌는 파일은 같은 폴더의 `pbm-backup-*`에 백업합니다.
 - 설치한 뒤에는 저장소 사본을 지워도 됩니다.
-- Claude 계정이나 GitHub에서 설치한 `pbm-research`가 이미 있으면 플러그인은 건너뛰고 지침만 설정합니다. 이때 플러그인은 원래 설치한 곳에서 업데이트합니다.
+- Claude 계정이나 GitHub에서 설치한 `pbm-research`가 이미 있으면 플러그인은 건너뛰고 지침만 설정합니다. 이때 플러그인은 원래 설치한 곳에서 업데이트합니다. 버전이 다르면 `OUTDATED`로 알립니다.
 
 ### 컨테이너
 
@@ -123,9 +123,11 @@ https://github.com/BottleMin/pbm-research-harness 의 최신 main에서 bash set
 
 기존 개별 스킬을 사용하는 기기도 같은 절차로 전환합니다. 이전 업데이트 스킬이 개별 복사를 안내해도 최신 main의 설치 스크립트만 사용하세요.
 
-## Codex 업데이트
+## 업데이트
 
-새 세션에서 **“Codex 설정 업데이트해줘”**라고 요청하면 최신 main의 전역 지침과 플러그인을 적용하고, 같은 커밋을 기준으로 두 항목을 각각 점검합니다. 다른 기기에서도 업데이트 요청을 한 번씩 실행합니다.
+Codex나 Claude Code의 새 세션에서 **“설정 업데이트해줘”**라고 요청하면 최신 main의 전역 지침과 플러그인을 적용하고, 같은 커밋을 기준으로 두 항목을 각각 점검합니다. 어느 쪽에 요청해도 그 기기에 설치된 Codex와 Claude를 함께 업데이트합니다. 다른 기기에서도 업데이트 요청을 한 번씩 실행합니다.
+
+Claude 계정에서 받은 플러그인은 기기에서 바꿀 수 없습니다. 이전 버전이면 업로드했는지 GitHub로 연결했는지에 맞춰 계정의 플러그인을 업데이트합니다.
 
 **“pbm-research 업데이트가 끝났는지 확인해줘”**라고 요청하면 설정을 바꾸지 않고 진단만 합니다. Cloud 전역 지침을 읽을 수 없으면 확인 불가로 표시합니다. CLI 설치 결과와 ChatGPT 계정 플러그인 상태는 별개입니다.
 
@@ -185,8 +187,8 @@ Codex에서는 새 세션의 `/skills`에서 아래 8개를 확인합니다. 기
 
 | 직접 호출 | 용도 |
 | --- | --- |
-| [`$pbm-research:pbm-research-update`](plugins/pbm-research/skills/codex/pbm-research-update/SKILL.md) | 전역 지침과 플러그인 업데이트 후 진단 |
-| [`$pbm-research:pbm-research-doctor`](plugins/pbm-research/skills/codex/pbm-research-doctor/SKILL.md) | 전역 지침과 플러그인 적용 상태만 확인 |
+| [`$pbm-research:pbm-research-update`](plugins/pbm-research/skills/pbm-research-update/SKILL.md) | 전역 지침과 플러그인 업데이트 후 진단 |
+| [`$pbm-research:pbm-research-doctor`](plugins/pbm-research/skills/pbm-research-doctor/SKILL.md) | 전역 지침과 플러그인 적용 상태만 확인 |
 | [`$pbm-research:pbm-research-clear`](plugins/pbm-research/skills/codex/pbm-research-clear/SKILL.md) | 직접 호출 시 PBM 플러그인과 전역 지침 백업 후 제거 |
 | [`$pbm-research:paper-visualization`](plugins/pbm-research/skills/paper-visualization/SKILL.md) | 논문 Figure 및 실험 결과 시각화. 정적 그림은 기본 300 dpi PNG로 저장하며 PDF는 요청 시에만 생성 |
 | [`$pbm-research:meeting-presentation`](plugins/pbm-research/skills/meeting-presentation/SKILL.md) | 미팅용 슬라이드 작성·리디자인만 해당. 회의록, 보고서, 단순 검토 제외 |
