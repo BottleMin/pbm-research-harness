@@ -164,7 +164,7 @@ def make_grid(rows: Sequence[Sequence], col_labels: Sequence[str] | None = None,
               zoom_resample: str = "nearest", label_pos: str = "bottom", gap_pt: float = 1.5,
               ref_col: int | None = None, fontsize: float = 8, dpi: int = 300,
               box_lw: float = 0.8, upscale_resample: str = "nearest",
-              out: str | None = None, formats=("png",)):
+              out: str | None = None):
     """Build the grid and (optionally) save it. Returns the matplotlib Figure.
 
     rows       : list of rows; each row is a list of image paths / PIL images / arrays.
@@ -281,7 +281,7 @@ def make_grid(rows: Sequence[Sequence], col_labels: Sequence[str] | None = None,
                      fontweight="bold" if lab in ours_set else "normal")
 
     if out:
-        fs.save(fig, out, formats=formats, dpi=dpi)
+        fs.save(fig, out, dpi=dpi)
     return fig
 
 
@@ -292,7 +292,7 @@ def make_crop_grid(rows: Sequence[Sequence], boxes, col_labels: Sequence[str] | 
                    zoom_resample: str = "nearest", gap_pt: float = 1.5, ref_gap_pt: float = 5,
                    fontsize: float = 8, dpi: int = 300, box_lw: float = 0.9,
                    box_color: str = BOX_COLORS[0], upscale_resample: str = "nearest",
-                   out: str | None = None, formats=("png",)):
+                   out: str | None = None):
     """Compact 'reference + crops' layout, common in restoration/SR papers:
 
         [ full reference image with box ] | crop(method 1) | crop(method 2) | ... | crop(GT)
@@ -384,7 +384,7 @@ def make_crop_grid(rows: Sequence[Sequence], boxes, col_labels: Sequence[str] | 
         y += h + cap_h + gap
 
     if out:
-        fs.save(fig, out, formats=formats, dpi=dpi)
+        fs.save(fig, out, dpi=dpi)
     return fig
 
 

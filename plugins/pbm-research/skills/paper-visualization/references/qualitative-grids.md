@@ -59,8 +59,8 @@ Fine-grained differences (texture, edges, text, artifacts) are invisible at 1.5 
 - `zoom_mode="below"`: 1–3 boxes shown as a strip under each image, each crop framed in
   the same color as its box. Better for super-resolution/restoration where detail is the
   point.
-- Crops are enlarged with nearest-neighbour by default (true pixels; no extra blur from the
-  PDF viewer). Use `zoom_resample="lanczos"` for smooth natural images if blockiness
+- Crops are enlarged with nearest-neighbour by default (true pixels, no extra
+  blur). Use `zoom_resample="lanczos"` for smooth natural images if blockiness
   distracts.
 
 ## Fairness and integrity
@@ -79,8 +79,8 @@ Fine-grained differences (texture, edges, text, artifacts) are invisible at 1.5 
 ## File size
 
 Each image is averaged down to what the printed cell can show at `dpi` (default 300), and the file is
-saved at the same `dpi`. Raise it to 450 only when the venue asks for more, and watch the size of an
-optional PDF (> 3 MB is large). Keep full-resolution comparisons for the
+saved at the same `dpi`. Raise it to 450 only when the venue asks for more, and watch the file
+size. Keep full-resolution comparisons for the
 supplementary material or project page.
 
 ## Attention maps / heatmap overlays

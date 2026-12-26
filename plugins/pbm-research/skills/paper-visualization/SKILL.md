@@ -23,7 +23,7 @@ description: Write or revise reproducible ML/CV figure code and publication-read
 - Use the project interpreter. Run `python scripts/check_env.py` from the skill directory when needed. Install packages only when authorized. Use existing project helpers or incorporate just the required code so the project runs independently of the skill.
 - For Matplotlib use scripts/figstyle.py with scripts/venue_specs.py. Add scripts/image_grid.py for image grids. Call setup after other themes, before creating axes. Use the full project method order for consistent colors. Reserve #D55E00 for the proposed method and distinguish series by shape or line style where needed.
 - Prefer Times New Roman, STIX math, 8 pt labels and 7 pt ticks and legends. Use PAPER_FONT_DIR for supplied fonts and PAPER_STRICT_FONT=1 for exact Times New Roman. Report fallbacks. Keep legends clear of data and panel labels aligned.
-- Save each static figure as a single 300 dpi PNG by default. Only export a PDF when explicitly requested. For PDF output use `fs.save(fig, stem, formats=("pdf",))` with embedded fonts.
+- Save each static figure only as a single 300 dpi PNG. Do not export PDF or SVG.
 - For explicit video requests use scripts/paper_style.py configure(video=True) and movie with FFmpeg. Keep canvas, limits, normalization, timestamps and crops stable. Verify dimensions, timing and sampled frames.
 - For existing JSON specifications retain scripts/render.py and [format.md](references/format.md). New workflows can read project data directly.
 

@@ -15,7 +15,7 @@ Choose the visual grammar before rendering. Follow the user's example first, the
 - Efficiency: scatter cost versus metric with units, direction and direct labels. Draw a Pareto frontier only for verified nondominated observations under stated objectives.
 - Ablations: heatmap with fixed normalization, one scale and legible values. Use a diverging palette centered at zero for signed changes. Disable axes grids over maps.
 - Qualitative: sample rows and method columns for whole scenes. Use a common inset for one local detail, strips for multiple regions, or one full reference with aligned crops when methods are numerous. For wide frames put time across columns. Use identical pixel regions only when registered. Label selection criteria and do not obscure evidence.
-- Verify PNG dimensions against physical size × dpi within one pixel. For a requested PDF, check page size and embedded fonts with pdfinfo and pdffonts when available. Review text, legend and raster details at final size. Keep audit results out of the figure directory.
+- Verify PNG dimensions against physical size × dpi within one pixel. Review text, legend and raster details at final size. Keep audit results out of the figure directory.
 
 ## Visual presets
 

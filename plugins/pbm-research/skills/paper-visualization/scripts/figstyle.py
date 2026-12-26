@@ -16,8 +16,7 @@ Design choices (why):
 - The figure is created at the *exact* printed width, so 8 pt in matplotlib is 8 pt in
   the paper. Scaling a 10-inch figure down to a 3.3-inch column is the #1 cause of
   unreadable plots.
-- For optional PDF export, fonts are embedded as TrueType (Type 42). Type 3 fonts are rejected by some
-  submission systems / camera-ready checkers and look bad when zoomed.
+- save() writes a 300 dpi PNG only.
 - The palette is Okabe–Ito (colorblind-safe). "Ours" gets the strongest color; baselines
   get calmer ones so the reader's eye lands on the contribution.
 """
@@ -100,7 +99,7 @@ def setup(venue: str = "cvpr", fontsize: float = 8, family: str = "serif",
         "ytick.labelsize": fontsize - 1,
         "legend.fontsize": fontsize - 1,
         "legend.title_fontsize": fontsize - 1,
-        # embed fonts as TrueType, never Type 3
+        # save() writes PNG only; these keep Type 3 fonts out of a PDF saved by other project code
         "pdf.fonttype": 42,
         "ps.fonttype": 42,
         "svg.fonttype": "none",
@@ -240,14 +239,11 @@ def plain_log_axis(ax, axis: str = "x", base: float = 10, ticks=None):
     a.set_minor_formatter(NullFormatter())
 
 
-def save(fig, stem: str, formats=("png",), dpi: int = 300, **kw) -> list[str]:
-    """Save at the exact figure size (no bbox cropping, so the printed size stays as designed)."""
+def save(fig, stem: str, dpi: int = 300, **kw) -> str:
+    """Save a PNG at the exact figure size (no bbox cropping, so the printed size stays as designed)."""
     os.makedirs(os.path.dirname(os.path.abspath(stem)), exist_ok=True)
-    out = []
-    for ext in formats:
-        path = f"{stem}.{ext}"
-        fig.savefig(path, dpi=dpi, **kw)
-        out.append(path)
+    path = f"{stem}.png"
+    fig.savefig(path, format="png", dpi=dpi, **kw)
     w, h = fig.get_size_inches()
-    print(f"saved {', '.join(out)}  ({w:.2f} x {h:.2f} in)")
-    return out
+    print(f"saved {path}  ({w:.2f} x {h:.2f} in)")
+    return path

@@ -182,7 +182,7 @@ class FigureOutput(unittest.TestCase):
                     finally:
                         plt.close(chart)
 
-    def test_default_saves_only_300_dpi_png(self):
+    def test_saves_only_300_dpi_png(self):
         from matplotlib import pyplot as plt
 
         with tempfile.TemporaryDirectory(dir=REPO) as work, plt.rc_context():
@@ -194,6 +194,9 @@ class FigureOutput(unittest.TestCase):
             ax = fig.add_axes([0, 0, 1, 1], xlim=(0, 1), ylim=(0, 1))
             ax.plot([0, 1], [0, 1], color="red", linewidth=3)
             figstyle.save(fig, out / "plot")
+            for option in ({"formats": ("pdf",)}, {"format": "pdf"}):
+                with self.assertRaises(TypeError):
+                    figstyle.save(fig, out / "other", **option)
             paper_style.save(fig, out / "paper")
             plt.close(fig)
             source = Image.new("RGB", (32, 16), "blue")

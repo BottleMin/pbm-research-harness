@@ -15,11 +15,11 @@ The default is a two-column paper, so the user need not name a venue unless the 
 |---|---|---|---|
 | `two-column` | CVPR, ICCV, WACV, ICML, AAAI | 3.281 in | 6.875 in |
 | `one-column` | NeurIPS, ICLR | 5.5 in | 5.5 in |
-| `eccv` | ECCV (Springer LNCS) | 4.803 in | 4.803 in |
+| `one-column-narrow` | ECCV and other Springer LNCS papers | 4.803 in | 4.803 in |
 
 The two-column widths are those of CVPR. ICML (3.25 / 6.75 in) and AAAI (3.3 / 7.0 in) differ by
-at most 2%, which changes 8 pt text by less than 0.2 pt. ECCV stays separate because a 5.5 in figure
-would shrink to 87% there, and a figure designed for CVPR's full width to about 70%.
+at most 2%, which changes 8 pt text by less than 0.2 pt. The narrow layout is separate because a 5.5 in
+figure would shrink to 87% there, and a two-column full-width figure to about 70%.
 
 ## Choosing the span
 
@@ -29,7 +29,7 @@ would shrink to 87% there, and a figure designed for CVPR's full width to about 
   - `span="full"` → `\begin{figure*}` … `\includegraphics[width=\textwidth]{…}`.
     Teasers, qualitative grids, 3–4 panel rows. `figure*` floats only to the top of a page
     (`[t]`), usually the page after it is defined.
-- **One-column papers, including ECCV:** everything is full width. To save space
+- **One-column papers, wide or narrow:** everything is full width. To save space
   put two plots side by side (`span=0.48` each, or one multi-panel figure) or use `wrapfigure`
   with `span≈0.45` for a single small plot next to text.
 
