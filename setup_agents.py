@@ -3,8 +3,7 @@
     bash setup.sh           install or update
     bash setup.sh --check   verify without changes
 
-Codex and Claude are set up independently, so either one is enough. No login or network is
-needed, which lets an image build or a container start script run this.
+Local installs work offline. Updating a Git-backed Codex plugin requires network access.
 """
 import argparse
 import json
@@ -38,13 +37,22 @@ def write(path, data):
     """Replace a file after backing it up. Writing in place also works on a bind-mounted file."""
     if path.is_symlink():
         raise ValueError(f"refusing to change symlink {path}")
-    old = path.read_bytes() if path.exists() else b""
-    if path.exists() and old == data:
+    old = path.read_bytes() if path.exists() else None
+    if old == data:
         return
     path.parent.mkdir(parents=True, exist_ok=True)
-    if old.strip():
+    if old is not None:
         backup(path)
-    path.write_bytes(data)
+    try:
+        path.write_bytes(data)
+        if path.read_bytes() != data:
+            raise ValueError(f"verification failed: {path}")
+    except (OSError, ValueError):
+        if old is None:
+            path.unlink(missing_ok=True)
+        else:
+            path.write_bytes(old)
+        raise
     print(f"UPDATED {path}")
 
 
@@ -52,6 +60,8 @@ def with_import(text):
     """Return CLAUDE.md with one import of the shared instructions and everything else unchanged."""
     lines = text.splitlines(keepends=True)
     found = [i for i, line in enumerate(lines) if line.strip() in (IMPORT, *OLD_IMPORTS)]
+    if args.agent:
+        found = [(name, setup) for name, setup in found if name == args.agent]
     if not found:
         return text + ("\n" if text and not text.endswith("\n") else "") + IMPORT + "\n"
     return "".join(IMPORT + "\n" if i == found[0] else line
@@ -123,7 +133,7 @@ def install_claude_plugin(bundle, market, plugins):
             raise
 
 
-def setup_claude(check):
+def claude_instructions(check):
     shared = (install.REPO / "AGENTS.md").read_bytes()
     memory = CLAUDE / "CLAUDE.md"
     text = memory.read_text(encoding="utf-8") if memory.exists() else ""
@@ -137,27 +147,43 @@ def setup_claude(check):
     elif not SHARED.is_file() or SHARED.read_bytes() != shared or with_import(text) != text:
         raise ValueError(f"{memory} does not import the current AGENTS.md")
     print(f"OK Claude instructions: {memory}")
-    claude_plugin(check)
 
 
-def setup_codex(check):
-    if not check:
-        write(install.CODEX / "AGENTS.md", (install.REPO / "AGENTS.md").read_bytes())
-    install.check_instructions()
-    install.main(check)
+def setup_claude(args):
+    if not args.plugin_only:
+        claude_instructions(args.check)
+    if not args.instructions_only:
+        claude_plugin(args.check)
+
+
+def setup_codex(args):
+    if not args.plugin_only:
+        target = install.check_instruction_target()
+        shared = (install.REPO / "AGENTS.md").read_bytes()
+    if not args.instructions_only:
+        install.main(args.check, upgrade_git=True)
+    if not args.plugin_only:
+        if not args.check:
+            write(target, shared)
+        install.check_instructions()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="verify without changes")
+    parser.add_argument("--agent", choices=("codex", "claude"), help="only process this CLI")
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--plugin-only", action="store_true", help="leave global instructions alone")
+    scope.add_argument("--instructions-only", action="store_true", help="leave plugins alone")
     args = parser.parse_args()
-    found = [(name, setup) for name, setup in (("codex", setup_codex), ("claude", setup_claude)) if shutil.which(name)]
+    agents = {"codex": setup_codex, "claude": setup_claude}
+    found = [name for name in agents if (not args.agent or args.agent == name) and shutil.which(name)]
     if not found:
-        sys.exit("ERROR neither codex nor claude is installed")
+        sys.exit(f"ERROR {args.agent} is not installed" if args.agent else "ERROR neither codex nor claude is installed")
     failed = False
-    for name, setup in found:
+    for name in found:
         try:
-            setup(args.check)
+            agents[name](args)
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
             print(f"ERROR {name}: {error}", file=sys.stderr)
             failed = True

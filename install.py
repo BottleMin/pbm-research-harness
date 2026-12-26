@@ -68,13 +68,18 @@ def backup(path, folder):
     return dest
 
 
-def check_instructions():
+def check_instruction_target():
     path = CODEX / "AGENTS.md"
     override = CODEX / "AGENTS.override.md"
     if path.is_symlink() or override.is_symlink():
         raise ValueError("global instructions use a symlink, check manually")
     if override.exists() and override.read_bytes().strip():
         raise ValueError(f"global instructions overridden by {override}")
+    return path
+
+
+def check_instructions():
+    path = check_instruction_target()
     if not path.is_file():
         raise ValueError(f"missing {path}")
     if path.read_bytes() != (REPO / "AGENTS.md").read_bytes():
@@ -169,14 +174,14 @@ def clear(include_instructions):
         print(f"REMOVED PBM instructions from {path}")
 
 
-def marketplace_root(registered, check):
+def marketplace_root(registered, allow_git):
     """Only inspect Git snapshots. Never let the local installer replace one."""
     if not registered:
         return SOURCE
     root = Path(registered["root"])
     origin = registered.get("marketplaceSource", {})
     if origin.get("sourceType") == "git":
-        if not check:
+        if not allow_git:
             raise ValueError("Git marketplace is managed by Codex, use codex plugin marketplace upgrade " + MARKET)
         url = origin.get("source", "").lower().removesuffix("/").removesuffix(".git")
         repo = GITHUB_REPO.lower()
@@ -192,7 +197,7 @@ def marketplace_root(registered, check):
     return SOURCE
 
 
-def main(check):
+def main(check, *, upgrade_git=False):
     bundle = REPO / PACKAGE
     check_links(REPO / "plugins")
     check_links(REPO / ".agents")
@@ -209,13 +214,22 @@ def main(check):
         CODEX.mkdir(parents=True, exist_ok=True)
     markets = cli("marketplace", "list")["marketplaces"]
     registered = next((m for m in markets if m["name"] == MARKET), None)
-    root = marketplace_root(registered, check)
+    root = marketplace_root(registered, check or upgrade_git)
     for market in markets:
         if market["name"] != MARKET:
             for entry in cli("list", "--marketplace", market["name"])["installed"]:
                 if entry["name"] == PLUGIN:
                     raise ValueError(f"another installation exists: {entry['pluginId']}")
     current = installed()
+    if (upgrade_git and not check and registered
+            and registered.get("marketplaceSource", {}).get("sourceType") == "git"):
+        if not current or not current["enabled"] or old:
+            raise ValueError("Git update requires an enabled PBM plugin without standalone copies")
+        result = cli("marketplace", "upgrade", MARKET)
+        if result.get("errors"):
+            raise ValueError(f"Git marketplace upgrade failed: {result['errors']}")
+        # Re-read the registered snapshot and installed cache before changing the prompt.
+        return main(check=True)
     mismatch = None
     if not registered or not current:
         mismatch = "marketplace or plugin not installed"

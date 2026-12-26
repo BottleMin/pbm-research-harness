@@ -22,13 +22,15 @@ codex plugin marketplace add BottleMin/pbm-research-harness --ref main
 codex plugin add pbm-research@pbm-research-codex
 ```
 
-**설치 확인** — 새 세션의 `/skills`에서 `pbm-research:`로 시작하는 스킬 8개를 확인합니다. 터미널에서는 다음 명령으로 `installed`와 `enabled`가 모두 `true`이고 `marketplaceSource.sourceType`이 `git`인지 확인합니다.
+**설치 확인** — Codex CLI의 새 세션에서 `/skills`를 열거나 `$pbm-research:`를 입력해 스킬을 찾습니다. 터미널에서는 다음 명령으로 `installed`와 `enabled`가 모두 `true`이고 `marketplaceSource.sourceType`이 `git`인지 확인합니다.
 
 ```bash
 codex plugin list --marketplace pbm-research-codex --json
 ```
 
-**업데이트** — Codex가 시작할 때 백그라운드에서 `main`의 변경을 확인하고 설치된 플러그인도 갱신합니다. 지금 바로 갱신하려면 다음 명령을 실행한 뒤 새 세션을 여세요.
+**업데이트** — **“Codex 하네스 업데이트해줘”**라고 요청하면 플러그인과 전역 `AGENTS.md`를 함께 갱신합니다. [범위 지정과 검증 방법](#하네스-업데이트)을 참고하세요.
+
+Codex의 백그라운드 갱신과 아래 명령은 플러그인만 업데이트합니다. 전역 지침은 그대로 유지됩니다. 1.13.0 이전 버전에서는 먼저 아래 명령을 실행한 뒤 새 세션에서 하네스 업데이트를 요청하세요.
 
 ```bash
 codex plugin marketplace upgrade pbm-research-codex
@@ -79,7 +81,7 @@ codex plugin marketplace remove pbm-research-codex
 
 ## 로컬 사본으로 설치
 
-> **주의** — Codex를 GitHub에 직접 연결했다면 설치용 `bash setup.sh`와 “설정 업데이트해줘” 요청을 피하세요. 읽기 전용인 `bash setup.sh --check`는 사용할 수 있습니다. `setup.sh`는 전역 지침을 먼저 교체한 뒤 같은 이름의 마켓플레이스가 다른 경로에 등록되어 있으면 Codex 플러그인 설치를 중단합니다.
+> Codex가 이미 GitHub에 연결돼 있으면 [하네스 업데이트](#하네스-업데이트)를 사용하세요. 로컬 마켓플레이스를 추가할 필요가 없습니다.
 
 저장소 사본이 없으면 먼저 다음 명령으로 받습니다.
 
@@ -88,7 +90,7 @@ git clone https://github.com/BottleMin/pbm-research-harness.git
 cd pbm-research-harness
 ```
 
-저장소 루트에서 Python 3.9 이상으로 실행합니다. `setup.sh`는 설치된 Codex와 Claude Code를 찾아 전역 지침과 플러그인을 설정합니다. CLI는 하나만 있어도 됩니다. 사본을 준비한 뒤에는 로그인과 네트워크 없이 설치할 수 있습니다.
+저장소 루트에서 Python 3.9 이상으로 실행합니다. `setup.sh`는 설치된 Codex와 Claude Code를 찾아 전역 지침과 플러그인을 설정합니다. CLI는 하나만 있어도 됩니다. 로컬 설치는 사본을 준비한 뒤 오프라인에서도 가능합니다. GitHub에 연결된 Codex 플러그인을 갱신할 때는 네트워크가 필요합니다.
 
 ```bash
 bash setup.sh
@@ -102,7 +104,7 @@ bash setup.sh --check
 - Codex는 `~/.codex/AGENTS.md`를 읽습니다. Claude는 `~/.claude/AGENTS.md`를 읽습니다. 전역 지침은 `~/.claude/CLAUDE.md`를 거쳐야 읽히므로 이 파일에는 `@AGENTS.md` 한 줄만 넣습니다. `CODEX_HOME`과 `CLAUDE_CONFIG_DIR`를 따릅니다.
 - `CLAUDE.md`의 다른 내용은 유지합니다. 두 폴더의 `AGENTS.md`는 파일 전체를 바꿉니다. 바뀌는 파일은 같은 폴더의 `pbm-backup-*`에 백업합니다.
 - 설치한 뒤에는 저장소 사본을 지워도 됩니다.
-- Claude 계정이나 GitHub에서 설치한 `pbm-research`가 이미 있으면 플러그인은 건너뛰고 지침만 설정합니다. 이때 플러그인은 원래 설치한 곳에서 업데이트합니다. 버전이 다르면 `OUTDATED`, 꺼져 있으면 `DISABLED`, 마켓플레이스만 있고 설치되지 않았으면 `MISSING`으로 알립니다.
+- Claude 계정이나 Claude Code의 GitHub 마켓플레이스에서 설치한 `pbm-research`가 이미 있으면 플러그인은 건너뛰고 지침만 설정합니다. 이때 플러그인은 원래 설치한 곳에서 업데이트합니다. 버전이 다르면 `OUTDATED`, 꺼져 있으면 `DISABLED`, 마켓플레이스만 있고 설치되지 않았으면 `MISSING`으로 알립니다.
 
 ### 컨테이너
 
@@ -135,9 +137,21 @@ claude plugin uninstall pbm-research@pbm-research
 claude plugin marketplace remove pbm-research
 ```
 
-### 로컬 사본 업데이트
+## 하네스 업데이트
 
-Codex나 Claude Code의 새 세션에서 **“설정 업데이트해줘”**라고 요청하면 최신 main의 전역 지침과 플러그인을 적용하고, 같은 커밋을 기준으로 두 항목을 각각 점검합니다. 어느 쪽에 요청해도 그 기기에 설치된 Codex와 Claude를 함께 업데이트합니다. 다른 기기에서도 업데이트 요청을 한 번씩 실행합니다.
+**“하네스 업데이트해줘”** 또는 **“설정 업데이트해줘”**라고 요청하면 이 기기에 설치된 Codex와 Claude Code의 플러그인과 전역 지침을 함께 처리합니다. 대상을 지정하면 그 범위만 적용합니다. 다음 명령은 최신 `main` 사본의 루트에서 실행합니다.
+
+| 요청 | 명령 |
+| --- | --- |
+| 하네스 업데이트해줘 | `bash setup.sh` |
+| Codex 하네스 업데이트해줘 | `bash setup.sh --agent codex` |
+| Codex 플러그인만 업데이트해줘 | `bash setup.sh --agent codex --plugin-only` |
+| Codex 전역 프롬프트만 업데이트해줘 | `bash setup.sh --agent codex --instructions-only` |
+| Codex 하네스가 최신인지 확인해줘 | `bash setup.sh --agent codex --check` |
+
+Claude Code만 처리하려면 `--agent claude`를 사용합니다. 같은 옵션에 `--check`를 추가하면 변경 없이 검사합니다.
+
+GitHub에 연결된 Codex는 등록된 저장소 주소를 확인하고 `pbm-research-codex`만 갱신합니다. 플러그인 원본과 설치 캐시가 기준 사본과 일치해야 전역 지침을 백업하고 교체합니다. 플러그인 갱신이나 검증이 실패하면 기존 전역 지침을 유지합니다. 변경 후 새 세션을 여세요.
 
 Claude 계정에서 받은 플러그인은 기기에서 바꿀 수 없습니다. 이전 버전이면 업로드했는지 GitHub로 연결했는지에 맞춰 계정의 플러그인을 업데이트합니다.
 
@@ -179,7 +193,7 @@ bash install.sh --check
 
 ## 전역 지침 업데이트
 
-[AGENTS.md](AGENTS.md)는 Codex와 Claude가 함께 쓰는 유일한 전역 지침입니다. 아이디어를 낼 때는 자유롭게, 구현과 구현 설계는 엄격하게 진행하도록 단계별로 기준을 나눕니다. 로컬 사본으로 설치한 경우에는 최신 사본에서 `bash setup.sh`를 다시 실행합니다. GitHub로 직접 연결한 경우에는 아래 절차로 지침만 갱신합니다.
+[AGENTS.md](AGENTS.md)는 Codex와 Claude가 함께 쓰는 유일한 전역 지침입니다. 아이디어를 낼 때는 자유롭게, 구현과 구현 설계는 엄격하게 진행하도록 단계별로 기준을 나눕니다. 플러그인과 함께 갱신하려면 [하네스 업데이트](#하네스-업데이트)를 사용하세요. 지침만 직접 적용할 때는 아래 경로를 사용합니다.
 
 - **Codex** — `${CODEX_HOME:-$HOME/.codex}/AGENTS.md`에 적용합니다.
 - **Claude Code** — `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/AGENTS.md`에 적용하고 같은 폴더의 `CLAUDE.md`에 `@AGENTS.md`를 한 번만 추가합니다.
@@ -249,11 +263,11 @@ python evals/run.py --agent codex --out ../eval-codex
 
 ## 스킬과 자동 호출
 
-1.12.0부터 `research-partner`를 `research-ideation`으로 변경했습니다. GitHub로 연결한 경우 플러그인을 갱신한 뒤 [전역 지침](#전역-지침-업데이트)도 별도로 갱신하세요. 새 `AGENTS.md`의 `Exploring`에는 새 스킬 이름과 자동 호출 조건이 들어 있습니다. 직접 호출하거나 `run.py`를 실행할 때도 새 이름을 사용하세요.
+1.12.0부터 `research-partner`를 `research-ideation`으로 변경했습니다. 이전 버전에서 전환할 때는 [하네스 업데이트](#하네스-업데이트)로 전역 지침도 갱신하세요. 새 `AGENTS.md`의 `Exploring`에는 새 스킬 이름과 자동 호출 조건이 들어 있습니다. 직접 호출하거나 `run.py`를 실행할 때도 새 이름을 사용하세요.
 
 아래 직접 호출 이름은 Codex 기준입니다. Claude Code에서는 `/pbm-research:goal-md`처럼 부릅니다.
 
-Codex에서는 새 세션의 `/skills`에서 아래 8개를 확인합니다. 기존 `$interview-me`는 독립적으로 유지됩니다. `meeting-presentation`과 `pbm-research-clear`는 직접 호출할 때만 실행합니다. 나머지 6개는 요청에 따라 자동 선택될 수 있습니다.
+Codex CLI에서는 `/skills`로 아래 8개를 확인합니다. 데스크톱 앱에서 메뉴에 보이지 않으면 입력창에 `$pbm-research:goal-md`처럼 전체 이름을 지정하세요. 기존 `$interview-me`는 독립적으로 유지됩니다. `meeting-presentation`과 `pbm-research-clear`는 직접 호출할 때만 실행합니다. 나머지 6개는 요청에 따라 자동 선택될 수 있습니다.
 
 “랩미팅 PPT 만들어줘”만으로는 `meeting-presentation`을 실행하지 않습니다. 이 스킬을 사용하려면 요청 앞에 호출 이름을 붙이세요.
 
@@ -264,7 +278,7 @@ Codex 0.176부터는 스킬의 설명을 빼고 이름만 모델에 보여 줍�
 
 | 직접 호출 | 용도 |
 | --- | --- |
-| [`$pbm-research:pbm-research-update`](plugins/pbm-research/skills/pbm-research-update/SKILL.md) | 로컬 사본으로 전역 지침과 플러그인 업데이트 후 진단 |
+| [`$pbm-research:pbm-research-update`](plugins/pbm-research/skills/pbm-research-update/SKILL.md) | 설치 방식에 맞게 플러그인과 전역 지침 업데이트 후 진단 |
 | [`$pbm-research:pbm-research-doctor`](plugins/pbm-research/skills/pbm-research-doctor/SKILL.md) | GitHub 직접 연결과 로컬 설치의 전역 지침 및 플러그인 확인 |
 | [`$pbm-research:pbm-research-clear`](plugins/pbm-research/skills/codex/pbm-research-clear/SKILL.md) | 직접 호출 시 로컬 사본으로 설치한 Codex 플러그인과 전역 지침 백업 후 제거 |
 | [`$pbm-research:paper-visualization`](plugins/pbm-research/skills/paper-visualization/SKILL.md) | 논문 Figure 및 실험 결과 시각화. 정적 그림은 300 dpi PNG로만 저장 |
