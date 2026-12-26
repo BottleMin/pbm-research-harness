@@ -277,6 +277,25 @@ class RenderedImages(unittest.TestCase):
             with self.subTest(bad), self.assertRaises(ValueError):
                 self.draw(panels=[bad])
 
+    def test_category_limits_must_include_entire_bars(self):
+        from matplotlib import pyplot as plt
+        panel = dict(kind="bar", xlabel="Method", ylabel="Score", labels=list("ABC"),
+                     series=[dict(name="Ours", y=[1, 2, 3])])
+        pixels = self.draw(panels=[dict(panel, xlim=[-.5, 2.5])], colors={"Ours": "#ff0000"})
+        red = (pixels == [255, 0, 0]).all(axis=2).sum(axis=0) > 10
+        self.assertEqual((np.diff(red.astype(int)) == 1).sum(), 3)
+        grouped = dict(panel, series=panel["series"] + [dict(name="Other", y=[2, 3, 1])])
+        for style, bad in (("paper", dict(panel, xlim=[-.5, 1.5])),
+                           ("paper", dict(grouped, xlim=[-.35, 2.5])),
+                           ("paper", dict(panel, kind="delta", ylim=[-.5, 2.35])),
+                           ("signed", dict(panel, kind="delta", ylim=[0, 2]))):
+            with self.subTest(style=style, panel=bad):
+                try:
+                    with self.assertRaisesRegex(ValueError, "lim cuts off a bar"):
+                        self.draw(style=style, panels=[bad])
+                finally:
+                    plt.close("all")
+
     def test_gray_values_outside_the_range_are_reported(self):
         Image.new("L", (32, 32), 128).save(self.root / "gray.png")
         for limit, reported in ((255, False), (1, True)):
@@ -330,6 +349,19 @@ class ImageGridInputs(unittest.TestCase):
                     self.assertEqual(above.get_text(), names[i % 3])
                     self.assertAlmostEqual(above.get_position()[0], (crop.x0 + crop.x1) / 2, delta=0.005)
                 plt.close(chart)
+
+    def test_zoom_must_cover_a_pixel_after_alignment_and_rounding(self):
+        from matplotlib import pyplot as plt
+        rows = [[Image.new("L", (1000, 1000)), Image.new("L", (100, 100))]]
+        for box in ((0, 0, .001, .2), (.3, .5, .2, .001)):
+            for mode in ("inset", "below", "crop"):
+                with self.subTest(mode=mode, box=box), self.assertRaisesRegex(ValueError, "pixel"):
+                    if mode == "crop":
+                        self.grid.make_crop_grid(rows, box)
+                    else:
+                        self.grid.make_grid(rows, zooms=box, zoom_mode=mode)
+        # A single pixel at the far edge is a valid crop.
+        plt.close(self.grid.make_crop_grid(rows, (.99, .99, .01, .01), dpi=30))
 
     def test_mismatched_labels_and_boxes_are_errors(self):
         rows = [[Image.new("RGB", (32, 32))] * 3]

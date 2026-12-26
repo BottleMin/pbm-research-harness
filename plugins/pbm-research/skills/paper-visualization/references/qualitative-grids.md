@@ -53,7 +53,8 @@ Fine-grained differences (texture, edges, text, artifacts) are invisible at 1.5 
   Choosing a region where Ours is visibly better is normal; choosing it honestly means it
   is representative, and the caption should not claim more than the box shows.
 - Boxes are in normalized `(x, y, w, h)` with origin top-left, so one box applies to all
-  methods even if their resolutions differ.
+  methods even if their resolutions differ. Both dimensions must cover at least one pixel
+  after the endpoints are rounded on the reference image grid.
 - `zoom_mode="inset"`: one box, enlarged crop in the corner farthest from the box (auto).
   Compact; good for 4–6 columns.
 - `zoom_mode="below"`: 1–3 boxes shown as a strip under each image, each crop framed in

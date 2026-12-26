@@ -114,11 +114,15 @@ def _fit(im: Image.Image, size: tuple[int, int], upscale: str = "nearest") -> Im
     return im
 
 
-def _crop(im: Image.Image, box) -> Image.Image:
+def _pixel_box(size, box):
+    """Round both endpoints on the aligned reference grid before laying out the figure."""
     x, y, bw, bh = box
-    W, H = im.size
-    return im.crop((int(round(x * W)), int(round(y * H)),
-                    int(round((x + bw) * W)), int(round((y + bh) * H))))
+    w, h = size
+    left, top = round(x * w), round(y * h)
+    right, bottom = round((x + bw) * w), round((y + bh) * h)
+    if right <= left or bottom <= top:
+        raise ValueError(f"box {box} must cover at least one pixel on the {w}x{h} reference image")
+    return left, top, right, bottom
 
 
 def _enlarge(im: Image.Image, width_px: int, resample: str) -> Image.Image:
@@ -199,7 +203,7 @@ def make_grid(rows: Sequence[Sequence], col_labels: Sequence[str] | None = None,
     rlab_w = fontsize * 1.6 / 72 if row_labels else 0
     cw = (W - rlab_w - (nc - 1) * gap) / nc
 
-    loaded = []
+    loaded, pixel_boxes = [], []
     row_h = []          # main image height per row
     strip_h = []        # zoom strip height per row (below mode)
     for r, row in enumerate(rows):
@@ -207,13 +211,14 @@ def make_grid(rows: Sequence[Sequence], col_labels: Sequence[str] | None = None,
         ref = ims[ref_col]
         ims = [_fit(im, ref.size, upscale_resample) for im in ims]
         loaded.append(ims)
+        pixel_boxes.append([_pixel_box(ref.size, box) for box in zooms[r]])
         ar = ref.size[1] / ref.size[0]
         row_h.append(cw * ar)
         if zoom_mode == "below" and zooms[r]:
             k = len(zooms[r])
             sub_w = (cw - (k - 1) * gap) / k
             # strip height = tallest crop at sub_w width
-            hs = [sub_w * (b[3] * ref.size[1]) / (b[2] * ref.size[0]) for b in zooms[r]]
+            hs = [sub_w * (y1 - y0) / (x1 - x0) for x0, y0, x1, y1 in pixel_boxes[r]]
             strip_h.append(max(hs))
         else:
             strip_h.append(0.0)
@@ -242,7 +247,7 @@ def make_grid(rows: Sequence[Sequence], col_labels: Sequence[str] | None = None,
                                        fill=False, ec=col, lw=box_lw))
             if zoom_mode == "inset" and zooms[r]:
                 b = zooms[r][0]
-                crop = _crop(im, b)
+                crop = im.crop(pixel_boxes[r][0])
                 iw = cw * zoom_frac
                 ih = iw * crop.size[1] / crop.size[0]
                 if ih > row_h[r] * 0.6:  # keep inset reasonably sized
@@ -260,8 +265,8 @@ def make_grid(rows: Sequence[Sequence], col_labels: Sequence[str] | None = None,
                     s.set_visible(True); s.set_edgecolor(BOX_COLORS[0]); s.set_linewidth(box_lw * 1.25)
             elif zoom_mode == "below" and zooms[r]:
                 k = len(zooms[r]); sub_w = (cw - (k - 1) * gap) / k
-                for j, b in enumerate(zooms[r]):
-                    crop = _crop(im, b)
+                for j, box in enumerate(pixel_boxes[r]):
+                    crop = im.crop(box)
                     zax = fig.add_axes(frac(x + j * (sub_w + gap), y + row_h[r] + gap, sub_w, strip_h[r]))
                     _show(zax, _enlarge(crop, int(sub_w * dpi), zoom_resample))
                     zax.set_axis_on(); zax.set_xticks([]); zax.set_yticks([]); zax.grid(False)
@@ -325,15 +330,16 @@ def make_crop_grid(rows: Sequence[Sequence], boxes, col_labels: Sequence[str] | 
     cap_h = fontsize * 1.45 / 72 if cell_captions else 0
     rlab_w = fontsize * 1.6 / 72 if row_labels else 0
 
-    loaded, geo = [], []
+    loaded, geo, pixel_boxes = [], [], []
     for r, row in enumerate(rows):
         ims = [_load(p) for p in row]
         ref = ims[ref_col]
         ims = [_fit(im, ref.size, upscale_resample) for im in ims]
         loaded.append(ims)
-        b = boxes[r]
+        pixel_boxes.append(_pixel_box(ref.size, boxes[r]))
+        x0, y0, x1, y1 = pixel_boxes[r]
         ar_ref = ref.size[0] / ref.size[1]                       # width / height
-        ar_box = (b[2] * ref.size[0]) / (b[3] * ref.size[1])
+        ar_box = (x1 - x0) / (y1 - y0)
         # all cells share the row height h: solve W = rlab + h*ar_ref + rgap + nc*h*ar_box + (nc-1)*gap
         h = (W - rlab_w - rgap - (nc - 1) * gap) / (ar_ref + nc * ar_box)
         geo.append((h, h * ar_ref, h * ar_box))
@@ -372,7 +378,7 @@ def make_crop_grid(rows: Sequence[Sequence], boxes, col_labels: Sequence[str] | 
         for c in range(nc):
             x = x0 + c * (crop_w + gap)
             zax = fig.add_axes(frac(x, y, crop_w, h))
-            _show(zax, _enlarge(_crop(loaded[r][c], b), int(crop_w * dpi), zoom_resample))
+            _show(zax, _enlarge(loaded[r][c].crop(pixel_boxes[r]), int(crop_w * dpi), zoom_resample))
             if cell_captions:
                 cap = cell_captions[r][c]
                 txt, bold = (cap if isinstance(cap, tuple) else (cap, False))

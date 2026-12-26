@@ -79,7 +79,7 @@ codex plugin marketplace remove pbm-research-codex
 
 ## 로컬 사본으로 설치
 
-> **주의** — Codex를 GitHub에 직접 연결했다면 아래 스크립트와 “설정 업데이트해줘” 요청을 사용하지 마세요. `setup.sh`는 전역 지침을 먼저 교체한 뒤 같은 이름의 마켓플레이스가 다른 경로에 등록되어 있으면 Codex 플러그인 설치를 중단합니다.
+> **주의** — Codex를 GitHub에 직접 연결했다면 설치용 `bash setup.sh`와 “설정 업데이트해줘” 요청을 피하세요. 읽기 전용인 `bash setup.sh --check`는 사용할 수 있습니다. `setup.sh`는 전역 지침을 먼저 교체한 뒤 같은 이름의 마켓플레이스가 다른 경로에 등록되어 있으면 Codex 플러그인 설치를 중단합니다.
 
 저장소 사본이 없으면 먼저 다음 명령으로 받습니다.
 
@@ -143,9 +143,17 @@ Claude 계정에서 받은 플러그인은 기기에서 바꿀 수 없습니다.
 
 **“pbm-research 업데이트가 끝났는지 확인해줘”**라고 요청하면 설정을 바꾸지 않고 진단만 합니다. Cloud 전역 지침을 읽을 수 없으면 확인 불가로 표시합니다. CLI 설치 결과와 ChatGPT 계정 플러그인 상태는 별개입니다.
 
-### 로컬 Codex 진단
+### Codex 설치 진단
 
-최신 main 사본의 루트에서 `bash install.sh --doctor`를 실행합니다. Claude까지 함께 보려면 `bash setup.sh --check`를 씁니다. 현재 사본과 로컬 전역 지침, CLI 플러그인을 비교해 두 항목이 모두 일치할 때만 종료 코드 0을 반환합니다. 이 명령 자체는 GitHub에서 최신 커밋을 받거나 설정을 변경하지 않습니다.
+GitHub 직접 연결과 로컬 설치 모두 최신 `main` 사본의 루트에서 점검합니다.
+
+| 확인 대상 | 명령 |
+| --- | --- |
+| Codex 플러그인 | `bash install.sh --check` |
+| Codex 플러그인과 전역 지침 | `bash install.sh --doctor` |
+| 이 기기에 설치된 Codex와 Claude Code | `bash setup.sh --check` |
+
+GitHub 직접 연결은 Codex가 등록한 저장소 주소를 확인하고 마켓플레이스 목록, 플러그인 원본, 설치 캐시를 현재 사본과 비교합니다. 검사 중에 저장소를 갱신하거나 설정을 바꾸지 않습니다. 버전이 오래됐다면 [Codex 업데이트 명령](#codex)을 실행한 뒤 다시 검사하세요.
 
 ### Codex 로컬 설치 초기화
 
@@ -250,7 +258,7 @@ Codex 0.176부터는 스킬의 설명을 빼고 이름만 모델에 보여 줍�
 | 직접 호출 | 용도 |
 | --- | --- |
 | [`$pbm-research:pbm-research-update`](plugins/pbm-research/skills/pbm-research-update/SKILL.md) | 로컬 사본으로 전역 지침과 플러그인 업데이트 후 진단 |
-| [`$pbm-research:pbm-research-doctor`](plugins/pbm-research/skills/pbm-research-doctor/SKILL.md) | 로컬 사본 기준으로 전역 지침과 플러그인 적용 상태 확인 |
+| [`$pbm-research:pbm-research-doctor`](plugins/pbm-research/skills/pbm-research-doctor/SKILL.md) | GitHub 직접 연결과 로컬 설치의 전역 지침 및 플러그인 확인 |
 | [`$pbm-research:pbm-research-clear`](plugins/pbm-research/skills/codex/pbm-research-clear/SKILL.md) | 직접 호출 시 로컬 사본으로 설치한 Codex 플러그인과 전역 지침 백업 후 제거 |
 | [`$pbm-research:paper-visualization`](plugins/pbm-research/skills/paper-visualization/SKILL.md) | 논문 Figure 및 실험 결과 시각화. 정적 그림은 300 dpi PNG로만 저장 |
 | [`$pbm-research:meeting-presentation`](plugins/pbm-research/skills/meeting-presentation/SKILL.md) | 미팅용 슬라이드 작성·리디자인만 해당. 회의록, 보고서, 단순 검토 제외 |

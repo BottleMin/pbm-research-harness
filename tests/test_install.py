@@ -172,6 +172,43 @@ class Installation(unittest.TestCase):
         self.assertFalse(old.exists())
         self.install("--check")
 
+    def test_git_marketplace_is_verified_without_taking_ownership(self):
+        # Seed Codex's Git snapshot offline. Let the real CLI install and enumerate it.
+        root = self.codex / ".tmp/marketplaces/pbm-research-codex"
+        for directory in ("plugins", ".agents"):
+            shutil.copytree(REPO / directory, root / directory, ignore=shutil.ignore_patterns("__pycache__"))
+        config = self.codex / "config.toml"
+        config.write_text('[marketplaces.pbm-research-codex]\nsource_type = "git"\n'
+                          'source = "https://github.com/BottleMin/pbm-research-harness.git"\nref = "main"\n')
+        shutil.copy2(REPO / "AGENTS.md", self.codex)
+        self.install("--check", success=False)
+        self.command("codex", "plugin", "add", "pbm-research@pbm-research-codex")
+        before = config.read_text()
+        self.install("--check")
+        self.install("--doctor")
+        self.install(success=False)
+        self.install("--clear-plugin", success=False)
+        self.assertEqual(config.read_text(), before)
+        self.assertFalse((self.codex / "pbm-research-source").exists())
+
+        for path in (root / ".agents/plugins/marketplace.json",
+                     root / "plugins/pbm-research/skills/goal-md/SKILL.md",
+                     self.skills / "goal-md/SKILL.md"):
+            original = path.read_bytes()
+            path.write_bytes(original + b"\n")
+            self.install("--check", success=False)
+            self.assertEqual(path.read_bytes(), original + b"\n")
+            path.write_bytes(original)
+        self.install("--doctor")
+        link = root / "plugins/pbm-research/ignored.pyc"
+        link.symlink_to(self.home / "missing")
+        self.install("--check", success=False)
+        link.unlink()
+        config.write_text(before.replace("enabled = true", "enabled = false"))
+        self.install("--check", success=False)
+        config.write_text(before.replace("BottleMin/", "another-owner/"))
+        self.install("--check", success=False)
+
     def test_doctor_checks_both_targets_without_repairing_them(self):
         self.install("--doctor", success=False)
         self.assertFalse(self.codex.exists())
@@ -276,6 +313,7 @@ class Installation(unittest.TestCase):
         self.command("codex", "plugin", "add", "pbm-research@pbm-research-codex")
         config = self.codex / "config.toml"
         before = config.read_bytes()
+        self.install("--check", success=False)
         self.install(success=False)
         self.assertEqual(config.read_bytes(), before)
 
