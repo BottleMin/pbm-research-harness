@@ -4,4 +4,4 @@ interface:
   default_prompt: "$pbm-research:meeting-presentation 이번 연구 미팅 자료를 준비해줘."
 
 policy:
-  allow_implicit_invocation: true
+  allow_implicit_invocation: false

@@ -16,6 +16,7 @@ SKILLS = {"goal-md", "meeting-presentation", "pbm-research-clear", "pbm-research
 
 
 CODEX_ONLY = {"pbm-research-clear"}
+MANUAL_ONLY = {"pbm-research-clear", "meeting-presentation"}
 
 
 class Installation(unittest.TestCase):
@@ -59,12 +60,12 @@ class Installation(unittest.TestCase):
             folder = self.skills / "codex" if name in CODEX_ONLY else self.skills
             yaml = (folder / name / "agents/openai.yaml").read_text()
             self.assertIn("$pbm-research:" + name, yaml)
-            policy = "false" if name == "pbm-research-clear" else "true"
+            policy = "false" if name in MANUAL_ONLY else "true"
             self.assertIn("allow_implicit_invocation: " + policy, yaml)
         self.assertFalse((self.agents / "interview-me").exists())
-        prompt = self.command("codex", "debug", "prompt-input", "일반 작업")
+        prompt = self.command("codex", "debug", "prompt-input", "이번 주 랩미팅 PPT 만들어줘")
         names = re.findall(r"- pbm-research:([a-z-]+):", prompt)
-        self.assertCountEqual(names, SKILLS - {"pbm-research-clear"})
+        self.assertCountEqual(names, SKILLS - MANUAL_ONLY)
 
     def test_migrate_both_roots_without_touching_other_skills(self):
         other = [self.standalone(n) for n in ("interview-me", "research-project", "custom")]
