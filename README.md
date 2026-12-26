@@ -249,7 +249,7 @@ python evals/run.py --agent codex --out ../eval-codex
 
 ## 스킬과 자동 호출
 
-1.12.0부터 `research-partner`의 이름은 `research-ideation`입니다. GitHub로 연결한 경우 플러그인을 갱신하고 [전역 지침](#전역-지침-업데이트)의 호출 이름도 바꾸세요. 기존 `run.py` 명령과 직접 호출에는 새 이름을 사용합니다.
+1.12.0부터 `research-partner`를 `research-ideation`으로 변경했습니다. GitHub로 연결한 경우 플러그인을 갱신한 뒤 [전역 지침](#전역-지침-업데이트)도 별도로 갱신하세요. 새 `AGENTS.md`의 `Exploring`에는 새 스킬 이름과 자동 호출 조건이 들어 있습니다. 직접 호출하거나 `run.py`를 실행할 때도 새 이름을 사용하세요.
 
 아래 직접 호출 이름은 Codex 기준입니다. Claude Code에서는 `/pbm-research:goal-md`처럼 부릅니다.
 
