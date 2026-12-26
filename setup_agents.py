@@ -60,8 +60,6 @@ def with_import(text):
     """Return CLAUDE.md with one import of the shared instructions and everything else unchanged."""
     lines = text.splitlines(keepends=True)
     found = [i for i, line in enumerate(lines) if line.strip() in (IMPORT, *OLD_IMPORTS)]
-    if args.agent:
-        found = [(name, setup) for name, setup in found if name == args.agent]
     if not found:
         return text + ("\n" if text and not text.endswith("\n") else "") + IMPORT + "\n"
     return "".join(IMPORT + "\n" if i == found[0] else line
