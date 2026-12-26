@@ -246,6 +246,15 @@ class RenderedImages(unittest.TestCase):
         red = (row[:, 0] - row[:, 1] > 15).astype(int)
         self.assertEqual((np.diff(red) == 1).sum(), 10 * 5)
 
+    def test_every_venue_sets_the_width_and_an_explicit_width_wins(self):
+        panel = {"kind": "line", "xlabel": "x", "ylabel": "y", "series": [{"name": "Ours", "x": [1, 2], "y": [1, 2]}]}
+        for venue, spec in fig.VENUES.items():
+            for size, span in (("single", "column"), ("double", "full")):
+                with self.subTest(venue=venue, size=size):
+                    pixels = self.draw(venue=venue, size=size, panels=[panel])
+                    self.assertAlmostEqual(pixels.shape[1] / 300, spec[span], delta=0.01)
+        self.assertEqual(self.draw(venue="another", width=4, panels=[panel]).shape[1], 1200)
+
     def test_ignored_or_hidden_values_are_errors(self):
         def panel(kind, series, **extra):
             return {"kind": kind, "xlabel": "x", "ylabel": "y", "series": [{"name": "Ours", **series}], **extra}

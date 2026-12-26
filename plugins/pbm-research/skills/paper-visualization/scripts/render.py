@@ -9,6 +9,7 @@ from matplotlib.patches import Rectangle
 import numpy as np
 from PIL import Image
 import paper_style as paper
+from venue_specs import width as venue_width
 
 COLORS = ["#0072B2","#008569","#8356A2","#966700","#4D6472","#B84F8B"]
 MARKERS = ["o","s","^","D","v","P"]
@@ -361,7 +362,7 @@ def render(spec,out):
         allowed={"style","font","colors","order","highlight","design","legend","venue","width","height","size","cols","dpi","cmap","alpha"}
         check(set(theme)<=allowed,"Theme may contain only design settings")
         c={**theme,**c,"design":{**theme.get("design",{}),**c.get("design",{})}}
-    w=c.get("width",paper.width(c.get("venue","icml"),full=c.get("size","double")=="double"))
+    w=c["width"] if "width" in c else venue_width(c.get("venue","icml"),"full" if c.get("size","double")=="double" else "column")
     check(("panels" in c)!=("rows" in c),"Choose panels or rows")
     c=resolve(c)
     c.pop("theme",None)
