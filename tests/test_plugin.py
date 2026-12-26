@@ -8,7 +8,7 @@ import unittest
 
 REPO = Path(__file__).resolve().parents[1]
 BUNDLE = REPO / "plugins/pbm-research"
-RESEARCH = {"goal-md", "meeting-presentation", "paper-visualization", "research-partner", "writing-style"}
+RESEARCH = {"goal-md", "meeting-presentation", "paper-visualization", "research-ideation", "writing-style"}
 SETTINGS = {"pbm-research-doctor", "pbm-research-update"}
 
 

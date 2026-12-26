@@ -1,7 +1,7 @@
 """Run a PBM skill through any agent CLI without relying on its plugin or skill system.
 
     python run.py goal-md "memo.md를 goal.md로 정리해줘" --agent claude
-    python run.py research-partner "다음에 뭘 해야 할까?" --agent codex -- --model MODEL
+    python run.py research-ideation "다음에 뭘 해야 할까?" --agent codex -- --model MODEL
     python run.py --check --agent claude
 
 An agent only has to read the prompt from stdin, work in the current folder, print its final

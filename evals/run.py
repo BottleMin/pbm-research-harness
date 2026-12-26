@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import run as runner
 
 CASES = Path(__file__).resolve().parent / "cases"
-SKILL = {"goal": "goal-md", "partner": "research-partner"}
+SKILL = {"goal": "goal-md", "partner": "research-ideation"}
 
 
 def check_goal(text):
