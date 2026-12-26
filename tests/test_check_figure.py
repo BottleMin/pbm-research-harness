@@ -108,13 +108,22 @@ class PngChecks(unittest.TestCase):
                 self.assertIn("[FAIL]", self.inspect(1))
 
     def test_sparse_visible_content_and_resolution_boundary(self):
-        for width in (2025, 2024):
+        for width in (2025, 1999):  # 2025 is 300 dpi at ICML's own 6.75 in
             with self.subTest(width=width):
                 image = Image.new("RGBA", (width, 32), (0, 0, 0, 0))
                 image.putpixel((width - 1, 31), (0, 0, 0, 255))
                 image.save(self.path)
                 report = self.inspect(0)
                 self.assertEqual("[WARN]" in report, width < 2025)
+
+    def test_png_designed_for_another_width_fails(self):
+        image = Image.new("RGB", (3000, 1800), "white")
+        image.putpixel((0, 0), (0, 0, 0))
+        for dpi, code, expected in [(300, 1, "scales by 0.69"), (436.4, 0, "scales by 1.00"),
+                                    (None, 0, "[SKIP]"), (72, 0, "[SKIP]")]:  # 72 is a screen default
+            with self.subTest(dpi=dpi):
+                image.save(self.path, **({"dpi": (dpi, dpi)} if dpi else {}))
+                self.assertIn(expected, self.inspect(code))
 
     def test_truncated_pixels_fail_despite_valid_dimensions(self):
         Image.new("RGB", (2025, 100), "white").save(self.path)
@@ -173,7 +182,7 @@ class FigureOutput(unittest.TestCase):
                     finally:
                         plt.close(chart)
 
-    def test_default_saves_only_300_dpi_png(self):
+    def test_saves_only_300_dpi_png(self):
         from matplotlib import pyplot as plt
 
         with tempfile.TemporaryDirectory(dir=REPO) as work, plt.rc_context():
@@ -185,6 +194,9 @@ class FigureOutput(unittest.TestCase):
             ax = fig.add_axes([0, 0, 1, 1], xlim=(0, 1), ylim=(0, 1))
             ax.plot([0, 1], [0, 1], color="red", linewidth=3)
             figstyle.save(fig, out / "plot")
+            for option in ({"formats": ("pdf",)}, {"format": "pdf"}):
+                with self.assertRaises(TypeError):
+                    figstyle.save(fig, out / "other", **option)
             paper_style.save(fig, out / "paper")
             plt.close(fig)
             source = Image.new("RGB", (32, 16), "blue")
@@ -206,6 +218,71 @@ class FigureOutput(unittest.TestCase):
                         self.assertEqual(rgb.getpixel((w // 8, h // 4)), (255, 0, 0))
                         right = (255, 0, 0) if path.stem == "crop" else (0, 0, 255)
                         self.assertEqual(rgb.getpixel((3 * w // 4, 3 * h // 4)), right)
+
+
+class RenderedImages(unittest.TestCase):
+    def setUp(self):
+        with patch.object(sys, "path", [str(SCRIPTS), *sys.path]):
+            import render
+        self.render = render
+        folder = tempfile.TemporaryDirectory(dir=REPO)
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+
+    def draw(self, **spec):
+        from matplotlib import pyplot as plt
+        path = self.root / "spec.json"
+        path.write_text(json.dumps(spec))
+        with plt.rc_context():
+            self.render.render(path, self.root / "out")
+        with Image.open(self.root / "out.png") as image:
+            return np.asarray(image.convert("RGB")).astype(int)
+
+    def test_thin_mask_lines_survive_shrinking(self):
+        mask = np.zeros((512, 1024), np.uint8)
+        mask[:, 50::100] = 255
+        Image.fromarray(mask).save(self.root / "mask.png")
+        Image.new("RGB", (1024, 512), (200, 200, 200)).save(self.root / "image.png")
+        cell = {"image": "image.png", "mask": "mask.png"}
+        pixels = self.draw(style="mask", columns=list("ABCDE"), rows=[{"cells": [cell] * 5}])
+        row = pixels[pixels.shape[0] * 2 // 3]
+        red = (row[:, 0] - row[:, 1] > 15).astype(int)
+        self.assertEqual((np.diff(red) == 1).sum(), 10 * 5)
+
+    def test_every_venue_sets_the_width_and_an_explicit_width_wins(self):
+        panel = {"kind": "line", "xlabel": "x", "ylabel": "y", "series": [{"name": "Ours", "x": [1, 2], "y": [1, 2]}]}
+        actual = {"icml": (3.25, 6.75), "aaai": (3.3, 7.0), "neurips": (5.5, 5.5), "eccv": (4.803, 4.803)}
+        for venue, widths in actual.items():
+            for span, printed in zip(("column", "full"), widths):
+                self.assertAlmostEqual(fig.venue_width(venue, span) / printed, 1, delta=0.02)
+        self.assertEqual(len({tuple(spec.values()) for spec in fig.VENUES.values()}), 3)
+        for venue, spec in fig.VENUES.items():
+            for size, span in (("single", "column"), ("double", "full")):
+                with self.subTest(venue=venue, size=size):
+                    pixels = self.draw(venue=venue, size=size, panels=[panel])
+                    self.assertAlmostEqual(pixels.shape[1] / 300, spec[span], delta=0.01)
+        self.assertEqual(self.draw(venue="another", width=4, panels=[panel]).shape[1], 1200)
+
+    def test_ignored_or_hidden_values_are_errors(self):
+        def panel(kind, series, **extra):
+            return {"kind": kind, "xlabel": "x", "ylabel": "y", "series": [{"name": "Ours", **series}], **extra}
+        line = {"x": [1, 2], "y": [1, 2]}
+        bar = {"y": [60, 80]}
+        self.draw(panels=[panel("line", line)])
+        self.draw(panels=[panel("bar", bar, labels=["a", "b"], ylim=[0, 80])])
+        for bad in (panel("line", {**line, "err": [1, 1], "interval": "std"}),
+                    panel("bar", bar, labels=["a", "b"], ylim=[0, 50]),
+                    panel("bar", {**bar, "err": [1, 1], "interval": "std"}, labels=["a", "b"], ylim=[0, 80]),
+                    panel("bar", {**bar, "lo": [1, 1], "hi": [2, 2]}, labels=["a", "b"])):
+            with self.subTest(bad), self.assertRaises(ValueError):
+                self.draw(panels=[bad])
+
+    def test_gray_values_outside_the_range_are_reported(self):
+        Image.new("L", (32, 32), 128).save(self.root / "gray.png")
+        for limit, reported in ((255, False), (1, True)):
+            with patch("sys.stderr", new_callable=StringIO) as stderr:
+                self.draw(columns=["A"], gray_range=[0, limit], rows=[{"cells": ["gray.png"]}])
+            self.assertEqual("outside gray_range" in stderr.getvalue(), reported)
 
 
 class ImageGridInputs(unittest.TestCase):
@@ -236,6 +313,43 @@ class ImageGridInputs(unittest.TestCase):
             self.assertEqual(self.load(np.array([[0, 1]])).tolist(), [[0, 255]])
         with self.assertRaisesRegex(ValueError, "NaN"):
             self.load(np.array([[0.5, np.nan]]))
+
+    def test_crop_labels_sit_above_their_own_crops_in_every_row(self):
+        from matplotlib import pyplot as plt
+        names = ["Bicubic", "Ours", "HR"]
+        for boxes, headers in (([(.1, .1, .4, .15), (.1, .1, .1, .3)], 2), ([(.1, .1, .2, .2)] * 2, 1)):
+            with self.subTest(boxes=boxes), plt.rc_context():
+                rows = [[Image.new("RGB", (600, 400), "gray")] * 3] * 2
+                chart = self.grid.make_crop_grid(rows, boxes, col_labels=names)
+                labels = [t for t in chart.texts if t.get_text() in names]
+                self.assertEqual(len(labels), headers * 3)
+                crops = [ax.get_position() for i, ax in enumerate(chart.axes) if i % 4]
+                for i, crop in enumerate(crops):
+                    above = min((t for t in labels if t.get_position()[1] > crop.y1), key=lambda t: (
+                        t.get_position()[1], abs(t.get_position()[0] - (crop.x0 + crop.x1) / 2)))
+                    self.assertEqual(above.get_text(), names[i % 3])
+                    self.assertAlmostEqual(above.get_position()[0], (crop.x0 + crop.x1) / 2, delta=0.005)
+                plt.close(chart)
+
+    def test_mismatched_labels_and_boxes_are_errors(self):
+        rows = [[Image.new("RGB", (32, 32))] * 3]
+        for bad in ({"col_labels": ["A", "B"]}, {"row_labels": ["1", "2"]}, {"zooms": (0.9, 0.1, 0.2, 0.2)},
+                    {"zooms": (0.1, 0.1, 20, 20)}):
+            with self.subTest(bad), self.assertRaises(ValueError):
+                self.grid.make_grid(rows, **bad)
+        with self.assertRaises(ValueError):
+            self.grid.make_crop_grid(rows, (0, 0, .5, .5), cell_captions=[["1", "2"]])
+
+    def test_thin_lines_survive_shrinking_and_portrait_images_keep_resolution(self):
+        from matplotlib import pyplot as plt
+        image = np.full((1024, 1024, 3), 200, np.uint8)
+        image[:, 50::100] = (255, 0, 0)
+        with tempfile.TemporaryDirectory(dir=REPO) as work, plt.rc_context():
+            plt.close(self.grid.make_grid([[image] * 5], out=str(Path(work) / "grid")))
+            with Image.open(Path(work) / "grid.png") as saved:
+                row = np.asarray(saved.convert("RGB")).astype(int)[saved.height // 2]
+        self.assertEqual((np.diff((row[:, 0] - row[:, 1] > 25).astype(int)) == 1).sum(), 10 * 5)
+        self.assertEqual(self.grid._downsample(Image.new("L", (100, 400)), 100).size, (100, 400))
 
     def test_16_bit_png_keeps_gradation(self):
         with tempfile.TemporaryDirectory(dir=REPO) as work:

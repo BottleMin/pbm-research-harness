@@ -10,12 +10,6 @@ from cycler import cycler
 FAMILY = "Times New Roman"
 COLORS = ("#0072B2", "#009E73", "#CC79A7", "#56B4E9", "#E69F00", "#000000", "#F0E442")
 FOCUS = "#D55E00"
-WIDTHS = {"cvpr": (3.281, 6.875), "iccv": (3.281, 6.875), "icml": (3.25, 6.75),
-          "eccv": (4.803, 4.803), "neurips": (5.5, 5.5), "iclr": (5.5, 5.5)}
-
-def width(venue="icml", *, full=False):
-    """Approximate inches. Prefer measured manuscript dimensions."""
-    return WIDTHS[venue.lower()][int(full)]
 
 def method_colors(order, highlight="Ours"):
     """Pass the full project order even when a panel omits methods."""

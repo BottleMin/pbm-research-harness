@@ -102,7 +102,7 @@ bash setup.sh --check
 - Codex는 `~/.codex/AGENTS.md`를 읽습니다. Claude는 `~/.claude/AGENTS.md`를 읽습니다. 전역 지침은 `~/.claude/CLAUDE.md`를 거쳐야 읽히므로 이 파일에는 `@AGENTS.md` 한 줄만 넣습니다. `CODEX_HOME`과 `CLAUDE_CONFIG_DIR`를 따릅니다.
 - `CLAUDE.md`의 다른 내용은 유지합니다. 두 폴더의 `AGENTS.md`는 파일 전체를 바꿉니다. 바뀌는 파일은 같은 폴더의 `pbm-backup-*`에 백업합니다.
 - 설치한 뒤에는 저장소 사본을 지워도 됩니다.
-- Claude 계정이나 GitHub에서 설치한 `pbm-research`가 이미 있으면 플러그인은 건너뛰고 지침만 설정합니다. 이때 플러그인은 원래 설치한 곳에서 업데이트합니다. 버전이 다르면 `OUTDATED`로 알립니다.
+- Claude 계정이나 GitHub에서 설치한 `pbm-research`가 이미 있으면 플러그인은 건너뛰고 지침만 설정합니다. 이때 플러그인은 원래 설치한 곳에서 업데이트합니다. 버전이 다르면 `OUTDATED`, 꺼져 있으면 `DISABLED`, 마켓플레이스만 있고 설치되지 않았으면 `MISSING`으로 알립니다.
 
 ### 컨테이너
 
@@ -213,7 +213,7 @@ python /path/to/pbm-research-harness/run.py goal-md "memo.md를 goal.md로 정�
 python /path/to/pbm-research-harness/run.py research-partner "다음에 뭘 해야 할까?" --agent codex -- --model MODEL
 ```
 
-스킬 이름을 직접 지정하고 `AGENTS.md`, 스킬 본문, 요청을 같은 프롬프트로 전달합니다. 스킬의 참고 문서와 스크립트는 실행하는 동안만 작업 폴더에 둡니다. `--` 뒤의 인자는 에이전트 명령에 그대로 붙습니다. 모델의 답 자체와 각 에이전트가 따로 읽는 개인 설정까지 같아지지는 않습니다.
+스킬 이름을 직접 지정하고 `AGENTS.md`, 스킬 본문, 요청을 같은 프롬프트로 전달합니다. 스킬의 참고 문서와 스크립트는 실행하는 동안만 작업 폴더에 둡니다. `--` 뒤의 인자는 에이전트 명령에 그대로 붙습니다. 60분 안에 끝나지 않으면 에이전트를 멈추고 오류로 끝납니다. 긴 작업에는 `--timeout 180`처럼 분 단위로 늘립니다. 모델의 답 자체와 각 에이전트가 따로 읽는 개인 설정까지 같아지지는 않습니다.
 
 에이전트나 모델을 업데이트한 뒤에는 점검합니다. 파일 읽기와 쓰기, 스킬 스크립트 실행, 답변 출력을 추측할 수 없는 값으로 확인합니다.
 
@@ -221,7 +221,7 @@ python /path/to/pbm-research-harness/run.py research-partner "다음에 뭘 해�
 python /path/to/pbm-research-harness/run.py --check --agent claude
 ```
 
-`FAIL`이 나오면 `agents.json`의 해당 명령만 고칩니다. 프롬프트를 표준 입력으로 받아 현재 폴더에서 작업하고 답을 표준 출력으로 내는 에이전트라면 같은 파일에 한 줄로 추가할 수 있습니다. 두 에이전트 모두 파일 수정과 웹 검색을 허용하고, 명령은 격리된 환경에서만 자동 실행합니다. Linux에서 Claude를 쓰려면 `bubblewrap`과 `socat`이 필요하며, 없으면 스크립트를 쓰는 그림과 슬라이드 작업이 막힐 수 있습니다.
+`FAIL`이 나오면 `agents.json`의 해당 명령만 고칩니다. 프롬프트를 표준 입력으로 받아 현재 폴더에서 작업하고 답을 표준 출력으로 내는 에이전트라면 같은 파일에 한 줄로 추가할 수 있습니다. 두 에이전트 모두 파일 수정, 웹 검색, 웹 페이지 열기를 허용하고, 명령은 격리된 환경에서만 자동 실행합니다. Linux에서 Claude를 쓰려면 `bubblewrap`과 `socat`이 필요하며, 없으면 스크립트를 쓰는 그림과 슬라이드 작업이 막힐 수 있습니다.
 
 ## 평가
 
@@ -245,12 +245,14 @@ python evals/run.py --agent codex --out ../eval-codex
 
 Codex에서는 새 세션의 `/skills`에서 아래 8개를 확인합니다. 기존 `$interview-me`는 독립적으로 유지됩니다. 초기화는 직접 호출할 때만 실행하고 나머지 7개는 요청에 따라 자동 선택될 수 있습니다.
 
+Codex 0.176부터는 스킬의 설명을 빼고 이름만 모델에 보여 줍니다. 이름만으로 용도를 알기 어려운 `research-partner`와 `writing-style`은 전역 지침인 `AGENTS.md`에서 언제 읽을지 알려 줍니다. 플러그인만 설치하고 이 지침을 적용하지 않았다면 직접 호출하거나, `~/.codex/config.toml`의 `[features]`에 `omit_skill_descriptions = false`를 넣어 설명을 다시 표시하세요. 이 설정은 다른 스킬의 설명도 모두 표시합니다. [Codex 스킬 문서](https://learn.chatgpt.com/docs/build-skills.md)
+
 | 직접 호출 | 용도 |
 | --- | --- |
 | [`$pbm-research:pbm-research-update`](plugins/pbm-research/skills/pbm-research-update/SKILL.md) | 로컬 사본으로 전역 지침과 플러그인 업데이트 후 진단 |
 | [`$pbm-research:pbm-research-doctor`](plugins/pbm-research/skills/pbm-research-doctor/SKILL.md) | 로컬 사본 기준으로 전역 지침과 플러그인 적용 상태 확인 |
 | [`$pbm-research:pbm-research-clear`](plugins/pbm-research/skills/codex/pbm-research-clear/SKILL.md) | 직접 호출 시 로컬 사본으로 설치한 Codex 플러그인과 전역 지침 백업 후 제거 |
-| [`$pbm-research:paper-visualization`](plugins/pbm-research/skills/paper-visualization/SKILL.md) | 논문 Figure 및 실험 결과 시각화. 정적 그림은 기본 300 dpi PNG로 저장하며 PDF는 요청 시에만 생성 |
+| [`$pbm-research:paper-visualization`](plugins/pbm-research/skills/paper-visualization/SKILL.md) | 논문 Figure 및 실험 결과 시각화. 정적 그림은 300 dpi PNG로만 저장 |
 | [`$pbm-research:meeting-presentation`](plugins/pbm-research/skills/meeting-presentation/SKILL.md) | 미팅용 슬라이드 작성·리디자인만 해당. 회의록, 보고서, 단순 검토 제외 |
 | [`$pbm-research:writing-style`](plugins/pbm-research/skills/writing-style/SKILL.md) | 두괄식 실험 문서 작성 |
 | [`$pbm-research:goal-md`](plugins/pbm-research/skills/goal-md/SKILL.md) | 컨셉, 목표, 시스템 입출력, 분석 방법을 한 화면의 `goal.md`로 정리하고 분석에서 정할 것을 질문 |

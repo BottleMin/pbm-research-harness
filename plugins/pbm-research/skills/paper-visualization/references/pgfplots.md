@@ -8,12 +8,11 @@ Choose PGFPlots over matplotlib when:
 Stay with matplotlib for image grids, heatmaps with many cells, >~2,000 points (PGFPlots is
 slow and can exceed TeX memory), or data that needs heavy processing.
 
-## Optional standalone PDF
+## Standalone PNG
 
-Compile the standalone template only when PDF output is requested. Otherwise use the plot source in the existing document.
-
-Compiling standalone keeps the main paper fast and lets you check the PDF with
-`check_figure.py`. Put data in a CSV next to the `.tex` file.
+Use the plot source in the existing document when the paper compiles its own plots. Otherwise compile
+the standalone template and deliver a PNG. LaTeX writes a PDF first, so convert it and remove it.
+Put data in a CSV next to the `.tex` file.
 
 ```latex
 \documentclass[tikz]{standalone}
@@ -28,7 +27,7 @@ Compiling standalone keeps the main paper fast and lets you check the PDF with
 \definecolor{c3}{HTML}{009E73}
 \pgfplotsset{
   paper/.style={
-    width=3.28in, height=2.0in,          % = \columnwidth of CVPR; ICML 3.25in; NeurIPS 5.5in
+    width=3.28in, height=2.0in,          % two-column; one-column 5.5in; narrow 4.80in
     scale only axis=false,
     font=\footnotesize,                   % 8pt
     tick label style={font=\scriptsize},  % 7pt
@@ -60,11 +59,13 @@ Build and check:
 
 ```bash
 pdflatex -interaction=nonstopmode scaling.tex
-python check_figure.py scaling.pdf --venue cvpr --span column
+python check_figure.py scaling.pdf --venue two-column --span column   # text size and fonts
+pdftoppm -png -r 300 -singlefile scaling.pdf scaling && rm scaling.pdf
+python check_figure.py scaling.png --venue two-column --span column
 ```
 
 Note: with `width=3.28in` PGFPlots sizes the whole picture (labels included) to roughly that
-width; the checker reports the actual PDF width, so adjust `width` until scale ≈ 1.0.
+width; the checker reports the actual width, so adjust `width` until scale ≈ 1.0.
 
 ## Grouped bars with error bars
 

@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -32,13 +33,16 @@ def check_goal(text):
     return issues
 
 
-def evaluate(command, bare, case, number, out):
+def evaluate(command, bare, case, number, out, timeout):
     dest = out / f"{case.name}-{number}"
     kind = case.name.split("-")[0]
     shutil.copytree(case, dest / "work", ignore=shutil.ignore_patterns("prompt.md"))
     with open(dest / "stderr.txt", "w", encoding="utf-8") as log:
-        result = runner.run(command, (case / "prompt.md").read_text(encoding="utf-8"), dest / "work",
-                            None if bare else runner.SKILLS / SKILL[kind], log)
+        try:
+            result = runner.run(command, (case / "prompt.md").read_text(encoding="utf-8"), dest / "work",
+                                None if bare else runner.SKILLS / SKILL[kind], log, timeout)
+        except subprocess.TimeoutExpired:
+            return dest.name, [f"did not finish in {timeout / 60:g} minutes, see {dest / 'stderr.txt'}"]
     (dest / "answer.md").write_text(result.stdout, encoding="utf-8")
     if result.returncode:
         return dest.name, [f"exited {result.returncode}, see {dest / 'stderr.txt'}"]
@@ -60,9 +64,11 @@ if __name__ == "__main__":
     parser.add_argument("--jobs", type=int, default=2)
     runner.add_agent(parser)
     args, command = runner.parse(parser)
+    if args.out.exists():
+        parser.error(f"{args.out} already exists, give a new folder")
     args.out.mkdir(parents=True)
     cases = [p for p in sorted(CASES.iterdir()) if not args.case or p.name in args.case]
-    jobs = [(command, args.bare, c, n, args.out) for c in cases for n in range(1, args.runs + 1)]
+    jobs = [(command, args.bare, c, n, args.out, args.timeout * 60) for c in cases for n in range(1, args.runs + 1)]
     failed = False
     with ThreadPoolExecutor(args.jobs) as pool:
         for name, issues in pool.map(lambda job: evaluate(*job), jobs):

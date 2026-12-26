@@ -32,7 +32,8 @@ FULL = R - L
 LINE = textbox.LINE
 INSET_X, INSET_Y = 0.1, 0.05
 
-_TOK = re.compile(r"(\*\*.+?\*\*|_\{.+?\}|\^\{.+?\})")
+_BOLD = re.compile(r"(\*\*.+?\*\*)")
+_BASE = re.compile(r"(_\{.+?\}|\^\{.+?\})")
 
 
 def plain(s):
@@ -45,10 +46,10 @@ def n_lines(s, size, w, bold=False):
 
 
 def parse(lines):
-    if isinstance(lines, str):
-        lines = lines.strip("\n").split("\n")
+    if not isinstance(lines, str):
+        lines = "\n".join(lines)
     out = []
-    for ln in lines:
+    for ln in lines.strip("\n").split("\n"):
         s = ln.strip()
         if s.startswith("# "):
             out.append(["head", s[2:]])
@@ -56,8 +57,12 @@ def parse(lines):
             out.append(["concl", s[3:]])
         elif s.startswith("- "):
             out.append(["item", s[2:]])
-        elif s.startswith("> ") and out:
-            out[-1][1] += "\v→ " + s[2:]
+        elif s.startswith("> "):
+            above = next((line for line in reversed(out) if line[0] != "gap"), None)
+            if above:  # 사이에 빈 줄이 있어도 위 항목에 붙인다
+                above[1] += "\v→ " + s[2:]
+            else:
+                out.append(["plain", "→ " + s[2:]])
         elif not s:
             out.append(["gap", ""])
         else:
@@ -66,25 +71,23 @@ def parse(lines):
 
 
 def _runs(p, s, size, bold=False):
-    for i, seg in enumerate(s.split("\v")):
+    for i, seg in enumerate(re.split(r"[\n\v]", s)):
         if i:
             p.add_line_break()
-        for tok in filter(None, _TOK.split(seg)):
-            b, base = bold, None
-            if tok.startswith("**"):
-                tok, b = tok[2:-2], True
-            elif tok.startswith("_{"):
-                tok, base = tok[2:-1], "-25000"
-            elif tok.startswith("^{"):
-                tok, base = tok[2:-1], "30000"
-            r = p.add_run()
-            r.text = tok
-            if size:
-                r.font.size = Pt(size)
-            if b:
-                r.font.bold = True
-            if base:
-                r._r.get_or_add_rPr().set("baseline", base)
+        for part in filter(None, _BOLD.split(seg)):
+            strong = bool(_BOLD.fullmatch(part))
+            for tok in filter(None, _BASE.split(part[2:-2] if strong else part)):
+                base = None
+                if _BASE.fullmatch(tok):
+                    tok, base = tok[2:-1], "-25000" if tok[0] == "_" else "30000"
+                r = p.add_run()
+                r.text = tok
+                if size:
+                    r.font.size = Pt(size)
+                if bold or strong:
+                    r.font.bold = True
+                if base:
+                    r._r.get_or_add_rPr().set("baseline", base)
 
 
 def _bullet(p, kind):
@@ -176,7 +179,7 @@ class Deck:
         for c in list(first):
             first.remove(c)
         _fill(tb.text_frame, lines, size)
-        textbox.refit(tb)
+        textbox.refit(tb, self.prs.slide_width - Inches(L) - tb.left)
         return (tb.top + tb.height) / 914400
 
     def picture(self, s, img, x, y, w=None, h=None, alt=""):
@@ -219,7 +222,8 @@ class Deck:
         col_w = [c * w / sum(col_w) for c in col_w] if col_w else [w / nc] * nc
         if center_cols is None:
             num = re.compile(r"^[\s\d.,%+\-−–—/()×→~±*]+[a-zA-Z초장개]*\**$")
-            center_cols = [j for j in range(nc) if all(num.match(plain(str(r[j]))) for r in rows[1:])]
+            filled = [[v for v in (plain(str(r[j])).strip() for r in rows[1:]) if v] for j in range(nc)]
+            center_cols = [j for j in range(nc) if filled[j] and all(map(num.match, filled[j]))]
         hs = []
         for r in rows:
             k = max(n_lines(plain(str(c)), size, cw - 0.2, "**" in str(c)) for c, cw in zip(r, col_w))

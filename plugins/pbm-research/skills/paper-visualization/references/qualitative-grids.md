@@ -59,8 +59,8 @@ Fine-grained differences (texture, edges, text, artifacts) are invisible at 1.5 
 - `zoom_mode="below"`: 1–3 boxes shown as a strip under each image, each crop framed in
   the same color as its box. Better for super-resolution/restoration where detail is the
   point.
-- Crops are enlarged with nearest-neighbour by default (true pixels; no extra blur from the
-  PDF viewer). Use `zoom_resample="lanczos"` for smooth natural images if blockiness
+- Crops are enlarged with nearest-neighbour by default (true pixels, no extra
+  blur). Use `zoom_resample="lanczos"` for smooth natural images if blockiness
   distracts.
 
 ## Fairness and integrity
@@ -78,9 +78,9 @@ Fine-grained differences (texture, edges, text, artifacts) are invisible at 1.5 
 
 ## File size
 
-For optional PDF output, watch the file size. `make_grid(dpi=450)` already downsamples each image to
-what the printed cell can show (~450 ppi). If the grid PDF is > 3 MB, lower `dpi` to 300;
-the main paper's figures rarely need more. Keep full-resolution comparisons for the
+Each image is averaged down to what the printed cell can show at `dpi` (default 300), and the file is
+saved at the same `dpi`. Raise it to 450 only when the venue asks for more, and watch the file
+size. Keep full-resolution comparisons for the
 supplementary material or project page.
 
 ## Attention maps / heatmap overlays
@@ -116,7 +116,7 @@ fig = make_grid(
     ours="Ours",                # label(s) to bold
     label_pos="bottom",         # or "top"
     ref_col=None,               # column every image is aligned to (default: last)
-    fontsize=8, dpi=450,
+    fontsize=8, dpi=300,
     out="figures/qualitative",  # writes .png
 )
 ```
@@ -140,7 +140,8 @@ fig = make_crop_grid(
 )
 ```
 To show two regions of the same sample, give the sample twice in `rows` with different
-boxes. Compute metrics with the paper's own protocol (e.g. Y channel, border crop) and say so
+boxes. When boxes or images differ in aspect between rows, the columns no longer line up, so the
+labels are repeated above every row. Compute metrics with the paper's own protocol (e.g. Y channel, border crop) and say so
 in the caption; never mix per-crop and per-image numbers.
 
 Both functions enlarge images smaller than the reference (LR inputs) with nearest-neighbour

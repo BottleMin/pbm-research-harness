@@ -1,20 +1,17 @@
-"""Venue page geometry (pure Python, no dependencies) shared by figstyle and check_figure."""
+"""Printed figure widths (pure Python, no dependencies) shared by every figure script."""
 
-# --------------------------------------------------------------------------------------
-# Venue geometry (inches). Verify against your actual template with
-#   \showthe\columnwidth  /  \showthe\textwidth   (values are printed in pt; /72.27 -> in)
-# --------------------------------------------------------------------------------------
+# Inches. Venues within 2% of each other share a layout, too little to change the printed text size.
+# For the exact width use \showthe\columnwidth or \showthe\textwidth (printed in pt; /72.27 -> in).
+LAYOUTS = {
+    "two-column": {"column": 3.281, "full": 6.875},
+    "one-column": {"column": 5.5, "full": 5.5},
+    "one-column-narrow": {"column": 4.803, "full": 4.803},  # Springer LNCS, 122 mm
+}
 VENUES = {
-    # two-column, Times 10pt
-    "cvpr":    {"column": 3.281, "full": 6.875, "columns": 2, "body_pt": 10},
-    "iccv":    {"column": 3.281, "full": 6.875, "columns": 2, "body_pt": 10},
-    "wacv":    {"column": 3.281, "full": 6.875, "columns": 2, "body_pt": 10},
-    "icml":    {"column": 3.25,  "full": 6.75,  "columns": 2, "body_pt": 10},
-    # single-column
-    "neurips": {"column": 5.5,   "full": 5.5,   "columns": 1, "body_pt": 10},
-    "iclr":    {"column": 5.5,   "full": 5.5,   "columns": 1, "body_pt": 10},
-    "eccv":    {"column": 4.803, "full": 4.803, "columns": 1, "body_pt": 10},  # LNCS 122 mm
-    "aaai":    {"column": 3.3,   "full": 7.0,   "columns": 2, "body_pt": 10},
+    **LAYOUTS,
+    **dict.fromkeys(("cvpr", "iccv", "wacv", "icml", "aaai"), LAYOUTS["two-column"]),
+    **dict.fromkeys(("neurips", "iclr"), LAYOUTS["one-column"]),
+    "eccv": LAYOUTS["one-column-narrow"],
 }
 
 

@@ -2,9 +2,11 @@
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -76,6 +78,36 @@ class Runner(unittest.TestCase):
         self.assertEqual((result.returncode, result.stdout.strip()), (0, "['--model', 'new']"))
         self.assertNotEqual(call("other", "--", "bad").returncode, 0)
         self.assertIn("no answer", call("silent").stderr)
+
+    def test_a_stuck_agent_is_stopped_with_everything_it_started(self):
+        # The helper inherits stdout, so stopping only the agent would leave the reader waiting for it.
+        code = ("import pathlib, subprocess, sys, time; sys.stdin.read(); "
+                "helper = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)']); "
+                "pathlib.Path('pid').write_text(str(helper.pid)); time.sleep(30)")
+        start = time.monotonic()
+        with self.assertRaises(subprocess.TimeoutExpired):
+            runner.run([sys.executable, "-c", code], "요청", self.work, runner.SKILLS / "goal-md", timeout=3)
+        self.assertLess(time.monotonic() - start, 15)
+        self.assertEqual([p.name for p in self.work.iterdir()], ["pid"])
+        state = subprocess.run(["ps", "-o", "stat=", "-p", (self.work / "pid").read_text()],
+                               capture_output=True, text=True).stdout.strip()
+        self.assertTrue(not state or state.startswith("Z"), state)
+
+    def test_eval_reports_timeouts_and_refuses_an_existing_folder(self):
+        for name in ("run.py", "AGENTS.md", "evals"):
+            source, target = REPO / name, self.work / name
+            shutil.copytree(source, target) if source.is_dir() else shutil.copy(source, target)
+        (self.work / "plugins").symlink_to(REPO / "plugins")
+        (self.work / "agents.json").write_text(json.dumps(
+            {"stuck": [sys.executable, "-c", "import time; time.sleep(30)"]}))
+        case = sorted(p.name for p in (REPO / "evals/cases").iterdir())[0]
+        command = [sys.executable, str(self.work / "evals/run.py"), "--agent", "stuck", "--case", case,
+                   "--timeout", "0.02", "--out", str(self.work / "out")]
+        first, second = (subprocess.run(command, capture_output=True, text=True, timeout=25) for _ in range(2))
+        self.assertEqual(first.returncode, 1)
+        self.assertIn("did not finish in 0.02 minutes", first.stdout)
+        self.assertIn("already exists", second.stderr)
+        self.assertNotIn("Traceback", first.stderr + second.stderr)
 
 
 if __name__ == "__main__":

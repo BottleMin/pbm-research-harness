@@ -6,11 +6,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import paper_style as paper
+from venue_specs import VENUES, width as venue_width
 
 def main(out, video, venue, mono):
     font=paper.configure(video=video)
     print("Text font:",font)
-    fig,axes=plt.subplots(1,2,figsize=(8,4.5) if video else (paper.width(venue, full=True),2.47))
+    fig,axes=plt.subplots(1,2,figsize=(8,4.5) if video else (venue_width(venue, "full"),2.47))
     fig.subplots_adjust(left=.085,right=.984,bottom=.16 if video else .19,
                         top=.81 if video else .825,wspace=.30)
     x=np.arange(1,9)
@@ -45,6 +46,6 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out",type=Path)
     parser.add_argument("--video",action="store_true")
-    parser.add_argument("--venue", choices=paper.WIDTHS, default="icml")
+    parser.add_argument("--venue", choices=sorted(VENUES), default="two-column")
     parser.add_argument("--mono", action="store_true")
     main(**vars(parser.parse_args()))

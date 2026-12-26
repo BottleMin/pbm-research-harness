@@ -6,7 +6,7 @@ loading; keep the styling decisions unless there's a reason to change them. Exam
 ```python
 import numpy as np, matplotlib.pyplot as plt
 import figstyle as fs
-fs.setup("cvpr")          # venue key from references/venues.md
+fs.setup("cvpr")          # venue or layout from references/venues.md
 ```
 
 Contents
@@ -278,6 +278,4 @@ Use the point-range example for a tighter axis.
 | Truncated bar axis without notice | exaggerates gaps | start at 0, or dots (§1b), or make the cut visible |
 | Bars from 0 where the gaps are 2% of the value | message invisible | dot/point-range plot (§1b) or value labels |
 | `10^3`-style tick labels on log axes | superscripts print at ~5 pt | `fs.plain_log_axis` |
-| PNG of a plot inside the PDF | blurry when zoomed, text not searchable | if PDF is requested, use `fs.save(fig, stem, formats=("pdf",))` |
 | Different colors for the same method across figures | readers relearn each figure | one `method_colors` dict reused for the paper |
-| Dense scatter with 100k points as vector | huge PDF, slow viewer | `ax.scatter(..., rasterized=True)` keeps axes/text vector |

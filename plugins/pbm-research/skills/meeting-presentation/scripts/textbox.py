@@ -12,6 +12,7 @@
 """
 import argparse
 import copy
+import math
 import re
 import unicodedata
 from pathlib import Path
@@ -156,12 +157,42 @@ def text_height(sh, inner_w=None):
     return _measure(sh, inner_w)[1]
 
 
-def refit(sh):
-    """글을 바꾼 뒤 반드시 부른다. 위치와 폭은 그대로 두고 높이만 글에 맞춘다. 세로쓰기는 그대로 둔다."""
+def _place(sh, left, top, width, height):
+    """회전하지 않은 좌표로 상자를 옮긴다. 회전축이 상자 중심이라, 중심이 움직인 만큼도 함께 돌려 글이 보이던 자리를 지킨다."""
+    dx = left + width / 2 - (sh.left + sh.width / 2)
+    dy = top + height / 2 - (sh.top + sh.height / 2)
+    a = math.radians(sh.rotation)
+    left += dx * math.cos(a) - dy * math.sin(a) - dx
+    top += dx * math.sin(a) + dy * math.cos(a) - dy
+    sh.left, sh.top, sh.width, sh.height = int(left), int(top), int(width), int(height)
+
+
+def _nowrap_box(sh, natural_w):
+    """줄바꿈 없는 글이 보이던 (왼쪽 끝, 폭). 글은 맞춤 방향에 따라 상자 밖으로 넘친다."""
+    l, _, r, _ = insets(body_pr(sh))
+    pPr = sh.text_frame.paragraphs[0]._p.pPr
+    align = pPr.get("algn", "l") if pPr is not None else "l"
+    spare = sh.width - l - r - natural_w
+    return sh.left + l + {"ctr": spare / 2, "r": spare}.get(align, 0), natural_w
+
+
+def refit(sh, max_width=None):
+    """글을 바꾼 뒤 반드시 부른다. 위치와 폭은 그대로 두고 높이만 글에 맞춘다. 세로쓰기는 그대로 둔다.
+
+    줄바꿈이 꺼진 상자는 폭도 글을 따라간다. max_width(EMU)를 넘으면 그 폭에서 줄바꿈한다.
+    """
     if is_vertical(sh):
         return sh
-    _, t, _, b = insets(body_pr(sh))
-    sh.height = text_height(sh) + t + b
+    b = body_pr(sh)
+    l, t, r, bo = insets(b)
+    left, width = sh.left, sh.width
+    if b.get("wrap") == "none":
+        text_left, natural_w = _nowrap_box(sh, _measure(sh)[0])
+        left, width = text_left - l, natural_w + l + r
+        if max_width is not None and width > max(max_width, sh.width):
+            left, width = sh.left, max(max_width, sh.width)
+            b.set("wrap", "square")
+    _place(sh, left, sh.top, width, text_height(sh, width - l - r) + t + bo)
     return sh
 
 
@@ -174,9 +205,9 @@ def is_plain_text(sh):
     if is_vertical(sh):
         return False
     el = sh._element
-    if el.find(qn("p:style")) is not None:
-        return False
     sp = el.spPr
+    if el.find(qn("p:style")) is not None and (sp.find(qn("a:noFill")) is None or sp.find(qn("a:ln") + "/" + qn("a:noFill")) is None):
+        return False  # 도형 스타일의 채우기나 테두리가 보인다
     if any(sp.find(qn(f"a:{k}")) is not None for k in ("solidFill", "gradFill", "blipFill", "pattFill")):
         return False
     ln = sp.find(qn("a:ln"))
@@ -210,12 +241,23 @@ def height_warning(sh):
     return None
 
 
+def width_warning(sh):
+    """줄바꿈이 꺼진 글이 상자 밖으로 나간 경우. 글자 폭 추정 오차를 고려해 넉넉히 본다."""
+    b = body_pr(sh)
+    if b.get("wrap") != "none":
+        return None
+    l, _, r, _ = insets(b)
+    inner = sh.width - l - r
+    over = _measure(sh)[0] - inner
+    return f"글이 상자 폭보다 {over / PT:.0f}pt 긺" if over > max(12 * PT, 0.15 * inner) else None
+
+
+def size_warnings(sh):
+    return [w for w in (height_warning(sh), width_warning(sh)) if w]
+
+
 def problems(sh):
-    issues = format_problems(sh)
-    warning = height_warning(sh)
-    if warning:
-        issues.append(warning)
-    return issues
+    return format_problems(sh) + size_warnings(sh)
 
 
 def group_scaled(g):
@@ -277,6 +319,23 @@ def _clean_runs(sh):
             ls.remove(c)
 
 
+def _drop_style(sh):
+    """도형 스타일을 지운다. 스타일이 정하던 글자색은 글자에 옮겨 보이던 색을 지킨다."""
+    style = sh._element.find(qn("p:style"))
+    if style is None:
+        return
+    color = style.find(qn("a:fontRef"))
+    if color is not None and len(color) and color[0].get("val") not in ("tx1", "dk1"):
+        for p in sh.text_frame.paragraphs:
+            for r in p.runs:
+                rp = r._r.get_or_add_rPr()
+                if rp.find(qn("a:solidFill")) is None:
+                    fill = etree.Element(qn("a:solidFill"))
+                    fill.append(copy.deepcopy(color[0]))
+                    rp.insert(int(rp.find(qn("a:ln")) is not None), fill)
+    sh._element.remove(style)
+
+
 def normalize(sh):
     """글이 보이던 자리를 지키면서 진짜 텍스트 상자로 바꾼다. 개체 자체는 그대로라 애니메이션도 남는다."""
     b = body_pr(sh)
@@ -287,11 +346,9 @@ def normalize(sh):
     nowrap = b.get("wrap") == "none"
     if nowrap:
         # 줄바꿈 없는 글은 한 줄로 보이던 모습을 지키고 상자 폭을 글에 맞춘다.
-        pPr = sh.text_frame.paragraphs[0]._p.pPr
-        align = pPr.get("algn", "l") if pPr is not None else "l"
-        left += {"ctr": (inner_w - natural_w) / 2, "r": inner_w - natural_w}.get(align, 0)
-        inner_w = natural_w
+        left, inner_w = _nowrap_box(sh, natural_w)
     top = sh.top + t + {"ctr": (inner_h - th) / 2, "b": inner_h - th}.get(b.get("anchor"), 0)
+    _drop_style(sh)
     _clean_runs(sh)
     for k in list(b.attrib):
         del b.attrib[k]
@@ -299,8 +356,7 @@ def normalize(sh):
         b.remove(c)
     b.set("wrap", "none" if nowrap else "square")
     etree.SubElement(b, qn("a:spAutoFit"))
-    sh.left, sh.top = int(left - IN_X), int(top - IN_Y)
-    sh.width, sh.height = int(inner_w + 2 * IN_X), int(th + 2 * IN_Y)
+    _place(sh, left - IN_X, top - IN_Y, inner_w + 2 * IN_X, th + 2 * IN_Y)
     nv = sh._element.nvSpPr.cNvSpPr
     nv.set("txBox", "1")
     for c in list(nv):
@@ -409,7 +465,7 @@ def repair(src, dst, merge=False):
             elif is_plain_text(sh):
                 if format_problems(sh):
                     normalize(sh)
-                elif height_warning(sh):
+                elif size_warnings(sh):
                     refit(sh)
                 else:
                     continue

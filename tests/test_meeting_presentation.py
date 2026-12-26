@@ -6,7 +6,9 @@ import unittest
 from zipfile import ZipFile
 
 from lxml import etree
+from PIL import Image
 from pptx import Presentation
+from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import PP_ALIGN
 from pptx.util import Inches, Pt
 
@@ -206,3 +208,101 @@ class MeetingPresentation(unittest.TestCase):
         self.assertEqual(check_deck.check(self.source), ([], []))
         self.assertEqual(textbox.repair(self.source, self.output)["글상자"], 0)
         self.assertEqual(etree.tostring(Presentation(self.output).slides[0].shapes[-1]._element), original)
+
+    def test_replaced_text_never_leaves_an_autosized_box_behind(self):
+        for text, wrap in (("- 조금 더 긴 새 본문", "none"), ("이 문장은 화면 오른쪽 끝을 넘을 만큼 길다 " * 5, "square")):
+            with self.subTest(wrap=wrap):
+                d, box = self.raw_box("none")
+                textbox.normalize(box)
+                left = box.left
+                d.replace_text(box, text)
+                self.assertEqual(textbox.body_pr(box).get("wrap"), wrap)
+                self.assertEqual(box.left, left)
+                self.assertLessEqual(box.left + box.width, d.prs.slide_width)
+                self.assertEqual(textbox.problems(box), [])
+
+    def test_text_wider_than_an_unwrapped_box_is_detected_and_repaired(self):
+        d, box = self.raw_box("none")
+        textbox.normalize(box)
+        width, box.width = box.width, Inches(1)
+        d.save(self.source)
+        self.assertTrue(any("폭보다" in m for m in check_deck.check(self.source)[1]))
+        textbox.repair(self.source, self.output)
+        self.assertAlmostEqual(Presentation(self.output).slides[0].shapes[-1].width, width, delta=2)
+        self.assertEqual(textbox.check(self.output), [])
+
+    def test_text_in_an_invisible_shape_is_repaired_without_changing_color(self):
+        d = Deck()
+        s = d.slide("시험")
+        for visible in (False, True):
+            box = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(1), Inches(2 + 2 * visible), Inches(5), Inches(1))
+            box.text_frame.text = "도형에 넣은 글"
+            box.text_frame.paragraphs[0].runs[0].font.size = Pt(16)
+            if not visible:
+                box.fill.background()
+                box.line.fill.background()
+        d.save(self.source)
+        self.assertEqual(textbox.repair(self.source, self.output)["글상자"], 1)
+        _, hidden, visible = Presentation(self.output).slides[0].shapes
+        self.assertIn('<a:schemeClr val="lt1"/>', hidden._element.xml)  # set by the shape style before
+        self.assertNotIn("p:style", hidden._element.xml)
+        self.assertIn("p:style", visible._element.xml)
+
+    def test_repair_keeps_rotated_text_in_place(self):
+        d, box = self.raw_box()
+        box.rotation = 270
+        # The text strip is centered in the box, so the box center is where the text is seen.
+        center = box.left + box.width / 2, box.top + box.height / 2
+        d.save(self.source)
+        textbox.repair(self.source, self.output)
+        saved = Presentation(self.output).slides[0].shapes[-1]
+        self.assertAlmostEqual(saved.left + saved.width / 2, center[0], delta=2)
+        self.assertAlmostEqual(saved.top + saved.height / 2, center[1], delta=2)
+        d, box = self.raw_box()
+        textbox.body_pr(box).set("anchor", "t")
+        textbox.normalize(box)
+        box.rotation = 90  # The first line is now at the right edge of the visible box.
+        edge = box.left + box.width / 2 + box.height / 2
+        d.replace_text(box, "첫째\n둘째\n셋째\n넷째")
+        self.assertAlmostEqual(box.left + box.width / 2 + box.height / 2, edge, delta=2)
+
+    def test_line_breaks_notes_after_a_gap_and_nested_marks_are_kept(self):
+        d = Deck()
+        s = d.slide("시험")
+        d.table(s, [["지난 논의", "값"], ["첫째\n둘째", "1.2"], ["셋째", ""]], y=4)
+        cell = s.shapes[-1].table.cell(1, 0)
+        self.assertEqual([t.text for t in cell._tc.iter(textbox.qn("a:t"))], ["첫째", "둘째"])
+        self.assertIn("<a:br", cell._tc.xml)
+        d.text(s, "> 먼저 나온 부연\n- 항목\n\n> 표본 3개\n=> **EAD_{ACT} 감소**")
+        box = s.shapes[-1]
+        self.assertEqual(box.text_frame.text, "→ 먼저 나온 부연\n항목\v→ 표본 3개\n\nEADACT 감소")
+        runs = box.text_frame.paragraphs[-1].runs
+        self.assertEqual([(r.text, r.font.bold, r._r.rPr.get("baseline")) for r in runs],
+                         [("EAD", True, None), ("ACT", True, "-25000"), (" 감소", True, None)])
+        d.save(self.output)
+        self.assertEqual(check_deck.check(self.output), ([], []))
+
+    def test_objects_outside_the_slide_and_growing_tables_are_reported(self):
+        picture = str(self.root / "picture.png")
+        Image.new("RGB", (80, 40), "red").save(picture)
+        rows = [["조건", "값"], ["A", "1"]]
+
+        def tall(d, s):
+            d.table(s, rows, y=6)
+            s.shapes[-1].table.cell(1, 0).text_frame.text = "행을 늘리는 긴 설명 " * 60
+
+        for name, build, level, message in (
+                ("picture", lambda d, s: d.picture(s, picture, 9, 1, w=8), 0, "화면 밖"),
+                ("table", lambda d, s: d.table(s, rows * 15), 0, "화면 밖"),
+                ("overlap", lambda d, s: (d.table(s, rows, y=1), d.picture(s, picture, 1, 1, w=3)), 1, "겹침"),
+                ("tall", tall, 1, "표 넘침"),
+                ("small", lambda d, s: d.table(s, rows, size=6), 1, "[6.0]")):
+            with self.subTest(name):
+                d = Deck()
+                build(d, d.slide("시험"))
+                d.save(self.root / f"{name}.pptx")
+                self.assertTrue(any(message in m for m in check_deck.check(self.root / f"{name}.pptx")[level]))
+        d = Deck()
+        d.text(d.slide("두 줄을 넘는 매우 긴 제목 " * 12), "본문")
+        d.save(self.source)
+        self.assertTrue(any("제목" in m and "겹침" in m for m in check_deck.check(self.source)[1]))

@@ -9,6 +9,7 @@ from matplotlib.patches import Rectangle
 import numpy as np
 from PIL import Image
 import paper_style as paper
+from venue_specs import width as venue_width
 
 COLORS = ["#0072B2","#008569","#8356A2","#966700","#4D6472","#B84F8B"]
 MARKERS = ["o","s","^","D","v","P"]
@@ -99,6 +100,9 @@ def quantitative(c,w):
         series=p["series"]
         check(series and len({s["name"] for s in series})==len(series),"Empty or duplicate series")
         check(kind!="delta" or len(series)==1,"Use one delta series")
+        for s in series:
+            check(kind=="bar" or "err" not in s,"err applies to bar. Give a line lo, hi and interval")
+            check(kind not in ("bar","delta","scatter","ecdf") or not {"lo","hi"} & set(s),"lo and hi apply to line, roc and pr")
         ax.set_axisbelow(True)
         if d:
             for side,spine in ax.spines.items():
@@ -200,6 +204,8 @@ def quantitative(c,w):
                 limits=bounds(p[axis+"lim"])
                 if (kind,axis) in (("bar","y"),("delta","x")):
                     check(limits[0]<=0<=limits[1],"Bars must include zero")
+                    ends=np.concatenate([array(s["y"])+sign*np.asarray(s.get("err",0)) for s in series for sign in (-1,1)])
+                    check(limits[0]<=min(ends) and max(ends)<=limits[1],f"{axis}lim cuts off a bar or its error")
                 getattr(ax,"set_"+axis+"lim")(limits)
             if p.get(axis+"log"):
                 check(kind not in ("bar","delta") and getattr(ax.dataLim,axis+"min")>0,"Log requires positive data")
@@ -287,6 +293,10 @@ def grid(c,w,base):
         if roi:
             x,y,dx,dy=roi
             check(all(type(v)==int for v in roi) and 0<=x<x+dx<=b and 0<=y<y+dy<=h,"Invalid ROI")
+        if "gray_range" in c:
+            low,high=bounds(c["gray_range"])
+            if any(a is not None and a.ndim==2 and (a.min()<low or a.max()>high) for a,_ in cells):
+                print("Warning: grayscale values outside gray_range in row",r.get("id",len(ratios)+1),file=sys.stderr)
         content.append((cells,roi,False))
         ratios.append(h/b)
         if roi:
@@ -322,15 +332,18 @@ def grid(c,w,base):
                 x,y,dx,dy=roi
             def crop(v):
                 return v[y:y+dy,x:x+dx] if zoom else v
+            # Nearest shows real pixels when enlarging but drops thin lines and defects when shrinking.
+            shrinks=(dx if zoom else b)>cellw*c.get("dpi",300)
+            interpolation="antialiased" if shrinks else "nearest"
             if a is not None:
                 if a.ndim==2:
                     check("gray_range" in c,"Set gray_range for grayscale images or masks")
-                    ax.imshow(crop(a),cmap="gray",norm=Normalize(*bounds(c["gray_range"])),interpolation="nearest")
+                    ax.imshow(crop(a),cmap="gray",norm=Normalize(*bounds(c["gray_range"])),interpolation=interpolation)
                 else:
                     check(a.dtype==np.uint8 or (a.min()>=0 and a.max()<=1),"Use uint8 RGB or floats in [0,1]")
-                    ax.imshow(crop(a),interpolation="nearest")
+                    ax.imshow(crop(a),interpolation=interpolation)
             if m is not None:
-                ax.imshow(crop(m),norm=norm,cmap=c.get("cmap","viridis"),interpolation="nearest",
+                ax.imshow(crop(m),norm=norm,cmap=c.get("cmap","viridis"),interpolation=interpolation,
                           alpha=c.get("alpha",.65) if a is not None else 1.)
             if roi and not zoom:
                 for color,lw in [("black",1.35),(d.get("roi_color","#FFDD55"),.75)]:
@@ -349,7 +362,7 @@ def render(spec,out):
         allowed={"style","font","colors","order","highlight","design","legend","venue","width","height","size","cols","dpi","cmap","alpha"}
         check(set(theme)<=allowed,"Theme may contain only design settings")
         c={**theme,**c,"design":{**theme.get("design",{}),**c.get("design",{})}}
-    w=c.get("width",paper.width(c.get("venue","icml"),full=c.get("size","double")=="double"))
+    w=c["width"] if "width" in c else venue_width(c.get("venue","two-column"),"full" if c.get("size","double")=="double" else "column")
     check(("panels" in c)!=("rows" in c),"Choose panels or rows")
     c=resolve(c)
     c.pop("theme",None)
