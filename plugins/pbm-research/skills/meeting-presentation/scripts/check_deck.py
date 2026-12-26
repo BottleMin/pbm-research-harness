@@ -2,6 +2,7 @@
 [수정]은 규칙 위반, [확인]은 눈으로 판단할 항목이다. 위반이 있으면 종료 코드 1."""
 import argparse
 import re
+from types import SimpleNamespace
 from pptx import Presentation
 from pptx.oxml.ns import qn
 if __package__:
@@ -36,6 +37,29 @@ def est_height(sh, w):
         return 0  # 세로쓰기는 저장된 상자 높이를 쓴다
     l, tp, rr, b = textbox.insets(textbox.body_pr(sh))
     return (textbox.text_height(sh, w * 914400 - l - rr) + tp + b) / 914400
+
+
+def table_height(table):
+    """글에 밀려 늘어난 행까지 더한 표 높이(인치). 편집기는 파일에 적힌 행 높이보다 글을 우선한다."""
+    total = 0
+    for row in table.rows:
+        need = row.height
+        for j, cell in enumerate(row.cells):
+            if cell.is_spanned or cell.span_height > 1 or not cell.text_frame.text.strip():
+                continue
+            width = sum(table.columns[k].width for k in range(j, j + cell.span_width))
+            text = SimpleNamespace(_element=cell._tc, text_frame=cell.text_frame)
+            need = max(need, textbox.text_height(text, width - cell.margin_left - cell.margin_right)
+                       + cell.margin_top + cell.margin_bottom)
+        total += need
+    return total / 914400
+
+
+def outside(sh, g, width, height, tolerance):
+    x, y, w, h = g
+    if round(getattr(sh, "rotation", 0) / 90) % 2:  # 옆으로 누운 개체는 보이는 폭과 높이가 바뀐다
+        x, y, w, h = x + (w - h) / 2, y + (h - w) / 2, h, w
+    return min(x, y) < -tolerance or x + w > width + tolerance or y + h > height + tolerance
 
 
 def has_notes(slide):
@@ -80,6 +104,9 @@ def check(path):
                 F("그룹 배율이 남아 글과 상자가 어긋남 → textbox.py repair")
         for sh, g in leaves(s.shapes):
             title = s.shapes.title is not None and sh.shape_id == s.shapes.title.shape_id
+            text = sh.text_frame.text.strip()[:14] if getattr(sh, "has_text_frame", False) else ""
+            if not cover and outside(sh, g, width, height, 0.01 if text else 0.05):
+                F(f"글 '{text}' 상자가 화면 밖" if text else f"개체 {sh.shape_id} '{sh.name}' 화면 밖")
             if getattr(sh, "has_table", False) and sh.has_table:
                 rows = [[c for c in r.cells] for r in sh.table.rows]
                 for cell in (c for row in rows for c in row):
@@ -94,7 +121,12 @@ def check(path):
                     if col and all(NUM.match(c.text) for c in col):
                         if any(p.alignment is None or int(p.alignment) != 2 for c in col for p in c.text_frame.paragraphs):
                             F(f"표 숫자 열 '{rows[0][j].text}' 가운데 정렬 아님")
-                boxes.append(("표", g, False))
+                small = {r.font.size.pt for row in rows for c in row for p in c.text_frame.paragraphs
+                         for r in p.runs if r.font.size and r.font.size.pt < min(OK_SIZE)}
+                if small:
+                    K(f"표 글자 크기 {sorted(small)} 작음")
+                g = g[:3] + [max(g[3], table_height(sh.table))]
+                boxes.append(("표", g, True))
             elif sh.has_text_frame and sh.text_frame.text.strip():
                 if not title:
                     ntext += 1
@@ -108,12 +140,9 @@ def check(path):
                         issues = textbox.format_problems(sh)
                         if issues:
                             K(f"{label} 편집 서식 확인 ({', '.join(issues)})")
-                        warning = textbox.height_warning(sh)
-                        if warning:
+                        for warning in textbox.size_warnings(sh):
                             K(f"{label} {warning}")
                     if not cover:
-                        if g[0] < -0.01 or g[1] < -0.01 or g[1] + g[3] > height + 0.01 or g[0] + g[2] > width + 0.01:
-                            F(f"글 '{sh.text_frame.text.strip()[:14]}' 상자가 화면 밖")
                         g = g[:3] + [max(g[3] if textbox.is_vertical(sh) or "spAutoFit" not in sh._element.xml else 0, est_height(sh, g[2]))]
                     x = sh._element.xml
                     cols = set(re.findall(r'<a:rPr[^>]*>\s*<a:solidFill>\s*<a:srgbClr val="(\w+)"', x)) - {"000000"}
@@ -121,6 +150,8 @@ def check(path):
                         F(f"색 글자 {sorted(cols)}")
                     if "<a:highlight>" in x:
                         F("형광펜 강조 (굵게 또는 F2F2F2 상자로)")
+                elif not cover:
+                    g = g[:3] + [max(g[3], est_height(sh, g[2]))]
                 boxes.append((("제목" if title else "글 '" + sh.text_frame.text.strip()[:14] + "'"), g, True))
             elif sh.shape_type == 13 or "graphicFrame" in sh._element.tag or sh.shape_type == 16:
                 boxes.append(("그림", g, False))

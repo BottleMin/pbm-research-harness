@@ -91,7 +91,8 @@ class Setup(unittest.TestCase):
         self.setup("claude", check=True)
         self.assertNotEqual(skill.read_text(), "changed")
 
-    def test_outdated_plugin_from_elsewhere_is_reported(self):
+    def elsewhere(self, version=None):
+        """Register a marketplace that setup.sh does not own. Return a runner for claude plugin commands."""
         self.setup("claude", check=True, success=False)  # skips when Claude is missing
         other = self.home / "other"
         shutil.copytree(REPO / "plugins", other / "plugins", ignore=shutil.ignore_patterns("__pycache__"))
@@ -99,12 +100,37 @@ class Setup(unittest.TestCase):
         market = other / ".claude-plugin/marketplace.json"
         market.write_text(market.read_text().replace('"name": "pbm-research",', '"name": "other",', 1))
         manifest = other / "plugins/pbm-research/.claude-plugin/plugin.json"
-        current = manifest.read_text()
-        manifest.write_text(re.sub(r'"version": "[^"]+"', '"version": "0.0.1"', current))
+        if version:
+            manifest.write_text(re.sub(r'"version": "[^"]+"', f'"version": "{version}"', manifest.read_text()))
         env = {**os.environ, "HOME": str(self.home)}
         env.pop("CLAUDE_CONFIG_DIR", None)
-        for args in (["marketplace", "add", str(other)], ["install", "pbm-research@other"]):
+
+        def plugin(*args):
             subprocess.run(["claude", "plugin", *args], env=env, check=True, capture_output=True, timeout=60)
+        plugin("marketplace", "add", str(other))
+        return plugin
+
+    def test_disabled_plugin_from_elsewhere_is_not_reported_as_ready(self):
+        plugin = self.elsewhere()
+        plugin("install", "pbm-research@other")
+        self.setup("claude")
+        self.assertIn("SKIP Claude plugin", self.setup("claude", check=True))
+        plugin("disable", "pbm-research@other", "--scope", "user")
+        self.assertIn("DISABLED", self.setup("claude", check=True, success=False))
+        self.assertIn("DISABLED Claude plugin", self.setup("claude"))
+
+    def test_marketplace_from_elsewhere_without_the_plugin_is_reported(self):
+        plugin = self.elsewhere()
+        plugin("marketplace", "remove", "other")
+        market = self.home / "other/.claude-plugin/marketplace.json"
+        market.write_text(market.read_text().replace('"name": "other",', '"name": "pbm-research",', 1))
+        plugin("marketplace", "add", str(self.home / "other"))
+        self.assertIn("MISSING Claude plugin", self.setup("claude"))
+        self.assertIn("MISSING", self.setup("claude", check=True, success=False))
+
+    def test_outdated_plugin_from_elsewhere_is_reported(self):
+        plugin = self.elsewhere("0.0.1")
+        plugin("install", "pbm-research@other")
         output = self.setup("claude")
         self.assertIn("OUTDATED Claude plugin, managed elsewhere: pbm-research@other 0.0.1", output)
         self.assertIn("OK Claude instructions", output)

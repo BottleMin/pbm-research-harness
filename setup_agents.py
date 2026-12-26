@@ -77,10 +77,12 @@ def claude_plugin(check):
     if elsewhere or (market and not ours):
         # An account or GitHub install already provides the skills. A second copy would compete with it.
         found = ", ".join(f"{p['id']} {p['version']}" for p in elsewhere) or f"marketplace {MARKET}"
-        outdated = any(p["version"] != version for p in elsewhere)
-        if check and outdated:
-            raise ValueError(f"plugin managed elsewhere: {found}, expected {version}")
-        print(f"{'OUTDATED' if outdated else 'SKIP'} Claude plugin, managed elsewhere: {found}, repository has {version}")
+        enabled = [p for p in plugins if p["enabled"]]
+        status = ("MISSING" if not plugins else "DISABLED" if not enabled
+                  else "OUTDATED" if any(p["version"] != version for p in enabled) else "SKIP")
+        if check and status != "SKIP":
+            raise ValueError(f"{status} plugin managed elsewhere: {found}, expected {version}")
+        print(f"{status} Claude plugin, managed elsewhere: {found}, repository has {version}")
         return
     install.check_links(SOURCE)
     if SOURCE.exists() and not (SOURCE / INDEX).is_file():

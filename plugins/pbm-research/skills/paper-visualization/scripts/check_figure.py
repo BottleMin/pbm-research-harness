@@ -4,7 +4,8 @@ check_figure.py — pre-submission checks for a figure PDF/PNG.
     python check_figure.py figures/ablation.png --venue icml --span column
     python check_figure.py figures/*.pdf --venue cvpr --span full
 
-PNG checks decode the pixels, reject uniform output on white and check print resolution.
+PNG checks decode the pixels, reject uniform output on white, and compare the print resolution
+and the designed width (pixels / stored dpi) with the venue. Text shrinks with the figure.
 Verify the plotted values against the source separately.
 
 PDF checks:
@@ -166,6 +167,14 @@ def images(pdf):
         return None
 
 
+def _scale_result(w, h, target, scale, venue, span):
+    status = OK if 0.97 <= scale <= 1.03 else (WARN if 0.85 <= scale <= 1.15 else FAIL)
+    return status, (f"size {w:.2f} x {h:.2f} in; {venue} {span} width = {target:.2f} in "
+                    f"-> LaTeX scales by {scale:.2f}"
+                    + ("" if status == OK else "  (re-create the figure at the target width "
+                                               "instead of letting LaTeX rescale it)"))
+
+
 def check_pdf(pdf, venue, span, min_pt, scale_override=None):
     res = []
     try:
@@ -180,11 +189,7 @@ def check_pdf(pdf, venue, span, min_pt, scale_override=None):
     scale = 1.0
     if w and target:
         scale = scale_override or target / w
-        status = OK if 0.97 <= scale <= 1.03 else (WARN if 0.85 <= scale <= 1.15 else FAIL)
-        res.append((status, f"size {w:.2f} x {h:.2f} in; {venue} {span} width = {target:.2f} in "
-                            f"-> LaTeX scales by {scale:.2f}"
-                            + ("" if status == OK else "  (re-create the figure at the target width "
-                                                       "instead of letting LaTeX rescale it)")))
+        res.append(_scale_result(w, h, target, scale, venue, span))
     elif w:
         res.append((OK, f"size {w:.2f} x {h:.2f} in"))
 
@@ -249,6 +254,7 @@ def check_png(png, venue, span):
     try:
         with Image.open(png, formats=["PNG"]) as im:
             width, height = im.size
+            dpi = im.info.get("dpi", (0, 0))[0]
             im.load()
             # Transparent pixels may carry different RGB values but print identically.
             if "A" in im.getbands() or "transparency" in im.info:
@@ -273,6 +279,10 @@ def check_png(png, venue, span):
         adequate = width >= int(300 * target)
         res.append((OK if adequate else WARN, f"{ppi:.2f} ppi at {target:.2f} in print width"
                     + ("" if adequate else " (prefer >= 300 ppi)")))
+        if dpi > 97:  # 72 and 96 are screen defaults, not a designed print size.
+            res.append(_scale_result(width / dpi, height / dpi, target, target * dpi / width, venue, span))
+        else:
+            res.append((SKIP, "no print dpi stored, so text size cannot be judged. View the PNG at the printed width"))
     return res
 
 

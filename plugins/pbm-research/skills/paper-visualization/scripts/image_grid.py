@@ -121,17 +121,17 @@ def _crop(im: Image.Image, box) -> Image.Image:
                     int(round((x + bw) * W)), int(round((y + bh) * H))))
 
 
-def _enlarge(im: Image.Image, target_px: int, resample: str) -> Image.Image:
+def _enlarge(im: Image.Image, width_px: int, resample: str) -> Image.Image:
     method = {"nearest": Image.NEAREST, "lanczos": Image.LANCZOS, "bicubic": Image.BICUBIC}[resample]
-    k = max(1, int(np.ceil(target_px / max(im.size))))
-    return im.resize((im.size[0] * k, im.size[1] * k), method) if k > 1 else im
+    k = int(np.ceil(width_px / im.size[0]))
+    return im.resize((im.size[0] * k, im.size[1] * k), method) if k > 1 else _downsample(im, width_px)
 
 
-def _downsample(im: Image.Image, max_px: int) -> Image.Image:
-    if max(im.size) <= max_px:
+def _downsample(im: Image.Image, width_px: int) -> Image.Image:
+    """Average down to the printed width. Dropping pixels instead would lose thin lines and defects."""
+    if im.size[0] <= width_px:
         return im
-    s = max_px / max(im.size)
-    return im.resize((max(1, int(im.size[0] * s)), max(1, int(im.size[1] * s))), Image.LANCZOS)
+    return im.resize((max(1, width_px), max(1, int(im.size[1] * width_px / im.size[0]))), Image.LANCZOS)
 
 
 def _show(ax, im: Image.Image):
@@ -142,12 +142,27 @@ def _show(ax, im: Image.Image):
 
 
 # ----------------------------------------------------------------------------- layout
+def _check_layout(rows, col_labels, row_labels, boxes):
+    """Reject input that would silently put a label or box on the wrong image."""
+    nc = len(rows[0])
+    if any(len(r) != nc for r in rows):
+        raise ValueError(f"every row needs the same number of images, got {[len(r) for r in rows]}")
+    if col_labels and len(col_labels) != nc:
+        raise ValueError(f"{len(col_labels)} column labels for {nc} columns")
+    if row_labels and len(row_labels) != len(rows):
+        raise ValueError(f"{len(row_labels)} row labels for {len(rows)} rows")
+    for box in boxes:
+        x, y, w, h = box
+        if min(x, y) < 0 or min(w, h) <= 0 or max(x + w, y + h) > 1 + 1e-6:
+            raise ValueError(f"box {box} must be (x, y, w, h) in fractions inside the image")
+
+
 def make_grid(rows: Sequence[Sequence], col_labels: Sequence[str] | None = None,
               row_labels: Sequence[str] | None = None, zooms=None,
               venue: str = "cvpr", span="full", ours: str | Sequence[str] = "Ours",
               zoom_mode: str = "inset", zoom_frac: float = 0.42, zoom_corner: str = "auto",
               zoom_resample: str = "nearest", label_pos: str = "bottom", gap_pt: float = 1.5,
-              ref_col: int | None = None, fontsize: float = 8, dpi: int = 450,
+              ref_col: int | None = None, fontsize: float = 8, dpi: int = 300,
               box_lw: float = 0.8, upscale_resample: str = "nearest",
               out: str | None = None, formats=("png",)):
     """Build the grid and (optionally) save it. Returns the matplotlib Figure.
@@ -158,12 +173,11 @@ def make_grid(rows: Sequence[Sequence], col_labels: Sequence[str] | None = None,
     zoom_mode  : 'inset' (enlarged crop in a corner of each image) or 'below'
                  (crops in a strip under each image; best for 2+ boxes or fine detail).
     ref_col    : column whose size all others are aligned to (default: last = usually GT).
-    dpi        : print resolution used to cap embedded pixels.
+    dpi        : print resolution of the embedded images and of the saved file.
     upscale_resample : how images smaller than the reference (LR inputs) are enlarged.
     """
     fs.setup(venue, fontsize=fontsize)
     nr, nc = len(rows), len(rows[0])
-    assert all(len(r) == nc for r in rows), "every row needs the same number of images"
     ours_set = {ours} if isinstance(ours, str) else set(ours)
     ref_col = nc - 1 if ref_col is None else ref_col
 
@@ -176,6 +190,7 @@ def make_grid(rows: Sequence[Sequence], col_labels: Sequence[str] | None = None,
         zooms = [list(map(tuple, zooms)) for _ in range(nr)]   # same boxes for all rows
     zooms = [[tuple(b) for b in rz] for rz in zooms]
     assert len(zooms) == nr, "zooms must be one list per row (or one list for all rows)"
+    _check_layout(rows, col_labels, row_labels, [b for rz in zooms for b in rz])
 
     # ---------- geometry (inches)
     W = fs.width(venue, span)
@@ -266,7 +281,7 @@ def make_grid(rows: Sequence[Sequence], col_labels: Sequence[str] | None = None,
                      fontweight="bold" if lab in ours_set else "normal")
 
     if out:
-        fs.save(fig, out, formats=formats)
+        fs.save(fig, out, formats=formats, dpi=dpi)
     return fig
 
 
@@ -275,7 +290,7 @@ def make_crop_grid(rows: Sequence[Sequence], boxes, col_labels: Sequence[str] | 
                    row_labels: Sequence[str] | None = None, cell_captions=None,
                    venue: str = "cvpr", span="full", ours: str | Sequence[str] = "Ours",
                    zoom_resample: str = "nearest", gap_pt: float = 1.5, ref_gap_pt: float = 5,
-                   fontsize: float = 8, dpi: int = 450, box_lw: float = 0.9,
+                   fontsize: float = 8, dpi: int = 300, box_lw: float = 0.9,
                    box_color: str = BOX_COLORS[0], upscale_resample: str = "nearest",
                    out: str | None = None, formats=("png",)):
     """Compact 'reference + crops' layout, common in restoration/SR papers:
@@ -300,6 +315,9 @@ def make_crop_grid(rows: Sequence[Sequence], boxes, col_labels: Sequence[str] | 
     if len(boxes) == 4 and isinstance(boxes[0], (int, float)):
         boxes = [tuple(boxes)] * nr
     assert len(boxes) == nr, "give one box per row, or one box for all rows"
+    _check_layout(rows, col_labels, row_labels, boxes)
+    if cell_captions and [len(r) for r in cell_captions] != [nc] * nr:
+        raise ValueError(f"cell_captions must give {nc} captions for each of the {nr} rows")
 
     W = fs.width(venue, span)
     gap, rgap = gap_pt / 72, ref_gap_pt / 72
@@ -320,16 +338,28 @@ def make_crop_grid(rows: Sequence[Sequence], boxes, col_labels: Sequence[str] | 
         h = (W - rlab_w - rgap - (nc - 1) * gap) / (ar_ref + nc * ar_box)
         geo.append((h, h * ar_ref, h * ar_box))
 
-    H = lab_h + sum(g[0] + cap_h for g in geo) + gap * (nr - 1)
+    # Rows with different aspects put their columns at different x, so one header cannot label them all.
+    starts = [[ref_w, *(ref_w + c * (crop_w + gap) for c in range(nc))] for _, ref_w, crop_w in geo]
+    header_every_row = any(abs(a - b) > 1 / 72 for row in starts for a, b in zip(row, starts[0]))
+    H = lab_h * (nr if header_every_row else 1) + sum(g[0] + cap_h for g in geo) + gap * (nr - 1)
     fig = plt.figure(figsize=(W, H))
     fig.set_layout_engine("none")
 
     def frac(x, y, w, h):
         return [x / W, 1 - (y + h) / H, w / W, h / H]
 
-    y = lab_h
+    y = 0.0
     for r in range(nr):
         h, ref_w, crop_w = geo[r]
+        if lab_h and (r == 0 or header_every_row):
+            ly = 1 - (y + lab_h * 0.5) / H
+            if ref_label:
+                fig.text((rlab_w + ref_w / 2) / W, ly, ref_label, ha="center", va="center")
+            for c, lab in enumerate(col_labels or []):
+                x = rlab_w + ref_w + rgap + c * (crop_w + gap) + crop_w / 2
+                fig.text(x / W, ly, lab, ha="center", va="center",
+                         fontweight="bold" if lab in ours_set else "normal")
+            y += lab_h
         b = boxes[r]
         ref = loaded[r][ref_col]
         shown = _downsample(ref, int(ref_w * dpi))
@@ -353,16 +383,8 @@ def make_crop_grid(rows: Sequence[Sequence], boxes, col_labels: Sequence[str] | 
                      ha="center", va="center", fontsize=fontsize)
         y += h + cap_h + gap
 
-    if lab_h:
-        ly = 1 - (lab_h * 0.5) / H
-        if ref_label:
-            fig.text((rlab_w + geo[0][1] / 2) / W, ly, ref_label, ha="center", va="center")
-        for c, lab in enumerate(col_labels or []):
-            x = rlab_w + geo[0][1] + rgap + c * (geo[0][2] + gap) + geo[0][2] / 2
-            fig.text(x / W, ly, lab, ha="center", va="center",
-                     fontweight="bold" if lab in ours_set else "normal")
     if out:
-        fs.save(fig, out, formats=formats)
+        fs.save(fig, out, formats=formats, dpi=dpi)
     return fig
 
 
@@ -389,12 +411,13 @@ def main(argv=None):
     p.add_argument("--venue", default="cvpr"); p.add_argument("--span", default="full")
     p.add_argument("--label-pos", default="bottom", choices=["top", "bottom"])
     p.add_argument("--fontsize", type=float, default=8)
-    p.add_argument("--dpi", type=int, default=450)
+    p.add_argument("--dpi", type=int, default=300)
     p.add_argument("--out", default="figures/qualitative")
     a = p.parse_args(argv)
 
     if a.spec:
-        spec = json.load(open(a.spec))
+        with open(a.spec, encoding="utf-8") as f:
+            spec = json.load(f)
         base = os.path.dirname(os.path.abspath(a.spec))
         row_specs = spec.pop("rows")
         rows = [[os.path.join(base, im) for im in r["images"]] for r in row_specs]

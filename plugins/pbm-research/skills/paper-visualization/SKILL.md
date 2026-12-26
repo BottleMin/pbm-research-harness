@@ -29,6 +29,6 @@ description: Write or revise reproducible ML/CV figure code and publication-read
 
 ## Verify and deliver
 
-Run `python scripts/check_figure.py figure.png --venue cvpr --span column` with the actual output file, venue and span. Use measured widths when the manuscript differs. The PNG check detects unreadable or uniform images and checks resolution. Axes alone can pass. Verify that the exported figure shows the requested series or crops and compare representative and extreme values with the source. Inspect at print size for clipping, overlaps, contrast, legend mapping and ROI alignment. Investigate warnings and disclose skipped checks. Fix failures, rerender and recheck.
+Run `python scripts/check_figure.py figure.png --venue cvpr --span column` with the actual output file, venue and span. Use measured widths when the manuscript differs. The PNG check detects unreadable or uniform images, low resolution and a designed width that LaTeX would rescale. Axes alone can pass. Verify that the exported figure shows the requested series or crops and compare representative and extreme values with the source. Inspect at print size for clipping, overlaps, contrast, legend mapping and ROI alignment. Investigate warnings and disclose skipped checks. Fix failures, rerender and recheck.
 
 Deliver the requested files, regeneration command and any assumptions. For manuscript placement include a short caption and LaTeX snippet when useful. For code-only requests test in temporary storage and return the code and usage.
