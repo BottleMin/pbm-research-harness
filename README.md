@@ -173,7 +173,7 @@ bash install.sh --check
 ```
 
 - 스크립트는 `${CODEX_HOME:-$HOME/.codex}/pbm-research-source`에 마켓플레이스 원본을 보관하고 Codex CLI로 `pbm-research@pbm-research-codex`를 등록합니다. 설치에 사용한 Git 사본을 옮겨도 됩니다.
-- 플러그인 검증 후 `~/.agents/skills`와 `${CODEX_HOME:-$HOME/.codex}/skills`에서 아래 8개 스킬과 이전 스킬 `codex-settings-update`, `paper-writing`, `project-management`의 개별 설치본을 각각 검색 경로 밖의 `pbm-backup-*` 폴더로 옮깁니다. 양쪽에 있으면 둘 다 보존합니다. 출력된 경로에서 로컬 변경을 확인하세요.
+- 플러그인 검증 후 `~/.agents/skills`와 `${CODEX_HOME:-$HOME/.codex}/skills`에서 아래 8개 스킬과 이전 스킬 `research-partner`, `codex-settings-update`, `paper-writing`, `project-management`의 개별 설치본을 각각 검색 경로 밖의 `pbm-backup-*` 폴더로 옮깁니다. 양쪽에 있으면 둘 다 보존합니다. 출력된 경로에서 로컬 변경을 확인하세요.
 - 같은 버전이어도 파일이 바뀌면 갱신합니다. Python 캐시는 비교에서 제외합니다. 대상 내부의 끊어진 링크와 캐시 안의 링크를 포함한 심볼릭 링크, 다른 경로의 동명 마켓플레이스 등 충돌이 있으면 중단합니다.
 - `--check`는 설치 없이 검사하고 불일치 시 종료 코드 1을 반환합니다. 단일 플러그인으로 관리하므로 이전 `--project-only` 옵션은 제거했습니다.
 
@@ -218,7 +218,7 @@ python /path/to/pbm-research-harness/run.py goal-md "memo.md를 goal.md로 정�
 ```
 
 ```bash
-python /path/to/pbm-research-harness/run.py research-partner "다음에 뭘 해야 할까?" --agent codex -- --model MODEL
+python /path/to/pbm-research-harness/run.py research-ideation "다음에 뭘 해야 할까?" --agent codex -- --model MODEL
 ```
 
 스킬 이름을 직접 지정하고 `AGENTS.md`, 스킬 본문, 요청을 같은 프롬프트로 전달합니다. 스킬의 참고 문서와 스크립트는 실행하는 동안만 작업 폴더에 둡니다. `--` 뒤의 인자는 에이전트 명령에 그대로 붙습니다. 60분 안에 끝나지 않으면 에이전트를 멈추고 오류로 끝납니다. 긴 작업에는 `--timeout 180`처럼 분 단위로 늘립니다. 모델의 답 자체와 각 에이전트가 따로 읽는 개인 설정까지 같아지지는 않습니다.
@@ -249,11 +249,13 @@ python evals/run.py --agent codex --out ../eval-codex
 
 ## 스킬과 자동 호출
 
+1.12.0부터 `research-partner`의 이름은 `research-ideation`입니다. GitHub로 연결한 경우 플러그인을 갱신하고 [전역 지침](#전역-지침-업데이트)의 호출 이름도 바꾸세요. 기존 `run.py` 명령과 직접 호출에는 새 이름을 사용합니다.
+
 아래 직접 호출 이름은 Codex 기준입니다. Claude Code에서는 `/pbm-research:goal-md`처럼 부릅니다.
 
 Codex에서는 새 세션의 `/skills`에서 아래 8개를 확인합니다. 기존 `$interview-me`는 독립적으로 유지됩니다. 초기화는 직접 호출할 때만 실행하고 나머지 7개는 요청에 따라 자동 선택될 수 있습니다.
 
-Codex 0.176부터는 스킬의 설명을 빼고 이름만 모델에 보여 줍니다. 이름만으로 용도를 알기 어려운 `research-partner`와 `writing-style`은 전역 지침인 `AGENTS.md`에서 언제 읽을지 알려 줍니다. 플러그인만 설치하고 이 지침을 적용하지 않았다면 직접 호출하거나, `~/.codex/config.toml`의 `[features]`에 `omit_skill_descriptions = false`를 넣어 설명을 다시 표시하세요. 이 설정은 다른 스킬의 설명도 모두 표시합니다. [Codex 스킬 문서](https://learn.chatgpt.com/docs/build-skills.md)
+Codex 0.176부터는 스킬의 설명을 빼고 이름만 모델에 보여 줍니다. `research-ideation`과 `writing-style`은 전역 지침인 `AGENTS.md`에서 언제 읽을지 알려 줍니다. 플러그인만 설치하고 이 지침을 적용하지 않았다면 직접 호출하거나, `~/.codex/config.toml`의 `[features]`에 `omit_skill_descriptions = false`를 넣어 설명을 다시 표시하세요. 이 설정은 다른 스킬의 설명도 모두 표시합니다. [Codex 스킬 문서](https://learn.chatgpt.com/docs/build-skills.md)
 
 | 직접 호출 | 용도 |
 | --- | --- |
@@ -264,6 +266,6 @@ Codex 0.176부터는 스킬의 설명을 빼고 이름만 모델에 보여 줍�
 | [`$pbm-research:meeting-presentation`](plugins/pbm-research/skills/meeting-presentation/SKILL.md) | 미팅용 슬라이드 작성·리디자인만 해당. 회의록, 보고서, 단순 검토 제외 |
 | [`$pbm-research:writing-style`](plugins/pbm-research/skills/writing-style/SKILL.md) | 두괄식 실험 문서 작성 |
 | [`$pbm-research:goal-md`](plugins/pbm-research/skills/goal-md/SKILL.md) | 컨셉, 목표, 시스템 입출력, 분석 방법을 한 화면의 `goal.md`로 정리하고 분석에서 정할 것을 질문 |
-| [`$pbm-research:research-partner`](plugins/pbm-research/skills/research-partner/SKILL.md) | 아이디어와 의견을 자유롭게 주고받으며 새 연구 방향과 다음 실험을 함께 찾기 |
+| [`$pbm-research:research-ideation`](plugins/pbm-research/skills/research-ideation/SKILL.md) | 아이디어와 의견을 자유롭게 주고받으며 새 연구 방향과 다음 실험을 함께 찾기 |
 
-아이디어를 요청하거나 “나는 이렇게 생각해”처럼 의견을 꺼낼 때, 다음 실험을 고민할 때는 `research-partner`가 적합합니다. 이미 정한 실험을 실행하거나 결과를 그림으로 만드는 작업만 요청하면 적용하지 않습니다.
+아이디어를 요청하거나 “나는 이렇게 생각해”처럼 의견을 꺼낼 때, 다음 실험을 고민할 때는 `research-ideation`이 적합합니다. 이미 정한 실험을 실행하거나 결과를 그림으로 만드는 작업만 요청하면 적용하지 않습니다.

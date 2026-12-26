@@ -12,7 +12,7 @@ import unittest
 REPO = Path(__file__).resolve().parents[1]
 BUNDLE = REPO / "plugins/pbm-research"
 SKILLS = {"goal-md", "meeting-presentation", "pbm-research-clear", "pbm-research-doctor", "pbm-research-update",
-          "paper-visualization", "research-partner", "writing-style"}
+          "paper-visualization", "research-ideation", "writing-style"}
 
 
 CODEX_ONLY = {"pbm-research-clear"}
@@ -69,7 +69,7 @@ class Installation(unittest.TestCase):
     def test_migrate_both_roots_without_touching_other_skills(self):
         other = [self.standalone(n) for n in ("interview-me", "research-project", "custom")]
         original = [(p.stat().st_ino, p.read_bytes()) for p in other]
-        legacy = [self.standalone(n) for n in SKILLS | {"codex-settings-update", "paper-writing", "project-management"}]
+        legacy = [self.standalone(n) for n in SKILLS | {"research-partner", "codex-settings-update", "paper-writing", "project-management"}]
         legacy.append(self.standalone("goal-md", "second copy", self.codex / "skills"))
         copies = [p.read_bytes() for p in legacy]
         self.install("--check", success=False)
