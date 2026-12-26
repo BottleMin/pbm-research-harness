@@ -46,6 +46,6 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out",type=Path)
     parser.add_argument("--video",action="store_true")
-    parser.add_argument("--venue", choices=sorted(VENUES), default="icml")
+    parser.add_argument("--venue", choices=sorted(VENUES), default="two-column")
     parser.add_argument("--mono", action="store_true")
     main(**vars(parser.parse_args()))

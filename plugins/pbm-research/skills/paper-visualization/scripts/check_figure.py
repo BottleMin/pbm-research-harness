@@ -275,8 +275,8 @@ def check_png(png, venue, span):
     res = [(OK, f"{width} x {height} px")]
     if target:
         ppi = width / target
-        # Matplotlib truncates fractional pixel dimensions at export.
-        adequate = width >= int(300 * target)
+        # Venues sharing a layout differ slightly in width, so allow the same 3% as the scale check.
+        adequate = width >= int(0.97 * 300 * target)
         res.append((OK if adequate else WARN, f"{ppi:.2f} ppi at {target:.2f} in print width"
                     + ("" if adequate else " (prefer >= 300 ppi)")))
         if dpi > 97:  # 72 and 96 are screen defaults, not a designed print size.

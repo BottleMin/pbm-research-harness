@@ -8,27 +8,28 @@ years, so when the user has the paper source, confirm with LaTeX itself:
 \showthe\textwidth
 ```
 
-| Venue | Layout | `\columnwidth` | `\textwidth` | Body font | `figstyle` key |
-|---|---|---|---|---|---|
-| CVPR / ICCV / WACV | 2 columns | 3.281 in (237 pt) | 6.875 in (496.8 pt) | Times 10 pt | `cvpr`, `iccv`, `wacv` |
-| ICML | 2 columns | 3.25 in (234.9 pt) | 6.75 in (487.8 pt) | Times 10 pt | `icml` |
-| AAAI | 2 columns | 3.3 in | 7.0 in | Times 10 pt | `aaai` |
-| NeurIPS | 1 column | 5.5 in (397.5 pt) | 5.5 in | Times 10 pt | `neurips` |
-| ICLR | 1 column | 5.5 in | 5.5 in | Times 10 pt | `iclr` |
-| ECCV (Springer LNCS) | 1 column | 12.2 cm = 4.80 in | same | Times 10 pt | `eccv` |
+Three layouts cover the common venues. Pass the layout or the venue name as `venue`.
+The default is a two-column paper, so the user need not name a venue unless the paper has one column.
 
-Note ECCV is **not** two-column like CVPR/ICCV: it uses the narrower single-column LNCS page,
-so a figure designed for CVPR's full width (6.9 in) will be scaled to ~70% in ECCV.
+| Layout | Venues | `span="column"` | `span="full"` |
+|---|---|---|---|
+| `two-column` | CVPR, ICCV, WACV, ICML, AAAI | 3.281 in | 6.875 in |
+| `one-column` | NeurIPS, ICLR | 5.5 in | 5.5 in |
+| `eccv` | ECCV (Springer LNCS) | 4.803 in | 4.803 in |
+
+The two-column widths are those of CVPR. ICML (3.25 / 6.75 in) and AAAI (3.3 / 7.0 in) differ by
+at most 2%, which changes 8 pt text by less than 0.2 pt. ECCV stays separate because a 5.5 in figure
+would shrink to 87% there, and a figure designed for CVPR's full width to about 70%.
 
 ## Choosing the span
 
-- **Two-column venues (CVPR, ICCV, ICML):**
+- **Two-column papers:**
   - `span="column"` → `\begin{figure}` … `\includegraphics[width=\columnwidth]{…}`.
     Fits 1 plot, or 2 small panels side by side.
   - `span="full"` → `\begin{figure*}` … `\includegraphics[width=\textwidth]{…}`.
     Teasers, qualitative grids, 3–4 panel rows. `figure*` floats only to the top of a page
     (`[t]`), usually the page after it is defined.
-- **One-column venues (NeurIPS, ICLR, ECCV):** everything is full width. To save space
+- **One-column papers, including ECCV:** everything is full width. To save space
   put two plots side by side (`span=0.48` each, or one multi-panel figure) or use `wrapfigure`
   with `span≈0.45` for a single small plot next to text.
 

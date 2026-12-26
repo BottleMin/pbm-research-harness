@@ -6,7 +6,7 @@ loading; keep the styling decisions unless there's a reason to change them. Exam
 ```python
 import numpy as np, matplotlib.pyplot as plt
 import figstyle as fs
-fs.setup("cvpr")          # venue key from references/venues.md
+fs.setup("cvpr")          # venue or layout from references/venues.md
 ```
 
 Contents

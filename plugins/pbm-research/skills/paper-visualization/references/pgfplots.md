@@ -28,7 +28,7 @@ Compiling standalone keeps the main paper fast and lets you check the PDF with
 \definecolor{c3}{HTML}{009E73}
 \pgfplotsset{
   paper/.style={
-    width=3.28in, height=2.0in,          % = \columnwidth of CVPR; ICML 3.25in; NeurIPS 5.5in
+    width=3.28in, height=2.0in,          % two-column paper; one-column 5.5in; ECCV 4.80in
     scale only axis=false,
     font=\footnotesize,                   % 8pt
     tick label style={font=\scriptsize},  % 7pt

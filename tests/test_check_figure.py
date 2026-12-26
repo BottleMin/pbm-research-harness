@@ -108,7 +108,7 @@ class PngChecks(unittest.TestCase):
                 self.assertIn("[FAIL]", self.inspect(1))
 
     def test_sparse_visible_content_and_resolution_boundary(self):
-        for width in (2025, 2024):
+        for width in (2025, 1999):  # 2025 is 300 dpi at ICML's own 6.75 in
             with self.subTest(width=width):
                 image = Image.new("RGBA", (width, 32), (0, 0, 0, 0))
                 image.putpixel((width - 1, 31), (0, 0, 0, 255))
@@ -119,7 +119,7 @@ class PngChecks(unittest.TestCase):
     def test_png_designed_for_another_width_fails(self):
         image = Image.new("RGB", (3000, 1800), "white")
         image.putpixel((0, 0), (0, 0, 0))
-        for dpi, code, expected in [(300, 1, "scales by 0.67"), (444.4, 0, "scales by 1.00"),
+        for dpi, code, expected in [(300, 1, "scales by 0.69"), (436.4, 0, "scales by 1.00"),
                                     (None, 0, "[SKIP]"), (72, 0, "[SKIP]")]:  # 72 is a screen default
             with self.subTest(dpi=dpi):
                 image.save(self.path, **({"dpi": (dpi, dpi)} if dpi else {}))
@@ -248,6 +248,11 @@ class RenderedImages(unittest.TestCase):
 
     def test_every_venue_sets_the_width_and_an_explicit_width_wins(self):
         panel = {"kind": "line", "xlabel": "x", "ylabel": "y", "series": [{"name": "Ours", "x": [1, 2], "y": [1, 2]}]}
+        actual = {"icml": (3.25, 6.75), "aaai": (3.3, 7.0), "neurips": (5.5, 5.5), "eccv": (4.803, 4.803)}
+        for venue, widths in actual.items():
+            for span, printed in zip(("column", "full"), widths):
+                self.assertAlmostEqual(fig.venue_width(venue, span) / printed, 1, delta=0.02)
+        self.assertEqual(len({tuple(spec.values()) for spec in fig.VENUES.values()}), 3)
         for venue, spec in fig.VENUES.items():
             for size, span in (("single", "column"), ("double", "full")):
                 with self.subTest(venue=venue, size=size):

@@ -362,7 +362,7 @@ def render(spec,out):
         allowed={"style","font","colors","order","highlight","design","legend","venue","width","height","size","cols","dpi","cmap","alpha"}
         check(set(theme)<=allowed,"Theme may contain only design settings")
         c={**theme,**c,"design":{**theme.get("design",{}),**c.get("design",{})}}
-    w=c["width"] if "width" in c else venue_width(c.get("venue","icml"),"full" if c.get("size","double")=="double" else "column")
+    w=c["width"] if "width" in c else venue_width(c.get("venue","two-column"),"full" if c.get("size","double")=="double" else "column")
     check(("panels" in c)!=("rows" in c),"Choose panels or rows")
     c=resolve(c)
     c.pop("theme",None)
