@@ -12,6 +12,7 @@ REPO = Path(__file__).resolve().parent
 HOME = Path.home()
 CODEX = Path(os.environ.get("CODEX_HOME") or HOME / ".codex").absolute()
 MARKET = "pbm-research-codex"
+GITHUB_REPO = "BottleMin/pbm-research-harness"
 PLUGIN = "pbm-research"
 SELECTOR = PLUGIN + "@" + MARKET
 INDEX = Path(".agents/plugins/marketplace.json")
@@ -168,6 +169,29 @@ def clear(include_instructions):
         print(f"REMOVED PBM instructions from {path}")
 
 
+def marketplace_root(registered, check):
+    """Only inspect Git snapshots. Never let the local installer replace one."""
+    if not registered:
+        return SOURCE
+    root = Path(registered["root"])
+    origin = registered.get("marketplaceSource", {})
+    if origin.get("sourceType") == "git":
+        if not check:
+            raise ValueError("Git marketplace is managed by Codex, use codex plugin marketplace upgrade " + MARKET)
+        url = origin.get("source", "").lower().removesuffix("/").removesuffix(".git")
+        repo = GITHUB_REPO.lower()
+        if url not in (f"https://github.com/{repo}", f"ssh://git@github.com/{repo}", f"git@github.com:{repo}"):
+            raise ValueError(f"unexpected Git marketplace source, expected {GITHUB_REPO}")
+        if root.is_symlink():
+            raise ValueError(f"symlink in {root}")
+        check_links(root / ".agents")
+        check_links(root / "plugins")
+        return root
+    if root.resolve() != SOURCE.resolve():
+        raise ValueError(f"marketplace already registered elsewhere: {root}")
+    return SOURCE
+
+
 def main(check):
     bundle = REPO / PACKAGE
     check_links(REPO / "plugins")
@@ -185,8 +209,7 @@ def main(check):
         CODEX.mkdir(parents=True, exist_ok=True)
     markets = cli("marketplace", "list")["marketplaces"]
     registered = next((m for m in markets if m["name"] == MARKET), None)
-    if registered and Path(registered["root"]).resolve() != SOURCE.resolve():
-        raise ValueError(f"marketplace already registered elsewhere: {registered['root']}")
+    root = marketplace_root(registered, check)
     for market in markets:
         if market["name"] != MARKET:
             for entry in cli("list", "--marketplace", market["name"])["installed"]:
@@ -200,9 +223,9 @@ def main(check):
         mismatch = "plugin disabled"
     elif current["version"] != version:
         mismatch = f"installed {current['version']}, expected {version}"
-    elif not (SOURCE / INDEX).is_file() or (SOURCE / INDEX).read_bytes() != (REPO / INDEX).read_bytes():
+    elif not (root / INDEX).is_file() or (root / INDEX).read_bytes() != (REPO / INDEX).read_bytes():
         mismatch = "marketplace index differs"
-    elif files(SOURCE / PACKAGE) != expected:
+    elif files(root / PACKAGE) != expected:
         mismatch = "marketplace source differs"
     elif files(CACHE / version) != expected:
         mismatch = "installed plugin files differ"

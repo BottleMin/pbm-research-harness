@@ -45,6 +45,15 @@ def resolve(c):
     style.update(override)
     return dict(c,style=key,design=style)
 
+def category_limits(ax,axis,values):
+    # Check the drawn rectangles, including group offsets and partial bars at either end.
+    limits=bounds(values)
+    for bar in ax.patches:
+        box=bar.get_bbox()
+        low,high=box.intervalx if axis=="x" else box.intervaly
+        check(limits[0]<=low+1e-9 and high<=limits[1]+1e-9,f"{axis}lim cuts off a bar")
+    return limits
+
 def signed_bars(ax,p,series,d):
     check(len(series)==1 and not p.get("xlog") and not p.get("ylog"),"One signed series on linear axes")
     values=array(series[0]["y"])
@@ -54,7 +63,8 @@ def signed_bars(ax,p,series,d):
     ax.barh(y,values,height=d["bar_height"],color=colors)
     ax.axvline(0,color="#555555",lw=.65)
     ax.set_yticks([])
-    ax.set_ylim(len(y)-.4,-.65)
+    ylim=category_limits(ax,"y",p["ylim"]) if "ylim" in p else [-.65,len(y)-.4]
+    ax.set_ylim(ylim[::-1])
     extent=max(abs(values)) or 1.
     limits=bounds(p.get("xlim",[-1.25*extent,1.25*extent]))
     check(limits[0]<min(0,min(values)) and limits[1]>max(0,max(values)),"Allow room beyond both bar ends")
@@ -201,7 +211,10 @@ def quantitative(c,w):
         ax.set(xlabel=p["xlabel"],ylabel=p["ylabel"])
         for axis in ("x","y"):
             if axis+"lim" in p:
-                limits=bounds(p[axis+"lim"])
+                if (kind,axis) in (("bar","x"),("delta","y")):
+                    limits=category_limits(ax,axis,p[axis+"lim"])
+                else:
+                    limits=bounds(p[axis+"lim"])
                 if (kind,axis) in (("bar","y"),("delta","x")):
                     check(limits[0]<=0<=limits[1],"Bars must include zero")
                     ends=np.concatenate([array(s["y"])+sign*np.asarray(s.get("err",0)) for s in series for sign in (-1,1)])
