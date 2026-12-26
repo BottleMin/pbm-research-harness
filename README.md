@@ -2,6 +2,183 @@
 
 연구용 스킬을 Claude와 Codex에서 함께 쓰는 플러그인 `pbm-research` 하나로 관리합니다. 연구 스킬 5개와 업데이트, 진단 스킬은 양쪽에서 같은 파일을 쓰고, 초기화 스킬은 Codex에만 표시됩니다. [interview-me](https://github.com/addyosmani/agent-skills/tree/main/skills/interview-me)는 별도 스킬입니다. 이 저장소에서는 설치하거나 업데이트하지 않습니다.
 
+## 플러그인 설치
+
+| 사용 환경 | 설치 방법 | 적용 범위 |
+| --- | --- | --- |
+| Codex | [GitHub 직접 연결](#codex) | 기기 또는 서버마다 한 번 |
+| Claude 웹, Cowork, Claude Code | [Claude 계정에 설치](#claude-계정) | 같은 계정으로 로그인한 환경 |
+| 특정 기기의 Claude Code | [CLI로 설치](#claude-code) | 해당 기기의 현재 사용자 |
+| 오프라인 환경, 컨테이너 | [로컬 사본으로 설치](#로컬-사본으로-설치) | 실행한 사용자의 플러그인과 전역 지침 |
+
+GitHub에서 플러그인만 설치하면 기존 전역 지침은 그대로 유지됩니다. 저장소의 지침도 사용하려면 [전역 지침 업데이트](#전역-지침-업데이트)를 참고하세요. Claude는 계정 설치와 CLI 설치 중 하나만 선택합니다.
+
+### Codex
+
+Git과 `codex plugin`을 지원하는 Codex CLI가 필요합니다. 기존에 `setup.sh`나 `install.sh`를 사용했다면 먼저 [로컬 설치에서 전환](#로컬-설치에서-전환)을 확인하세요.
+
+```bash
+codex plugin marketplace add BottleMin/pbm-research-harness --ref main
+codex plugin add pbm-research@pbm-research-codex
+```
+
+**설치 확인** — 새 세션의 `/skills`에서 `pbm-research:`로 시작하는 스킬 8개를 확인합니다. 터미널에서는 다음 명령으로 `installed`와 `enabled`가 모두 `true`이고 `marketplaceSource.sourceType`이 `git`인지 확인합니다.
+
+```bash
+codex plugin list --marketplace pbm-research-codex --json
+```
+
+**업데이트** — Codex가 시작할 때 백그라운드에서 `main`의 변경을 확인하고 설치된 플러그인도 갱신합니다. 지금 바로 갱신하려면 다음 명령을 실행한 뒤 새 세션을 여세요.
+
+```bash
+codex plugin marketplace upgrade pbm-research-codex
+```
+
+이 설정은 기기별로 저장됩니다. 마켓플레이스 이름은 기존 설치와 호환되도록 `pbm-research-codex`를 유지합니다. [Codex 마켓플레이스 문서](https://developers.openai.com/codex/plugins/build/)
+
+### Claude 계정
+
+1. [Claude 플러그인](https://claude.ai/customize/plugins)에서 **Add → Add marketplace → Add from a repository**를 선택합니다.
+2. `BottleMin/pbm-research-harness`를 입력해 마켓플레이스를 추가합니다.
+3. `pbm-research`를 설치하고 플러그인 목록에서 활성화 상태를 확인합니다.
+
+Claude 웹과 Cowork에서 사용할 수 있습니다. 같은 계정으로 로그인한 Claude Code 2.1.273 이상에서는 시작할 때 계정 플러그인을 동기화합니다. API 키로 사용하는 경우에는 아래 CLI 방식으로 설치하세요. [Claude 계정 동기화 안내](https://support.claude.com/en/articles/13837440-use-plugins-in-claude)
+
+### Claude Code
+
+특정 기기에만 설치할 때 터미널에서 실행합니다. `claude plugin list`에 `pbm-research@pbm-research`가 `enabled`로 표시되면 설치가 완료된 것입니다.
+
+```bash
+claude plugin marketplace add BottleMin/pbm-research-harness
+claude plugin install pbm-research@pbm-research
+claude plugin list
+```
+
+**업데이트** — CLI로 직접 추가한 외부 마켓플레이스는 기본적으로 자동 업데이트가 꺼져 있습니다. Claude Code에서 `/plugin` → **Marketplaces → pbm-research**를 열어 자동 업데이트를 켤 수 있습니다. 수동으로 갱신하려면 다음 명령을 실행한 뒤 새 세션을 열거나 `/reload-plugins`를 실행하세요. [Claude Code 업데이트 안내](https://code.claude.com/docs/en/discover-plugins#update-plugins)
+
+```bash
+claude plugin marketplace update pbm-research
+claude plugin update pbm-research@pbm-research
+```
+
+### 로컬 설치에서 전환
+
+**Codex** — `codex plugin marketplace list --json`에서 `pbm-research-codex`의 출처를 확인합니다.
+
+- 이미 이 저장소를 가리키는 `git`이면 등록을 유지합니다. 미설치 상태면 `codex plugin add pbm-research@pbm-research-codex`만 실행하세요.
+- `local`이고 경로가 `${CODEX_HOME:-$HOME/.codex}/pbm-research-source`이면 로컬 수정본을 백업하고 아래 순서로 제거한 뒤 [Codex 설치](#codex)를 진행합니다. 플러그인이 미설치 상태라면 첫 줄은 건너뜁니다.
+
+```bash
+codex plugin remove pbm-research@pbm-research-codex
+codex plugin marketplace remove pbm-research-codex
+```
+
+**Claude Code** — `claude plugin marketplace list`에서 출처를 확인합니다. `bash setup.sh`로 로컬 사본을 등록했다면 [Claude 로컬 설치 제거](#claude-로컬-설치-제거)의 두 명령을 실행한 뒤 계정 또는 CLI로 설치합니다. 전역 지침을 유지하려면 `CLAUDE.md`의 `@AGENTS.md` 줄을 남겨 두세요.
+
+기존 Claude 플러그인 `pbm-research-skills`나 `meeting-presentation`과 스킬이 겹치면 새 설치를 확인한 뒤 이전 플러그인을 끄세요. `paper-writing`은 이 플러그인에 포함되지 않습니다.
+
+## 로컬 사본으로 설치
+
+> **주의** — Codex를 GitHub에 직접 연결했다면 아래 스크립트와 “설정 업데이트해줘” 요청을 사용하지 마세요. `setup.sh`는 전역 지침을 먼저 교체한 뒤 같은 이름의 마켓플레이스가 다른 경로에 등록되어 있으면 Codex 플러그인 설치를 중단합니다.
+
+저장소 사본이 없으면 먼저 다음 명령으로 받습니다.
+
+```bash
+git clone https://github.com/BottleMin/pbm-research-harness.git
+cd pbm-research-harness
+```
+
+저장소 루트에서 Python 3.9 이상으로 실행합니다. `setup.sh`는 설치된 Codex와 Claude Code를 찾아 전역 지침과 플러그인을 설정합니다. CLI는 하나만 있어도 됩니다. 사본을 준비한 뒤에는 로그인과 네트워크 없이 설치할 수 있습니다.
+
+```bash
+bash setup.sh
+```
+
+```bash
+bash setup.sh --check
+```
+
+- 업데이트할 때도 최신 사본에서 같은 명령을 실행합니다. `--check`는 변경 없이 검사하고, 다르면 종료 코드 1을 반환합니다.
+- Codex는 `~/.codex/AGENTS.md`를 읽습니다. Claude는 `~/.claude/AGENTS.md`를 읽습니다. 전역 지침은 `~/.claude/CLAUDE.md`를 거쳐야 읽히므로 이 파일에는 `@AGENTS.md` 한 줄만 넣습니다. `CODEX_HOME`과 `CLAUDE_CONFIG_DIR`를 따릅니다.
+- `CLAUDE.md`의 다른 내용은 유지합니다. 두 폴더의 `AGENTS.md`는 파일 전체를 바꿉니다. 바뀌는 파일은 같은 폴더의 `pbm-backup-*`에 백업합니다.
+- 설치한 뒤에는 저장소 사본을 지워도 됩니다.
+- Claude 계정이나 GitHub에서 설치한 `pbm-research`가 이미 있으면 플러그인은 건너뛰고 지침만 설정합니다. 이때 플러그인은 원래 설치한 곳에서 업데이트합니다. 버전이 다르면 `OUTDATED`로 알립니다.
+
+### 컨테이너
+
+호스트에서 받은 저장소를 이미지에 복사하면 빌드 중 GitHub에 접속할 필요가 없습니다. CLI를 설치한 다음 Dockerfile에 추가합니다.
+
+```dockerfile
+COPY pbm-research-harness /opt/pbm-research-harness
+RUN bash /opt/pbm-research-harness/setup.sh
+```
+
+`~/.claude`나 `~/.codex`를 볼륨으로 연결하면 이미지에 넣은 설정이 가려집니다. 이때는 저장소를 읽기 전용으로 연결하고 컨테이너가 시작될 때 실행합니다. 여러 번 실행해도 됩니다. Dev Container에서는 `postCreateCommand`에 넣습니다.
+
+```bash
+bash /opt/pbm-research-harness/setup.sh
+```
+
+설정은 실행한 사용자의 홈에 저장됩니다. root로 실행하면 `/root/.claude`와 `/root/.codex`입니다. 에이전트를 쓸 사용자로 실행하세요. 호스트의 `~/.claude`나 `~/.codex`를 그대로 연결하지 말고 컨테이너 전용 볼륨을 쓰세요. 플러그인 위치가 전체 경로로 저장되므로 홈 경로가 다른 호스트와 함께 쓰면 한쪽에서 스킬을 찾지 못할 수 있습니다.
+
+에이전트를 사용하려면 로그인이나 API 키는 별도로 필요합니다. 컨테이너가 네임스페이스를 막으면 에이전트의 자체 격리 기능이 동작하지 않을 수 있으므로 `python3 run.py --check --agent claude`로 확인합니다.
+
+### Claude 로컬 설치 제거
+
+`bash setup.sh`로 설치한 플러그인과 마켓플레이스를 제거합니다. 전역 지침 적용도 중단하려면 `CLAUDE.md`에서 `@AGENTS.md` 줄을 지우세요.
+
+```bash
+claude plugin uninstall pbm-research@pbm-research
+```
+
+```bash
+claude plugin marketplace remove pbm-research
+```
+
+### 로컬 사본 업데이트
+
+Codex나 Claude Code의 새 세션에서 **“설정 업데이트해줘”**라고 요청하면 최신 main의 전역 지침과 플러그인을 적용하고, 같은 커밋을 기준으로 두 항목을 각각 점검합니다. 어느 쪽에 요청해도 그 기기에 설치된 Codex와 Claude를 함께 업데이트합니다. 다른 기기에서도 업데이트 요청을 한 번씩 실행합니다.
+
+Claude 계정에서 받은 플러그인은 기기에서 바꿀 수 없습니다. 이전 버전이면 업로드했는지 GitHub로 연결했는지에 맞춰 계정의 플러그인을 업데이트합니다.
+
+**“pbm-research 업데이트가 끝났는지 확인해줘”**라고 요청하면 설정을 바꾸지 않고 진단만 합니다. Cloud 전역 지침을 읽을 수 없으면 확인 불가로 표시합니다. CLI 설치 결과와 ChatGPT 계정 플러그인 상태는 별개입니다.
+
+### 로컬 Codex 진단
+
+최신 main 사본의 루트에서 `bash install.sh --doctor`를 실행합니다. Claude까지 함께 보려면 `bash setup.sh --check`를 씁니다. 현재 사본과 로컬 전역 지침, CLI 플러그인을 비교해 두 항목이 모두 일치할 때만 종료 코드 0을 반환합니다. 이 명령 자체는 GitHub에서 최신 커밋을 받거나 설정을 변경하지 않습니다.
+
+### Codex 로컬 설치 초기화
+
+`$pbm-research:pbm-research-clear`를 직접 호출하면 PBM 플러그인과 식별된 PBM 전역 지침을 백업하고 제거합니다. 자동으로 재설치하지 않습니다. 다른 플러그인, `interview-me`, 인증 정보, 연구 프로젝트와 기존 백업은 유지합니다.
+
+- 로컬에서는 설치 경로 밖의 이 저장소에서 `bash install.sh --clear`를 실행합니다. CLI 플러그인 캐시와 전용 마켓플레이스 원본, 제거할 지침의 원문은 `${CODEX_HOME:-$HOME/.codex}/pbm-backup-*`에 보존합니다. 개인 지침이 포함될 수 있으므로 백업은 비공개로 보관하세요.
+- 전역 지침 파일에서 이 사본의 AGENTS.md와 일치하는 블록이 정확히 하나일 때만 해당 부분을 제거합니다. 수정되거나 중복된 지침은 보존하고 수동 검토를 안내합니다. 다른 버전의 지침을 지우려면 해당 버전과 대조하세요.
+- `bash install.sh --clear-plugin`은 CLI 플러그인과 전용 마켓플레이스만 제거합니다. Cloud에서는 이 옵션을 사용하고 계정 전역 지침은 Codex Personalization에서 별도로 백업하고 처리합니다. CLI 명령으로 ChatGPT 계정 플러그인을 제거할 수는 없습니다.
+
+### Codex 로컬 플러그인만 설치하거나 확인하기
+
+최신 main 사본의 루트에서 실행합니다.
+
+```bash
+bash install.sh
+bash install.sh --check
+```
+
+- 스크립트는 `${CODEX_HOME:-$HOME/.codex}/pbm-research-source`에 마켓플레이스 원본을 보관하고 Codex CLI로 `pbm-research@pbm-research-codex`를 등록합니다. 설치에 사용한 Git 사본을 옮겨도 됩니다.
+- 플러그인 검증 후 `~/.agents/skills`와 `${CODEX_HOME:-$HOME/.codex}/skills`에서 아래 8개 스킬과 이전 스킬 `codex-settings-update`, `paper-writing`, `project-management`의 개별 설치본을 각각 검색 경로 밖의 `pbm-backup-*` 폴더로 옮깁니다. 양쪽에 있으면 둘 다 보존합니다. 출력된 경로에서 로컬 변경을 확인하세요.
+- 같은 버전이어도 파일이 바뀌면 갱신합니다. Python 캐시는 비교에서 제외합니다. 대상 내부의 끊어진 링크와 캐시 안의 링크를 포함한 심볼릭 링크, 다른 경로의 동명 마켓플레이스 등 충돌이 있으면 중단합니다.
+- `--check`는 설치 없이 검사하고 불일치 시 종료 코드 1을 반환합니다. 단일 플러그인으로 관리하므로 이전 `--project-only` 옵션은 제거했습니다.
+
+## 전역 지침 업데이트
+
+[AGENTS.md](AGENTS.md)는 Codex와 Claude가 함께 쓰는 유일한 전역 지침입니다. 아이디어를 낼 때는 자유롭게, 구현과 구현 설계는 엄격하게 진행하도록 단계별로 기준을 나눕니다. 로컬 사본으로 설치한 경우에는 최신 사본에서 `bash setup.sh`를 다시 실행합니다. GitHub로 직접 연결한 경우에는 아래 절차로 지침만 갱신합니다.
+
+- **Codex** — `${CODEX_HOME:-$HOME/.codex}/AGENTS.md`에 적용합니다.
+- **Claude Code** — `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/AGENTS.md`에 적용하고 같은 폴더의 `CLAUDE.md`에 `@AGENTS.md`를 한 번만 추가합니다.
+- **Codex Cloud** — Settings → Personalization → Custom instructions → Codex에서 적용합니다.
+
+로컬 파일을 바꾸기 전에 원본과 비교하고 기존 지침을 백업하세요. 심볼릭 링크는 교체하지 마세요. 적용 후 저장소의 파일과 일치하는지 확인하고 검증에 실패하면 백업으로 복원합니다.
+
 ## 설계 원칙
 
 - Codex의 기본 동작을 존중하고, 중복되거나 충돌하는 지침을 줄여 에이전트의 자율성을 유지합니다.
@@ -26,7 +203,7 @@
 
 ## 하네스와 무관하게 실행
 
-대화하며 쓸 때는 아래의 플러그인이 편합니다. 플러그인의 스킬 선택과 전달 방식은 하네스가 정하므로 업데이트에 따라 달라질 수 있습니다. 항상 같은 조건이 필요하면 `run.py`를 사용합니다. Python 3.9 이상과 로그인한 에이전트 CLI만 있으면 되고 플러그인은 설치하지 않아도 됩니다. 연구 폴더에서 실행합니다.
+대화하며 쓸 때는 위의 플러그인이 편합니다. 플러그인의 스킬 선택과 전달 방식은 하네스가 정하므로 업데이트에 따라 달라질 수 있습니다. 항상 같은 조건이 필요하면 `run.py`를 사용합니다. Python 3.9 이상과 로그인한 에이전트 CLI만 있으면 되고 플러그인은 설치하지 않아도 됩니다. 연구 폴더에서 실행합니다.
 
 ```bash
 python /path/to/pbm-research-harness/run.py goal-md "memo.md를 goal.md로 정리해줘" --agent claude
@@ -45,123 +222,6 @@ python /path/to/pbm-research-harness/run.py --check --agent claude
 ```
 
 `FAIL`이 나오면 `agents.json`의 해당 명령만 고칩니다. 프롬프트를 표준 입력으로 받아 현재 폴더에서 작업하고 답을 표준 출력으로 내는 에이전트라면 같은 파일에 한 줄로 추가할 수 있습니다. 두 에이전트 모두 파일 수정과 웹 검색을 허용하고, 명령은 격리된 환경에서만 자동 실행합니다. Linux에서 Claude를 쓰려면 `bubblewrap`과 `socat`이 필요하며, 없으면 스크립트를 쓰는 그림과 슬라이드 작업이 막힐 수 있습니다.
-
-## 한 번에 설치: 로컬, 서버, 컨테이너
-
-저장소 루트에서 실행합니다. Codex와 Claude Code 중 설치된 것을 찾아 전역 지침과 플러그인을 각각 설정합니다. **하나만 있어도 됩니다.** 로그인과 네트워크는 설치할 때 필요하지 않고 Python 3.9 이상만 있으면 됩니다.
-
-```bash
-bash setup.sh
-```
-
-```bash
-bash setup.sh --check
-```
-
-- 업데이트할 때도 최신 사본에서 같은 명령을 실행합니다. `--check`는 변경 없이 검사하고, 다르면 종료 코드 1을 반환합니다.
-- Codex는 `~/.codex/AGENTS.md`를 읽습니다. Claude는 `~/.claude/AGENTS.md`를 읽습니다. 전역 지침은 `~/.claude/CLAUDE.md`를 거쳐야 읽히므로 이 파일에는 `@AGENTS.md` 한 줄만 넣습니다. `CODEX_HOME`과 `CLAUDE_CONFIG_DIR`를 따릅니다.
-- `CLAUDE.md`의 다른 내용은 유지합니다. 두 폴더의 `AGENTS.md`는 파일 전체를 바꿉니다. 바뀌는 파일은 같은 폴더의 `pbm-backup-*`에 백업합니다.
-- 설치한 뒤에는 저장소 사본을 지워도 됩니다.
-- Claude 계정이나 GitHub에서 설치한 `pbm-research`가 이미 있으면 플러그인은 건너뛰고 지침만 설정합니다. 이때 플러그인은 원래 설치한 곳에서 업데이트합니다. 버전이 다르면 `OUTDATED`로 알립니다.
-
-### 컨테이너
-
-비공개 저장소이므로 호스트에서 받아 컨테이너에 전달하면 컨테이너에 GitHub 인증을 넣지 않아도 됩니다. Dockerfile에서는 CLI를 설치한 다음에 추가합니다.
-
-```dockerfile
-COPY pbm-research-harness /opt/pbm-research-harness
-RUN bash /opt/pbm-research-harness/setup.sh
-```
-
-`~/.claude`나 `~/.codex`를 볼륨으로 연결하면 이미지에 넣은 설정이 가려집니다. 이때는 저장소를 읽기 전용으로 연결하고 컨테이너가 시작될 때 실행합니다. 여러 번 실행해도 됩니다. Dev Container에서는 `postCreateCommand`에 넣습니다.
-
-```bash
-bash /opt/pbm-research-harness/setup.sh
-```
-
-설정은 실행한 사용자의 홈에 저장됩니다. root로 실행하면 `/root/.claude`와 `/root/.codex`입니다. 에이전트를 쓸 사용자로 실행하세요. 호스트의 `~/.claude`나 `~/.codex`를 그대로 연결하지 말고 컨테이너 전용 볼륨을 쓰세요. 플러그인 위치가 전체 경로로 저장되므로 홈 경로가 다른 호스트와 함께 쓰면 한쪽에서 스킬을 찾지 못할 수 있습니다.
-
-에이전트를 사용하려면 로그인이나 API 키는 별도로 필요합니다. 컨테이너가 네임스페이스를 막으면 에이전트의 자체 격리 기능이 동작하지 않을 수 있으므로 `python3 run.py --check --agent claude`로 확인합니다.
-
-### Claude에서 제거
-
-`bash setup.sh`로 설치한 것은 다음 두 명령을 실행하고 `CLAUDE.md`에서 `@AGENTS.md` 줄을 지우면 제거됩니다. Codex는 아래의 초기화를 사용합니다.
-
-```bash
-claude plugin uninstall pbm-research@pbm-research
-```
-
-```bash
-claude plugin marketplace remove pbm-research
-```
-
-## Claude 계정에 설치
-
-1. [claude.ai/customize/plugins](https://claude.ai/customize/plugins)에서 **Add → Add marketplace**를 선택합니다.
-2. `BottleMin/pbm-research-harness`를 입력합니다. 비공개 저장소이므로 GitHub 계정을 연결하고 Claude GitHub 앱에 이 저장소의 접근 권한을 줍니다.
-3. `pbm-research`를 설치합니다. claude.ai 채팅, Cowork와 같은 계정으로 로그인한 Claude Code에 적용됩니다.
-
-`pbm-research-skills`나 `meeting-presentation` 플러그인이 이미 있으면 같은 역할의 스킬이 두 번 표시됩니다. 새 플러그인을 확인한 뒤 이전 것을 끄세요. `paper-writing`은 이 플러그인에 없으므로 계속 쓰려면 이전 플러그인을 유지해야 합니다.
-
-특정 기기의 Claude Code에만 설치하려면 다음을 실행합니다.
-
-```bash
-claude plugin marketplace add BottleMin/pbm-research-harness
-```
-
-```bash
-claude plugin install pbm-research@pbm-research
-```
-
-## Codex 최초 설치 또는 기존 기기 전환
-
-비공개 저장소에 접근할 수 있는 GitHub 계정, Python 3.9 이상, `codex plugin`을 지원하는 Codex CLI가 필요합니다. 기기별로 한 번 요청하세요.
-
-```text
-https://github.com/BottleMin/pbm-research-harness 의 최신 main에서 bash setup.sh를 실행해 pbm-research 플러그인과 전역 지침을 설치해줘.
-```
-
-기존 개별 스킬을 사용하는 기기도 같은 절차로 전환합니다. 이전 업데이트 스킬이 개별 복사를 안내해도 최신 main의 설치 스크립트만 사용하세요.
-
-## 업데이트
-
-Codex나 Claude Code의 새 세션에서 **“설정 업데이트해줘”**라고 요청하면 최신 main의 전역 지침과 플러그인을 적용하고, 같은 커밋을 기준으로 두 항목을 각각 점검합니다. 어느 쪽에 요청해도 그 기기에 설치된 Codex와 Claude를 함께 업데이트합니다. 다른 기기에서도 업데이트 요청을 한 번씩 실행합니다.
-
-Claude 계정에서 받은 플러그인은 기기에서 바꿀 수 없습니다. 이전 버전이면 업로드했는지 GitHub로 연결했는지에 맞춰 계정의 플러그인을 업데이트합니다.
-
-**“pbm-research 업데이트가 끝났는지 확인해줘”**라고 요청하면 설정을 바꾸지 않고 진단만 합니다. Cloud 전역 지침을 읽을 수 없으면 확인 불가로 표시합니다. CLI 설치 결과와 ChatGPT 계정 플러그인 상태는 별개입니다.
-
-### 로컬 Codex 진단
-
-최신 main 사본의 루트에서 `bash install.sh --doctor`를 실행합니다. Claude까지 함께 보려면 `bash setup.sh --check`를 씁니다. 현재 사본과 로컬 전역 지침, CLI 플러그인을 비교해 두 항목이 모두 일치할 때만 종료 코드 0을 반환합니다. 이 명령 자체는 GitHub에서 최신 커밋을 받거나 설정을 변경하지 않습니다.
-
-### PBM Research 초기화
-
-`$pbm-research:pbm-research-clear`를 직접 호출하면 PBM 플러그인과 식별된 PBM 전역 지침을 백업하고 제거합니다. 자동으로 재설치하지 않습니다. 다른 플러그인, `interview-me`, 인증 정보, 연구 프로젝트와 기존 백업은 유지합니다.
-
-- 로컬에서는 설치 경로 밖의 이 저장소에서 `bash install.sh --clear`를 실행합니다. CLI 플러그인 캐시와 전용 마켓플레이스 원본, 제거할 지침의 원문은 `${CODEX_HOME:-$HOME/.codex}/pbm-backup-*`에 보존합니다. 개인 지침이 포함될 수 있으므로 백업은 비공개로 보관하세요.
-- 전역 지침 파일에서 이 사본의 AGENTS.md와 일치하는 블록이 정확히 하나일 때만 해당 부분을 제거합니다. 수정되거나 중복된 지침은 보존하고 수동 검토를 안내합니다. 다른 버전의 지침을 지우려면 해당 버전과 대조하세요.
-- `bash install.sh --clear-plugin`은 CLI 플러그인과 전용 마켓플레이스만 제거합니다. Cloud에서는 이 옵션을 사용하고 계정 전역 지침은 Codex Personalization에서 별도로 백업하고 처리합니다. CLI 명령으로 ChatGPT 계정 플러그인을 제거할 수는 없습니다.
-
-### 플러그인만 설치하거나 확인하기
-
-최신 main 사본의 루트에서 실행합니다.
-
-```bash
-bash install.sh
-bash install.sh --check
-```
-
-- 스크립트는 `${CODEX_HOME:-$HOME/.codex}/pbm-research-source`에 마켓플레이스 원본을 보관하고 Codex CLI로 `pbm-research@pbm-research-codex`를 등록합니다. 이 등록 이름은 이미 설치된 기기의 업데이트가 끊기지 않도록 저장소의 이전 이름을 유지합니다. 설치에 사용한 Git 사본을 옮겨도 됩니다.
-- 플러그인 검증 후 `~/.agents/skills`와 `${CODEX_HOME:-$HOME/.codex}/skills`에서 아래 8개 스킬과 이전 스킬 `codex-settings-update`, `paper-writing`, `project-management`의 개별 설치본을 각각 검색 경로 밖의 `pbm-backup-*` 폴더로 옮깁니다. 양쪽에 있으면 둘 다 보존합니다. 출력된 경로에서 로컬 변경을 확인하세요.
-- 같은 버전이어도 파일이 바뀌면 갱신합니다. Python 캐시는 비교에서 제외합니다. 대상 내부의 끊어진 링크와 캐시 안의 링크를 포함한 심볼릭 링크, 다른 경로의 동명 마켓플레이스 등 충돌이 있으면 중단합니다.
-- `--check`는 설치 없이 검사하고 불일치 시 종료 코드 1을 반환합니다. 단일 플러그인으로 관리하므로 이전 `--project-only` 옵션은 제거했습니다.
-
-### 전역 지침 업데이트
-
-[AGENTS.md](AGENTS.md)는 Codex와 Claude가 함께 쓰는 유일한 전역 지침입니다. 아이디어를 낼 때는 자유롭게, 구현과 구현 설계는 엄격하게 진행하도록 단계별로 기준을 나눕니다. 로컬에서는 `bash setup.sh`가 양쪽에 같은 내용을 적용합니다. 고칠 때는 설치된 파일이 아니라 저장소의 `AGENTS.md`를 고치고 다시 실행합니다.
-
-직접 적용할 때 로컬 Codex에서는 `${CODEX_HOME:-$HOME/.codex}/AGENTS.md`와 비교합니다. 링크는 보류하고 변경본은 고유한 경로에 백업한 뒤 교체합니다. 적용 후 원본과 비교하고 검증 실패 시 복원합니다. Codex Cloud에서는 Codex Personalization을 사용합니다. 도구가 없으면 Settings → Personalization → Custom instructions → Codex에서 적용합니다.
 
 ## 평가
 
@@ -187,9 +247,9 @@ Codex에서는 새 세션의 `/skills`에서 아래 8개를 확인합니다. 기
 
 | 직접 호출 | 용도 |
 | --- | --- |
-| [`$pbm-research:pbm-research-update`](plugins/pbm-research/skills/pbm-research-update/SKILL.md) | 전역 지침과 플러그인 업데이트 후 진단 |
-| [`$pbm-research:pbm-research-doctor`](plugins/pbm-research/skills/pbm-research-doctor/SKILL.md) | 전역 지침과 플러그인 적용 상태만 확인 |
-| [`$pbm-research:pbm-research-clear`](plugins/pbm-research/skills/codex/pbm-research-clear/SKILL.md) | 직접 호출 시 PBM 플러그인과 전역 지침 백업 후 제거 |
+| [`$pbm-research:pbm-research-update`](plugins/pbm-research/skills/pbm-research-update/SKILL.md) | 로컬 사본으로 전역 지침과 플러그인 업데이트 후 진단 |
+| [`$pbm-research:pbm-research-doctor`](plugins/pbm-research/skills/pbm-research-doctor/SKILL.md) | 로컬 사본 기준으로 전역 지침과 플러그인 적용 상태 확인 |
+| [`$pbm-research:pbm-research-clear`](plugins/pbm-research/skills/codex/pbm-research-clear/SKILL.md) | 직접 호출 시 로컬 사본으로 설치한 Codex 플러그인과 전역 지침 백업 후 제거 |
 | [`$pbm-research:paper-visualization`](plugins/pbm-research/skills/paper-visualization/SKILL.md) | 논문 Figure 및 실험 결과 시각화. 정적 그림은 기본 300 dpi PNG로 저장하며 PDF는 요청 시에만 생성 |
 | [`$pbm-research:meeting-presentation`](plugins/pbm-research/skills/meeting-presentation/SKILL.md) | 미팅용 슬라이드 작성·리디자인만 해당. 회의록, 보고서, 단순 검토 제외 |
 | [`$pbm-research:writing-style`](plugins/pbm-research/skills/writing-style/SKILL.md) | 두괄식 실험 문서 작성 |
