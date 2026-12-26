@@ -173,6 +173,74 @@ class Installation(unittest.TestCase):
         self.assertFalse(old.exists())
         self.install("--check")
 
+    def test_git_update_and_scoped_checks(self):
+        # Exercise the real marketplace upgrade against a local Git remote only.
+        self.codex.mkdir()
+        repo = self.home / "source"
+        url = "https://github.com/BottleMin/pbm-research-harness.git"
+        self.env.update(GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0=f"url.{repo.as_uri()}.insteadOf",
+                        GIT_CONFIG_VALUE_0=url, GIT_ALLOW_PROTOCOL="file")
+        for directory in ("plugins", ".agents"):
+            shutil.copytree(REPO / directory, repo / directory, ignore=shutil.ignore_patterns("__pycache__"))
+        manifest = repo / "plugins/pbm-research/.codex-plugin/plugin.json"
+        original = manifest.read_bytes()
+        manifest.write_text(manifest.read_text().replace(self.version, "0.0.1"))
+        self.command("git", "init", "-b", "main", str(repo))
+
+        def commit():
+            self.command("git", "-C", str(repo), "add", ".")
+            self.command("git", "-C", str(repo), "-c", "user.name=Test", "-c", "user.email=test@example.org",
+                         "commit", "-m", "test")
+
+        def setup(*args, success=True):
+            return self.command("bash", str(REPO / "setup.sh"), "--agent", "codex", *args, success=success)
+
+        commit()
+        self.command("codex", "plugin", "marketplace", "add", url, "--ref", "main")
+        self.command("codex", "plugin", "add", "pbm-research@pbm-research-codex")
+        target = self.codex / "AGENTS.md"
+        target.write_text("previous")
+        manifest.write_bytes(original)
+        commit()
+        setup("--check", success=False)
+        self.assertFalse(self.skills.exists())
+        self.assertEqual(target.read_text(), "previous")
+        setup()
+        self.install("--doctor")
+        self.assertEqual(target.read_bytes(), (REPO / "AGENTS.md").read_bytes())
+        self.assertEqual([p.read_text() for p in self.codex.glob("pbm-backup-*/AGENTS.md")], ["previous"])
+        self.assertFalse((self.codex / "pbm-research-source").exists())
+        self.assertFalse((self.home / ".claude/AGENTS.md").exists())
+        self.assertNotIn("BACKUP", setup())
+        target.write_text("keep")
+        setup("--plugin-only")
+        self.assertEqual(target.read_text(), "keep")
+        manifest.write_text(manifest.read_text().replace(self.version, "0.0.2"))
+        commit()
+        setup(success=False)
+        self.assertEqual(target.read_text(), "keep")
+        setup("--instructions-only")
+        self.assertEqual(target.read_bytes(), (REPO / "AGENTS.md").read_bytes())
+        self.install("--check", success=False)
+
+    def test_scoped_setup_preserves_other_settings(self):
+        def setup(*args, success=True):
+            return self.command("bash", str(REPO / "setup.sh"), "--agent", "codex", *args, success=success)
+
+        setup("--instructions-only")
+        self.assertFalse(self.cache.exists())
+        target = self.codex / "AGENTS.md"
+        target.write_text("original")
+        override = self.codex / "AGENTS.override.md"
+        override.write_text("override")
+        setup(success=False)
+        self.assertEqual(target.read_text(), "original")
+        self.assertFalse(self.cache.exists())
+        setup("--plugin-only")
+        self.install("--check")
+        self.assertEqual(target.read_text(), "original")
+        self.assertFalse((self.home / ".claude/AGENTS.md").exists())
+
     def test_git_marketplace_is_verified_without_taking_ownership(self):
         # Seed Codex's Git snapshot offline. Let the real CLI install and enumerate it.
         root = self.codex / ".tmp/marketplaces/pbm-research-codex"

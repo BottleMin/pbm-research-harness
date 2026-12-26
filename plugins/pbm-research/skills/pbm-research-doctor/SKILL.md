@@ -9,8 +9,8 @@ description: “설정이 최신인지 확인해줘”, “Codex 설정이 최�
 
 요청한 항목만 검사한다. 기본 대상은 전역 지침과 CLI 플러그인이다.
 
-- **로컬, 서버, 컨테이너** — 저장소 루트에서 `bash setup.sh --check`로 설치된 Codex와 Claude의 두 항목을 확인한다. Codex만 검사하면 `bash install.sh --doctor`, 플러그인만 검사하면 `bash install.sh --check`, 지침만 검사하면 `AGENTS.md`와 `${CODEX_HOME:-$HOME/.codex}/AGENTS.md`를 비교한다.
-- **Codex GitHub 직접 연결** — 위의 읽기 전용 검사를 그대로 사용한다. `marketplaceSource.sourceType`이 `git`이면 Codex가 관리하는 사본을 검사한다. 이 저장소의 버전이 오래됐다면 `codex plugin marketplace upgrade pbm-research-codex`를 안내한다. 진단 중에는 갱신, 재등록, 로컬 설치를 하지 않는다.
+- **로컬, 서버, 컨테이너** — `bash setup.sh --check`로 점검한다. 한 도구만 확인할 때는 `--agent codex` 또는 `--agent claude`를 붙인다. 플러그인만 확인하면 `--plugin-only`, 전역 지침만 확인하면 `--instructions-only`를 추가한다. Codex 두 항목을 각각 진단하려면 `bash install.sh --doctor`를 쓴다.
+- **Codex GitHub 직접 연결** — 같은 명령으로 Git 원본과 설치 캐시를 검사한다. 불일치 시 `pbm-research-update`를 안내한다. 진단 중에 갱신하거나 재등록하지 않는다.
 - **Codex Cloud** — 전역 지침은 Codex Personalization의 `get_custom_instructions`로 읽어 같은 커밋의 AGENTS.md와 비교한다. 도구가 없으면 확인 불가로 표시하고 **Settings → Personalization → Custom instructions → Codex**를 안내한다. 로컬 파일로 대체하지 않는다. CLI 플러그인은 `bash install.sh --check`로 별도 확인한다.
 - **Claude 계정 플러그인** — `managed elsewhere`로 표시된 항목은 계정이나 GitHub에서 받은 플러그인이며 이 기기에 내려온 버전을 뜻한다. `MISSING`이면 설치하고 `DISABLED`이면 켜야 한다고 안내한다. `OUTDATED`이면 `pbm-research-update` 스킬로 업데이트할 수 있다고 안내한다.
 - **ChatGPT 계정 플러그인** — 요청받은 경우 계정의 설치 정보로만 판정한다. CLI 검증 결과로 계정 동기화를 추정하지 않는다.

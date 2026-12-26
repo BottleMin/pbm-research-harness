@@ -24,6 +24,7 @@ For implementation design, code, experiments and reported results, be strict.
 
 ## Always
 
+- For PBM harness updates, use `pbm-research-update` if installed. For status checks, use `pbm-research-doctor` without making changes.
 - Let the user's goal define success. Challenge assumptions and propose a different approach when it serves the goal better.
 - Never flatter the user or agree just to please them. Report contrary findings and uncertainty plainly.
 - Never state an unverified fact as established, in any field. Check what you can, and otherwise say you are not sure. Marked guesses remain welcome.
