@@ -19,7 +19,7 @@ class Setup(unittest.TestCase):
         self.home = Path(tmp.name)
         self.codex, self.claude = self.home / ".codex", self.home / ".claude"
 
-    def setup(self, *agents, check=False, success=True, repo=REPO):
+    def setup(self, *agents, check=False, success=True, repo=REPO, options=()):
         """Run with only the named agents on PATH, as in a container that has just those."""
         tools = Path(tempfile.mkdtemp(dir=self.home))
         (tools / "python3").symlink_to(sys.executable)
@@ -29,7 +29,7 @@ class Setup(unittest.TestCase):
                 self.skipTest(f"{name} is not installed")
             (tools / name).symlink_to(Path(found).resolve())
         env = {"HOME": str(self.home), "PATH": f"{tools}:/usr/bin:/bin", "LANG": os.environ.get("LANG", "C.UTF-8")}
-        result = subprocess.run(["bash", str(repo / "setup.sh"), *(["--check"] if check else [])],
+        result = subprocess.run(["bash", str(repo / "setup.sh"), *options, *(["--check"] if check else [])],
                                 env=env, capture_output=True, text=True, timeout=90)
         self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
         return result.stdout + result.stderr
@@ -55,6 +55,19 @@ class Setup(unittest.TestCase):
         self.setup("codex", check=True)
         self.assertFalse(self.claude.exists())
         self.assertEqual((self.codex / "AGENTS.md").read_bytes(), SHARED)
+
+    def test_scoped_claude_instructions_keep_one_import(self):
+        self.claude.mkdir()
+        memory = self.claude / "CLAUDE.md"
+        memory.write_text("personal\n@AGENTS.md\n@AGENTS.md\n")
+        scope = ("--agent", "claude", "--instructions-only")
+        self.setup("codex", "claude", options=scope)
+        self.assertEqual(memory.read_text(), "personal\n@AGENTS.md\n")
+        self.assertEqual((self.claude / "AGENTS.md").read_bytes(), SHARED)
+        self.setup("codex", "claude", options=scope, check=True)
+        self.assertNotRegex(self.setup("codex", "claude", options=scope), "BACKUP|UPDATED")
+        self.assertFalse((self.claude / "pbm-research-source").exists())
+        self.assertFalse(self.codex.exists())
 
     def test_both_keep_personal_settings(self):
         self.codex.mkdir()
