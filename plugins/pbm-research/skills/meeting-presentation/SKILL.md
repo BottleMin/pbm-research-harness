@@ -1,11 +1,12 @@
 ---
 name: meeting-presentation
-description: "Only for creating or redesigning meeting slides, including ‘이번 주 미팅 자료 만들어줘’, ‘랩미팅 PPT로 정리해줘’, and ‘이 미팅 자료 리디자인해줘’. Require meeting context and a slide deliverable. Skip meeting minutes, reports, standalone figures, slide reviews, and unrelated presentations."
+description: 사용자가 meeting-presentation을 직접 호출할 때만 연구 미팅용 슬라이드를 만들거나 리디자인한다.
+disable-model-invocation: true
 ---
 
 # 연구 미팅 자료
 
-현재 요청과 대화에서 미팅용 발표자료 작성이나 리디자인이 목적일 때만 적용한다. ‘미팅 자료 만들어줘’는 별도 형식 지정이 없으면 슬라이드로 본다. 자료를 분석만 해 달라는 요청에는 적용하지 않는다.
+사용자가 이 스킬을 직접 지정한 요청에만 적용한다. 미팅 자료의 기본 형식은 슬라이드다. 자료 분석만 요청하면 슬라이드를 만들지 않는다.
 
 ## 작성 원칙
 

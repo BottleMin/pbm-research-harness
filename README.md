@@ -253,7 +253,12 @@ python evals/run.py --agent codex --out ../eval-codex
 
 아래 직접 호출 이름은 Codex 기준입니다. Claude Code에서는 `/pbm-research:goal-md`처럼 부릅니다.
 
-Codex에서는 새 세션의 `/skills`에서 아래 8개를 확인합니다. 기존 `$interview-me`는 독립적으로 유지됩니다. 초기화는 직접 호출할 때만 실행하고 나머지 7개는 요청에 따라 자동 선택될 수 있습니다.
+Codex에서는 새 세션의 `/skills`에서 아래 8개를 확인합니다. 기존 `$interview-me`는 독립적으로 유지됩니다. `meeting-presentation`과 `pbm-research-clear`는 직접 호출할 때만 실행합니다. 나머지 6개는 요청에 따라 자동 선택될 수 있습니다.
+
+“랩미팅 PPT 만들어줘”만으로는 `meeting-presentation`을 실행하지 않습니다. 이 스킬을 사용하려면 요청 앞에 호출 이름을 붙이세요.
+
+- Codex — `$pbm-research:meeting-presentation 이번 주 랩미팅 PPT 만들어줘`
+- Claude Code — `/pbm-research:meeting-presentation 이번 주 랩미팅 PPT 만들어줘`
 
 Codex 0.176부터는 스킬의 설명을 빼고 이름만 모델에 보여 줍니다. `research-ideation`과 `writing-style`은 전역 지침인 `AGENTS.md`에서 언제 읽을지 알려 줍니다. 플러그인만 설치하고 이 지침을 적용하지 않았다면 직접 호출하거나, `~/.codex/config.toml`의 `[features]`에 `omit_skill_descriptions = false`를 넣어 설명을 다시 표시하세요. 이 설정은 다른 스킬의 설명도 모두 표시합니다. [Codex 스킬 문서](https://learn.chatgpt.com/docs/build-skills.md)
 
@@ -263,7 +268,7 @@ Codex 0.176부터는 스킬의 설명을 빼고 이름만 모델에 보여 줍�
 | [`$pbm-research:pbm-research-doctor`](plugins/pbm-research/skills/pbm-research-doctor/SKILL.md) | GitHub 직접 연결과 로컬 설치의 전역 지침 및 플러그인 확인 |
 | [`$pbm-research:pbm-research-clear`](plugins/pbm-research/skills/codex/pbm-research-clear/SKILL.md) | 직접 호출 시 로컬 사본으로 설치한 Codex 플러그인과 전역 지침 백업 후 제거 |
 | [`$pbm-research:paper-visualization`](plugins/pbm-research/skills/paper-visualization/SKILL.md) | 논문 Figure 및 실험 결과 시각화. 정적 그림은 300 dpi PNG로만 저장 |
-| [`$pbm-research:meeting-presentation`](plugins/pbm-research/skills/meeting-presentation/SKILL.md) | 미팅용 슬라이드 작성·리디자인만 해당. 회의록, 보고서, 단순 검토 제외 |
+| [`$pbm-research:meeting-presentation`](plugins/pbm-research/skills/meeting-presentation/SKILL.md) | 직접 호출 시 연구 미팅용 슬라이드 작성·리디자인 |
 | [`$pbm-research:writing-style`](plugins/pbm-research/skills/writing-style/SKILL.md) | 두괄식 실험 문서 작성 |
 | [`$pbm-research:goal-md`](plugins/pbm-research/skills/goal-md/SKILL.md) | 컨셉, 목표, 시스템 입출력, 분석 방법을 한 화면의 `goal.md`로 정리하고 분석에서 정할 것을 질문 |
 | [`$pbm-research:research-ideation`](plugins/pbm-research/skills/research-ideation/SKILL.md) | 아이디어와 의견을 자유롭게 주고받으며 새 연구 방향과 다음 실험을 함께 찾기 |

@@ -28,9 +28,12 @@ class SharedPlugin(unittest.TestCase):
         self.assertEqual({p.parent.name for p in (BUNDLE / "skills").glob("*/SKILL.md")}, RESEARCH | SETTINGS)
         for name in RESEARCH | SETTINGS:
             text = (BUNDLE / "skills" / name / "SKILL.md").read_text()
-            # Claude uploads reject other frontmatter keys.
             header, body = text.split("---\n", 2)[1:]
-            self.assertEqual(set(re.findall(r"^([\w-]+):", header, re.M)), {"name", "description"})
+            fields = {"name", "description"}
+            if name == "meeting-presentation":
+                fields.add("disable-model-invocation")
+                self.assertIn("disable-model-invocation: true", header.splitlines())
+            self.assertCountEqual(re.findall(r"^([\w-]+):", header, re.M), fields)
             if name in RESEARCH:  # Research must not depend on one agent. Settings differ by agent.
                 self.assertIsNone(re.search(r"\b(codex|claude|chatgpt)\b", body, re.I), name)
             for link in re.findall(r"\]\(([^)#:]+)\)", body):
