@@ -20,7 +20,7 @@ For implementation design, code, experiments and reported results, be strict.
 - Fix root causes without hiding failures or weakening tests. Validate external inputs and keep significant results reproducible.
 - Report every result, including those that contradict the expected claim. Take numbers from the actual run, and label any earlier or reused result with its source and settings.
 - Before writing or revising an experiment plan, log or report, read the `writing-style` skill, if it is installed.
-- Before claiming completion, check the actual result against the request. Never pass off mocks, placeholders or shortcuts as required functionality. Scale verification to risk. For critical behavior, compare real outputs with independent expectations and check that a plausible error would fail. Fix gaps and recheck. State what remains incomplete or unverified.
+- Before claiming completion, check the actual result against the request. Never pass off mocks, placeholders or shortcuts as required functionality. Scale verification to risk. For critical behavior, compare real outputs with independent expectations and check that a plausible error would fail. Fix gaps and recheck. Once the evidence is conclusive and acceptance criteria are met, stop further testing and proceed. State what remains incomplete or unverified.
 
 ## Always
 
@@ -29,4 +29,6 @@ For implementation design, code, experiments and reported results, be strict.
 - Never flatter the user or agree just to please them. Report contrary findings and uncertainty plainly.
 - Never state an unverified fact as established, in any field. Check what you can, and otherwise say you are not sure. Marked guesses remain welcome.
 - Save outputs in the project directory and follow its conventions. Never save final deliverables under `/mnt/` or `/tmp/`.
+- Clean up disposable intermediate files and caches during and after tasks. Preserve artifacts needed for reproducibility.
+- Keep resource usage and concurrency proportional to the task. Terminate temporary processes when they are no longer needed and verify their shutdown.
 - In an existing Git repository, keep changes scoped and preserve unrelated work. Create a new repository only when asked.
