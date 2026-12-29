@@ -66,6 +66,20 @@ class Runner(unittest.TestCase):
                 self.assertIn("<request>\n요청 원문\n</request>", result.stdout)
                 self.assertEqual(list(self.work.iterdir()), [])
 
+    def test_previous_research_commands_use_global_instructions_only(self):
+        for file in ("run.py", "AGENTS.md"):
+            shutil.copy(REPO / file, self.work)
+        echo = [sys.executable, "-c", "import sys; print(sys.stdin.read())"]
+        (self.work / "agents.json").write_text(json.dumps({"codex": echo}))
+        for name in ("goal-md", "research-ideation"):
+            with self.subTest(name):
+                result = subprocess.run([sys.executable, "run.py", name, "요청 원문"],
+                                        cwd=self.work, check=True, capture_output=True, text=True)
+                self.assertIn((REPO / "AGENTS.md").read_text().strip(), result.stdout)
+                self.assertIn("<request>\n요청 원문\n</request>", result.stdout)
+                self.assertNotIn("<skill>", result.stdout)
+                self.assertFalse(list(self.work.glob(".pbm-*")))
+
     def test_linked_files_exist_only_while_the_agent_runs(self):
         code = ("import pathlib, sys; sys.stdin.read(); root, = pathlib.Path().glob('.pbm-*'); "
                 "print(*(p.relative_to(root).as_posix() for p in root.rglob('*')), sep='\\n')")
@@ -106,7 +120,7 @@ class Runner(unittest.TestCase):
                 "pathlib.Path('pid').write_text(str(helper.pid)); time.sleep(30)")
         start = time.monotonic()
         with self.assertRaises(subprocess.TimeoutExpired):
-            runner.run([sys.executable, "-c", code], "요청", self.work, runner.SKILLS / "goal-md", timeout=3)
+            runner.run([sys.executable, "-c", code], "요청", self.work, runner.SKILLS / "paper-visualization", timeout=3)
         self.assertLess(time.monotonic() - start, 15)
         self.assertEqual([p.name for p in self.work.iterdir()], ["pid"])
         state = subprocess.run(["ps", "-o", "stat=", "-p", (self.work / "pid").read_text()],

@@ -19,9 +19,10 @@ INDEX = Path(".agents/plugins/marketplace.json")
 PACKAGE = Path("plugins") / PLUGIN
 SOURCE = CODEX / "pbm-research-source"
 CACHE = CODEX / "plugins/cache" / MARKET / PLUGIN
-SKILLS = ("goal-md", "meeting-presentation", "pbm-research-clear", "pbm-research-doctor", "pbm-research-update",
-          "paper-visualization", "research-ideation")
-RETIRED_SKILLS = ("research-partner", "codex-settings-update", "paper-writing", "project-management", "writing-style")
+SKILLS = ("meeting-presentation", "paper-visualization", "pbm-research-clear",
+          "pbm-research-doctor", "pbm-research-update")
+RETIRED_SKILLS = ("research-partner", "codex-settings-update", "paper-writing", "project-management",
+                  "writing-style", "goal-md", "research-ideation")
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo")
 
 

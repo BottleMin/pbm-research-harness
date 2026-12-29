@@ -1,12 +1,11 @@
-"""Exercise Codex with fixed skill inputs or test automatic selection.
+"""Exercise Codex with the project's global instructions or the installed environment.
 
     python evals/run.py --out ../eval-codex
     python evals/run.py --out ../eval-model -- --model MODEL
     python evals/run.py --bare --out ../eval-installed
 
-By default run.py delivers the skill. --bare sends only the request, which tests whether the
-agent picks its installed skill, or gives a baseline when none is installed. Runs use the
-account's quota. goal.md is checked automatically. Judge ideas by reading.
+Pass the repository instructions by default. --bare sends only the request.
+Runs use the account's quota. goal.md is checked automatically. Judge ideas by reading.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -20,7 +19,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import run as runner
 
 CASES = Path(__file__).resolve().parent / "cases"
-SKILL = {"goal": "goal-md", "partner": "research-ideation"}
 
 
 def check_goal(text):
@@ -52,8 +50,10 @@ def evaluate(command, bare, case, number, out, timeout):
     shutil.copytree(case, dest / "work", ignore=shutil.ignore_patterns("prompt.md"))
     with open(dest / "stderr.txt", "w", encoding="utf-8") as log:
         try:
-            result = runner.run(command, (case / "prompt.md").read_text(encoding="utf-8"), dest / "work",
-                                None if bare else runner.SKILLS / SKILL[kind], log, timeout)
+            request = (case / "prompt.md").read_text(encoding="utf-8")
+            if not bare:
+                request = runner.with_instructions(request)
+            result = runner.run(command, request, dest / "work", stderr=log, timeout=timeout)
         except subprocess.TimeoutExpired:
             return dest.name, [f"did not finish in {timeout / 60:g} minutes, see {dest / 'stderr.txt'}"]
     (dest / "answer.md").write_text(result.stdout, encoding="utf-8")

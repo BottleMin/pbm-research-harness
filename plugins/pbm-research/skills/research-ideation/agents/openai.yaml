@@ -1,6 +1,0 @@
-interface:
-  display_name: "연구 아이디어와 판단"
-  short_description: "경쟁 가설을 구분할 증거를 찾고 다음 실험 선택"
-  default_prompt: "$pbm-research:research-ideation 내 가설과 가장 강한 대안의 예측이 갈리는 실험을 골라줘."
-policy:
-  allow_implicit_invocation: true

@@ -1,21 +1,17 @@
 ---
 name: paper-visualization
-description: Use on explicit request for PBM figure styling, export checks and MP4 production.
+description: Design, create or revise research plots, image comparisons, heatmaps, videos or visualization code. Skip metrics, training and video analysis alone.
 ---
 
-- Check direction, units, split, samples, seeds and aggregation against source and text. Flag invalid comparisons. Never silently fill or drop gaps. Show runs, n, uncertainty and smoothing.
-- Use zero-based bars for magnitudes, point ranges for small differences, lines for ordered data. Define ROC/PR positives. Distinguish AP from trapezoidal area. Specify ECDF weights, denominator and zeros.
-- Inspect original images. Disclose selection. Align crops, scales and thresholds. Magnify fine detail.
+- Check units, direction, splits, seeds, samples and aggregation against source and text. Flag invalid comparisons. Distinguish missing data from zero. Show n, runs, uncertainty and smoothing.
+- Plots — Zero-based bars for magnitudes, points with intervals for small changes, lines for ordered data. Define ROC/PR positives, AP vs trapezoidal area and ECDF weights, denominator and zeros.
+- Images — Inspect originals. Explain selection. Align crops, thresholds and scales. Magnify details.
 
-## Production
+For advice, stop here. For production, use project Python, CLI and formats. Keep outputs reproducible without PBM. Install only with permission. Default to English, stable colors (#D55E00 for proposed) and distinct markers or lines.
 
-Preserve project CLI, formats and metrics. Use project Python. Install only with permission. Default to English, stable colors (#D55E00 for proposed) and distinct markers or lines.
+- Static — State print width or assumption. Times New Roman/STIX, 8 pt labels, 7 pt ticks and legends. Export one 300 dpi PNG per figure. Run `python scripts/check_figure.py FILE --venue cvpr --span column` with actual settings. View at print size. Check overlap, clipping, contrast, series and ROI against source.
+- Video — Use `scripts/paper_style.py`, `configure(video=True)`, `movie` and FFmpeg. Fix canvas, limits, scales and crops. Verify dimensions, duration, timing and decoded transitions against source.
 
-Apply defaults directly in standalone code. Keep outputs independent of PBM. Never dump scripts or references. Look up only missing details in [plots](references/plot-recipes.md), [grids](references/qualitative-grids.md) or [venues](references/venues.md).
+Read only missing details in [plots](references/plot-recipes.md), [grids](references/qualitative-grids.md) or [venues](references/venues.md). Never dump scripts, references or image bytes. In `scripts/`, see `figstyle.py` for Matplotlib, `image_grid.py` for grids, `inspect_style.py` for [PDF](references/design.md), `render.py` for [JSON](references/format.md). Preserve [PGFPlots](references/pgfplots.md).
 
-- Static figures — Confirm print width or state assumptions. Times New Roman/STIX, 8 pt labels, 7 pt ticks and legends. Reuse the font cache. Export one 300 dpi PNG per figure.
-- Helpers in `scripts/` — Matplotlib `figstyle.py` with `venue_specs.py` exposes `setup(venue)`, `figure(venue, span)`, `save(fig, stem)`. Use `image_grid.py` for grids, `inspect_style.py` for [PDFs](references/design.md), `render.py` for [JSON](references/format.md). Keep [PGFPlots](references/pgfplots.md).
-- Batch rendering and `python scripts/check_figure.py FILE --venue cvpr --span column` with actual settings. View the PNG directly. Never print image bytes. Check print legibility, overlap, clipping, contrast, series, ROI, typical and extreme values against source.
-- MP4 — Use `paper_style.py`, `configure(video=True)`, `movie` and FFmpeg. Fix canvas, limits, scale and crops. Verify dimensions, duration, timing and decoded transitions against source.
-
-Fix and recheck. Give regeneration command, assumptions, font substitutions and unchecked items. Test code-only requests temporarily.
+Test code, fix and recheck. Give regeneration command, assumptions, font substitutions and gaps.
