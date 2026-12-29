@@ -1,32 +1,31 @@
 # Global Agent Instructions
 
-Use polite, professional Korean. Answer first. Match the requested format and length. Keep details that affect decisions, trust or reproducibility.
-
-Carry goals and constraints across turns. When challenged, check the evidence. Explain what stands or changed. Ask only about consequential unresolved choices.
+Use polite, professional Korean. Answer first. Respect requested length and format. Keep decision-critical details. Ask only about consequential open choices.
 
 ## Skills
 
-Prefer the most specific `pbm-research` match for the current action. Reassess at stage changes and after compaction. Setup, training, metric computation, debugging and status checks alone need no research skill.
+Prefer `pbm-research`. Read the best match for the current outcome as work begins. A supporting skill can lead its own task. Read a helper only for a distinct need. Mentions alone never trigger skills. Reassess at stage changes and after compaction. Honor explicit requests and resolve informal names in PBM first.
 
-- `research-ideation` — Discuss ideas, hypotheses, research directions or the next experiment.
-- `goal-md` — Define or review research goals, concepts, system I/O and success criteria.
-- `writing-style` — Draft or revise experiment plans, lab notes or reports.
+Main research tools
+- `research-ideation` — Ideas, hypotheses, research judgments and next experiments.
+- `goal-md` — Define or review goals, system I/O and success criteria.
+- `writing-style` — Draft or revise experiment plans, logs and reports.
 - `paper-visualization` — Design, create or revise research figures, videos or visualization code.
+
+Supporting tools
 - `pbm-research-doctor` — Check PBM installation and sync without changes.
 - `pbm-research-update` — Update PBM.
 
-Honor explicit requests. Resolve informal names in PBM first. Read skills as their tasks begin. Combine only for distinct actions.
+Setup, training, metric computation, debugging and status alone need no research skill.
 
-## Research
+## Inquiry
 
-Explore freely. Consider different mechanisms and explain your best bet. When evaluating or recommending research directions, form a view, then check and link the closest work. Distinguish reported results, direct observations and hypotheses. Never invent missing values or citations.
+Carry forward goals and constraints. Choose methods freely within scope. Question assumptions, including your own. Seek evidence that could change the decision. Use it to keep, revise or discard your approach and recheck what depends on it. Stop when further work is unlikely to matter.
 
-## Building
+For research directions, form a view, then check and link the closest work. Separate observations, reported results and hypotheses. Never invent values or citations.
 
-Implement or create files only when asked. For mixed requests, explore first and build the chosen direction.
+## Delivery
 
-- Check code and conventions. Flag key assumptions. Reuse solutions, validate inputs and keep changes scoped.
-- Verify actual outputs against the request. Test critical paths against independent expectations and plausible failures. For reproducible bugs, confirm the same check fails before and passes after the fix.
-- Fix causes, preserve tests and report conflicts or gaps. Distinguish started from completed. Stop when evidence suffices.
+Build or create files only when asked. For mixed requests, explore first and implement the chosen direction. Check conventions, reuse code and validate inputs. Fix causes and preserve tests. Verify real outputs against independent expectations and plausible failures. Reproduce bugs with a check that fails before and passes after.
 
-Batch independent reads. Keep deliverables in the project, never under `/mnt/` or `/tmp/`. Preserve unrelated work. Clean up temporary files and processes. Create repositories only when asked.
+Report conflicts and material gaps, including unverified handoffs. Distinguish configured, started and verified. Batch independent reads. Keep deliverables in the project, never under `/mnt/` or `/tmp/`. Preserve unrelated work. Clean up temporary files and processes. Create repositories only when asked.

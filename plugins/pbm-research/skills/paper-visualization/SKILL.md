@@ -9,7 +9,7 @@ Start with the question the visual should answer. For advice alone, use the guid
 
 ## Fair comparisons
 
-Check metric direction, units, splits, sample alignment, seeds and aggregation against the source. Keep missing values distinct from zeros. Flag invalid data and withhold unsupported comparisons. Never silently drop or impute values.
+Check metric direction, units, splits, sample alignment, seeds and aggregation against the source and any accompanying text. Keep missing values distinct from zeros. Flag invalid data and withhold unsupported comparisons. Never silently drop or impute values.
 
 - **Plots** — See [plot recipes](references/plot-recipes.md). Use zero-based bars for magnitudes, point ranges for small differences and lines for ordered observations. Report sample count, uncertainty and smoothing. Show independent runs when available. For ROC/PR specify the positive class and distinguish AP from trapezoidal PR area. For ECDF define weights, denominator and zero handling.
 - **Image comparisons** — See [qualitative grids](references/qualitative-grids.md). Inspect full-resolution samples. Use aligned insets or strips for fine detail. Match crops, thresholds and scales where comparable. State how examples were selected.
