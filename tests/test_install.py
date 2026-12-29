@@ -130,7 +130,12 @@ class Installation(unittest.TestCase):
         self.install("--clear")
         self.assertEqual(path.read_bytes(), b"personal\r\nanother rule\r\n")
         self.assertEqual(next(self.codex.glob("pbm-backup-*/AGENTS.md")).read_bytes(), original)
-        for content in (pbm + pbm, b"unrelated", pbm.replace(b"Never", b"Sometimes")):
+        # A local edit must remain detectable even when the instructions are reworded.
+        lines = pbm.splitlines(keepends=True)
+        lines[len(lines) // 2] = b"edited " + lines[len(lines) // 2]
+        edited = b"".join(lines)
+        self.assertNotEqual(edited, pbm)
+        for content in (pbm + pbm, b"unrelated", edited):
             path.write_bytes(content)
             self.assertIn("SKIP", self.install("--clear"))
             self.assertEqual(path.read_bytes(), content)
