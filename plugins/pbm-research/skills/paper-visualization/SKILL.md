@@ -5,6 +5,8 @@ description: Write or revise reproducible ML/CV figure code and publication-read
 
 # Paper Visualization
 
+For advice alone, use the guidance here. Open references for implementation or when specific details are missing.
+
 ## Define the comparison
 
 - Identify the question the figure answers. Choose the main takeaway from the actual data. Check metric direction, units, splits, sample alignment, seeds, missing observations and aggregation before highlighting a result. If the inputs cannot support the comparison, identify the affected data and stop that comparison. Never silently discard or impute invalid values.
@@ -13,9 +15,9 @@ description: Write or revise reproducible ML/CV figure code and publication-read
 
 ## Choose the figure
 
-- For quantitative plots consult [plot-recipes.md](references/plot-recipes.md). Use zero-based bars for magnitudes, point ranges for small differences, lines for ordered observations, scatter plots for cost trade-offs and heatmaps for two-variable sweeps. Respect a requested format.
+- When implementing quantitative plots consult [plot-recipes.md](references/plot-recipes.md). Use zero-based bars for magnitudes, point ranges for small differences, lines for ordered observations, scatter plots for cost trade-offs and heatmaps for two-variable sweeps. Respect a requested format.
 - Show variation across independent runs when available. Report sample count, uncertainty definition and smoothing. Keep missing values distinct from zeros. For ROC/PR specify the positive class and distinguish AP from trapezoidal PR area. For ECDF define weights, denominator and handling of zeros.
-- For image comparisons consult [qualitative-grids.md](references/qualitative-grids.md). Use full grids for global differences and aligned insets, strips or reference-plus-crop grids for fine detail. Inspect full-resolution samples. Match crops, thresholds and comparable scales across methods. State selection criteria.
+- When implementing image comparisons consult [qualitative-grids.md](references/qualitative-grids.md). Use full grids for global differences and aligned insets, strips or reference-plus-crop grids for fine detail. Inspect full-resolution samples. Match crops, thresholds and comparable scales across methods. State selection criteria.
 - For a supplied visual reference inspect the actual figure. Use scripts/inspect_style.py with PyMuPDF for vector PDFs. Compare the result at the same width. For PGFPlots projects see [pgfplots.md](references/pgfplots.md).
 
 ## Implement
