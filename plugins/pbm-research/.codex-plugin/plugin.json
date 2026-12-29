@@ -1,6 +1,6 @@
 {
   "name": "pbm-research",
   "version": "2.5.0",
-  "description": "Research strategy, goals, figures, reports, meeting slides and shared settings.",
+  "description": "Research hypotheses, goal.md, optional figure tools, meeting slides and PBM maintenance.",
   "skills": "./skills/"
 }

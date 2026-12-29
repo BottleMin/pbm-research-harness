@@ -25,7 +25,7 @@ REPO = Path(__file__).resolve().parent
 SKILLS = REPO / "plugins/pbm-research/skills"
 AGENTS = json.loads((REPO / "agents.json").read_text(encoding="utf-8"))
 
-PROMPT = """아래 전역 지침과 스킬에 따라 현재 폴더에서 요청을 수행한다. 같은 이름의 스킬이 설치되어 있어도 여기 적힌 내용을 따른다.
+PROMPT = """run.py로 직접 지정한 스킬을 현재 폴더에서 한 번 실행한다. 설치본보다 아래 지침과 스킬을 우선한다.
 {files}
 <instructions>
 {instructions}
@@ -35,6 +35,7 @@ PROMPT = """아래 전역 지침과 스킬에 따라 현재 폴더에서 요청�
 {skill}
 </skill>
 
+비대화형 실행이므로 시작 확인은 생략하고 아래 요청 범위만 수행한다. 필수 정보가 없으면 추측하지 말고 누락된 사항을 보고한다.
 <request>
 {request}
 </request>

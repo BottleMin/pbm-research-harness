@@ -1,6 +1,6 @@
 ---
 name: paper-visualization
-description: Design, create or revise research figures, videos and plotting code. Excludes metric computation or video analysis alone.
+description: Use on explicit request for PBM figure styling, export checks and MP4 production.
 ---
 
 - Check direction, units, split, samples, seeds and aggregation against source and text. Flag invalid comparisons. Never silently fill or drop gaps. Show runs, n, uncertainty and smoothing.

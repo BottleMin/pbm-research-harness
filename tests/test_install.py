@@ -12,10 +12,10 @@ import unittest
 REPO = Path(__file__).resolve().parents[1]
 BUNDLE = REPO / "plugins/pbm-research"
 SKILLS = {"goal-md", "meeting-presentation", "pbm-research-clear", "pbm-research-doctor", "pbm-research-update",
-          "paper-visualization", "research-ideation", "writing-style"}
+          "paper-visualization", "research-ideation"}
 
 
-MANUAL_ONLY = {"pbm-research-clear", "meeting-presentation"}
+MANUAL_ONLY = {"pbm-research-clear", "meeting-presentation", "paper-visualization"}
 
 
 class Installation(unittest.TestCase):
@@ -68,7 +68,8 @@ class Installation(unittest.TestCase):
     def test_migrate_both_roots_without_touching_other_skills(self):
         other = [self.standalone(n) for n in ("interview-me", "research-project", "custom")]
         original = [(p.stat().st_ino, p.read_bytes()) for p in other]
-        legacy = [self.standalone(n) for n in SKILLS | {"research-partner", "codex-settings-update", "paper-writing", "project-management"}]
+        retired = {"research-partner", "codex-settings-update", "paper-writing", "project-management", "writing-style"}
+        legacy = [self.standalone(n) for n in SKILLS | retired]
         legacy.append(self.standalone("goal-md", "second copy", self.codex / "skills"))
         copies = [p.read_bytes() for p in legacy]
         self.install("--check", success=False)
@@ -342,6 +343,22 @@ class Installation(unittest.TestCase):
         saved = next(self.codex.glob("pbm-backup-*/pbm-research/*/skills/*/scripts/venue_specs.py"))
         self.assertEqual(saved.read_text(), "local changes")
         self.install("--check")
+
+    def test_upgrade_retires_cached_writer_and_keeps_manual_figure_tools(self):
+        self.install()
+        writer = self.standalone("writing-style", "previous writer", self.skills)
+        original = writer.read_bytes()
+        self.install("--check", success=False)
+        self.assertEqual(writer.read_bytes(), original)
+
+        self.install()
+        self.install("--check")
+        self.assertFalse(writer.exists())
+        saved, = self.codex.glob("pbm-backup-*/pbm-research/*/skills/writing-style/SKILL.md")
+        self.assertEqual(saved.read_bytes(), original)
+        self.assertTrue((self.skills / "paper-visualization/scripts/check_figure.py").is_file())
+        prompt = self.command("codex", "debug", "prompt-input", "실험 일지와 비교 그래프를 만들어줘")
+        self.assertCountEqual(re.findall(r"- pbm-research:([a-z-]+):", prompt), SKILLS - MANUAL_ONLY)
 
     def test_upgrade_from_new_checkout_survives_checkout_removal(self):
         self.install()

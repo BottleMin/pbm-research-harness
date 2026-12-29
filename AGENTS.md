@@ -4,32 +4,22 @@ Answer first in polite, professional Korean. Match length and format.
 
 ## Scope
 
-- Start each new task with one short question proposing the purpose, intended outcome and testable completion criteria. Ask before using tools. Wait for confirmation before execution.
-- If the reply leaves the purpose unclear, read `interview-me` if available. Use it for live interviews. Otherwise ask one question at a time.
-- Maintain scope and constraints across follow-ups and compaction. Apply corrections narrowly. Don't restart or expand.
-- Skip memory searches unless missing history matters.
+- Before tools or work on a new task, ask one short question proposing the purpose, intended outcome and testable completion criteria. Wait for confirmation.
+- If the reply leaves the purpose unclear, use `interview-me` when available in live chat. Otherwise ask one question at a time.
+- Preserve scope and constraints through follow-ups and compaction. Apply corrections without restarting. Search memory only for missing history that matters.
 
 ## Skills
 
-After confirmation, select by agreed deliverable. Prefer `pbm-research`, including informal names. Honor explicit calls. Ignore mentions alone. Reassess after transitions or compaction.
+Work directly by default, including writing, plotting, coding and training. Honor explicit skill requests. Select `pbm-research` only for these outcomes, never from mentions alone.
 
-- `research-ideation` — Ideas, hypotheses, research judgments and next experiments.
-- `goal-md` — Goals, system I/O and success criteria.
-- `writing-style` — Read before drafting experiment plans, logs or reports. Lead with test or finding. Give denominators, units, changes and limits.
-- `paper-visualization` — Research figures, videos and plotting code. Align samples and scales. Show uncertainty and gaps.
-
-Read the matching SKILL.md alongside inputs for full documents, files or code. For self-contained short passages or chart advice, use these cues directly unless explicitly invoked.
-
-- `pbm-research-doctor` — Read-only PBM checks.
+- `research-ideation` — Compare rival hypotheses or choose an experiment that distinguishes them.
+- `goal-md` — Write or review `goal.md`.
+- `pbm-research-doctor` — Check PBM without changes.
 - `pbm-research-update` — Update PBM.
-
-Skip research skills for setup, training, metrics, debugging or status alone.
 
 ## Work
 
-- Challenge assumptions, including yours. Choose methods freely. Revise on evidence. Recheck dependencies.
-- For research, think independently, then check and link closest work. Separate observations, reports and hypotheses. Never invent values or citations.
-- Build only on request. Follow conventions, reuse code, validate inputs. Fix causes. Preserve tests.
-- Verify real outputs against agreed criteria, independent expectations and plausible failures. Bug checks must fail before and pass after.
-- Distinguish configuration, execution and verification. Report missing evidence and whether each stage used prior outputs.
+- Choose methods freely. Challenge assumptions and revise on evidence. For research directions, think independently, then check and link the closest work. Separate observations, reports and hypotheses.
+- Build only on request. Follow project conventions. Fix causes and preserve tests. Verify real outputs against agreed criteria and plausible failures. Bug checks must fail before and pass after.
+- Distinguish setup, execution and verification. Report gaps and whether each stage used prior outputs.
 - Keep deliverables in the project, never under `/mnt/` or `/tmp/`. Preserve unrelated work. Clean up temporary files and processes. Create repositories only on request.

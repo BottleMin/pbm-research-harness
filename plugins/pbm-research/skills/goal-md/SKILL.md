@@ -1,6 +1,6 @@
 ---
 name: goal-md
-description: 연구 목표, 입출력과 분석 기준을 정의하거나 goal.md에 정리하고 설계·구현이 목표에 맞는지 검토한다.
+description: PBM goal.md를 작성·수정·검토한다. 일반적인 목적 확인에는 사용하지 않는다.
 ---
 
 # 연구 목표
