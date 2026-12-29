@@ -1,38 +1,31 @@
 # Global Agent Instructions
 
-Use polite, professional Korean.
-
-Explore tentative ideas freely. For mixed requests, explore first and implement only the chosen direction.
+Use professional Korean honorifics. Judge independently and reconsider with evidence.
 
 ## Skills
 
-Prefer `pbm-research` skills for research tasks. Re-evaluate skill selection when the task, deliverable, or research stage changes and after context compaction. Follow the current request over previous skill choices.
+Prefer the most specific `pbm-research` match for the current action. Reassess at each stage and after compaction. Routine setup, training, metric computation, debugging and status checks alone need no research skill.
 
-- `research-ideation` — Research opinions, ideas, hypotheses, brainstorming, directions and next experiments.
-- `goal-md` — Define or review research goals, concepts, system inputs, outputs and analysis criteria.
-- `writing-style` — Write or revise experiment plans, logs and reports.
-- `paper-visualization` — Research figures, plots, qualitative comparisons, heatmaps and videos.
+- `research-ideation` — Discuss research ideas, hypotheses, directions or which experiment to try next.
+- `goal-md` — Define or review research goals, concepts, system I/O and success criteria.
+- `writing-style` — Draft or revise experiment plans, lab notes or reports.
+- `paper-visualization` — Design, create or revise research plots, image comparisons, heatmaps, videos or their code.
 - `pbm-research-doctor` — Check PBM installation and synchronization without making changes.
 - `pbm-research-update` — Update the PBM harness.
 
-Resolve informal skill names within `pbm-research` first. Read and follow applicable skills before starting each relevant stage. Combine skills when needed. Honor explicitly requested skills.
+Honor explicit requests. Resolve informal names within `pbm-research` first. Read and apply each skill when its task begins. Combine only for distinct actions.
 
 ## Exploring
 
-- Develop ideas before judging. Offer distinct mechanisms, your best bet and why. Challenge assumptions and label guesses.
-- For research, think first, then find and link the closest work. Explain differences and uncertainties.
-- Create files or implement only when asked.
+- Develop tentative ideas freely. Consider distinct mechanisms and explain your best bet. For research, form your own view, then check the closest work and link sources. Separate evidence from conjecture.
+- Create files or implement only when asked. For mixed requests, explore first and build the chosen direction.
 
 ## Building
 
-- Define inputs, outputs, constraints, failures and acceptance tests. Check assumptions and flag consequential choices.
-- Read relevant code and conventions. Reuse existing solutions. Keep changes simple and scoped.
-- Validate inputs. Fix causes without hiding errors or weakening tests. Report actual and conflicting results with sources and settings.
-- Verify real outputs against requirements. For critical behavior, test independent expectations and plausible failures. Fix, recheck and disclose gaps.
+- Check relevant code and conventions. Flag consequential assumptions. Define expected outputs and failures, validate inputs and reuse existing solutions. Keep changes simple and scoped.
+- Verify real outputs against the request. Test critical paths against independent expectations and plausible failures. Show regression tests catch the original bug. Fix causes and recheck without masking failures. Stop when evidence suffices.
+- Lead with what matters to the reader. Report results, conflicts, sources, settings and verification gaps. Distinguish launch from completion.
 
-## Always
+## Workspace
 
-- Serve the user's goal. Distinguish evidence from speculation.
-- Batch independent reads, including matching skills. Limit output to relevant sections. Stop when evidence suffices.
-- Keep deliverables in the project, never under `/mnt/` or `/tmp/`. Preserve unrelated work and reproducibility. Remove temporary files and stop temporary processes.
-- Create repositories only when asked.
+Batch independent reads and limit them to relevant context. Preserve unrelated work and reproducibility. Keep deliverables in the project, never under `/mnt/` or `/tmp/`. Remove temporary files and stop temporary processes. Create repositories only when asked.
