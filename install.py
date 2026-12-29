@@ -21,8 +21,6 @@ SOURCE = CODEX / "pbm-research-source"
 CACHE = CODEX / "plugins/cache" / MARKET / PLUGIN
 SKILLS = ("goal-md", "meeting-presentation", "pbm-research-clear", "pbm-research-doctor", "pbm-research-update",
           "paper-visualization", "research-ideation", "writing-style")
-# Codex finds nested skills. Claude reads only direct children, so this stays out of its plugin.
-CODEX_ONLY = ("pbm-research-clear",)
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo")
 
 
@@ -202,7 +200,7 @@ def main(check, *, upgrade_git=False):
     check_links(REPO / "plugins")
     check_links(REPO / ".agents")
     skills = {p.parent.relative_to(bundle / "skills").as_posix() for p in (bundle / "skills").rglob("SKILL.md")}
-    if skills != {f"codex/{name}" if name in CODEX_ONLY else name for name in SKILLS}:
+    if skills != set(SKILLS):
         raise ValueError("unexpected plugin skill set")
     version = json.loads((bundle / ".codex-plugin/plugin.json").read_text())["version"]
     expected = files(bundle)

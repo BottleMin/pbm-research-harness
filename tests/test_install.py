@@ -15,7 +15,6 @@ SKILLS = {"goal-md", "meeting-presentation", "pbm-research-clear", "pbm-research
           "paper-visualization", "research-ideation", "writing-style"}
 
 
-CODEX_ONLY = {"pbm-research-clear"}
 MANUAL_ONLY = {"pbm-research-clear", "meeting-presentation"}
 
 
@@ -57,8 +56,7 @@ class Installation(unittest.TestCase):
         self.assertEqual(config.read_bytes(), before)
         self.assertEqual({p.parent.name for p in self.skills.rglob("SKILL.md")}, SKILLS)
         for name in SKILLS:
-            folder = self.skills / "codex" if name in CODEX_ONLY else self.skills
-            yaml = (folder / name / "agents/openai.yaml").read_text()
+            yaml = (self.skills / name / "agents/openai.yaml").read_text()
             self.assertIn("$pbm-research:" + name, yaml)
             policy = "false" if name in MANUAL_ONLY else "true"
             self.assertIn("allow_implicit_invocation: " + policy, yaml)
@@ -215,7 +213,7 @@ class Installation(unittest.TestCase):
         self.assertEqual(target.read_bytes(), (REPO / "AGENTS.md").read_bytes())
         self.assertEqual([p.read_text() for p in self.codex.glob("pbm-backup-*/AGENTS.md")], ["previous"])
         self.assertFalse((self.codex / "pbm-research-source").exists())
-        self.assertFalse((self.home / ".claude/AGENTS.md").exists())
+        self.assertCountEqual(self.home.rglob("AGENTS.md"), [target, *self.codex.glob("pbm-backup-*/AGENTS.md")])
         self.assertNotIn("BACKUP", setup())
         target.write_text("keep")
         setup("--plugin-only")
@@ -244,7 +242,7 @@ class Installation(unittest.TestCase):
         setup("--plugin-only")
         self.install("--check")
         self.assertEqual(target.read_text(), "original")
-        self.assertFalse((self.home / ".claude/AGENTS.md").exists())
+        self.assertCountEqual(self.home.rglob("AGENTS.md"), [target, *self.codex.glob("pbm-backup-*/AGENTS.md")])
 
     def test_git_marketplace_is_verified_without_taking_ownership(self):
         # Seed Codex's Git snapshot offline. Let the real CLI install and enumerate it.

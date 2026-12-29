@@ -1,51 +1,40 @@
-"""Check that one skill tree works as a Claude and a Codex plugin without calling a model."""
+"""Verify the Codex bundle, marketplace and skill resources without a model call."""
 import json
 from pathlib import Path
 import re
-import shutil
-import subprocess
 import unittest
 
 REPO = Path(__file__).resolve().parents[1]
 BUNDLE = REPO / "plugins/pbm-research"
-RESEARCH = {"goal-md", "meeting-presentation", "paper-visualization", "research-ideation", "writing-style"}
-SETTINGS = {"pbm-research-doctor", "pbm-research-update"}
 
 
-class SharedPlugin(unittest.TestCase):
-    def read(self, path):
-        return json.loads((REPO / path).read_text())
-
+class CodexPlugin(unittest.TestCase):
     def test_manifests_agree(self):
-        claude = self.read("plugins/pbm-research/.claude-plugin/plugin.json")
-        codex = self.read("plugins/pbm-research/.codex-plugin/plugin.json")
-        self.assertEqual((claude["name"], claude["version"]), (codex["name"], codex["version"]))
-        entry, = self.read(".claude-plugin/marketplace.json")["plugins"]
-        self.assertEqual((REPO / entry["source"]).resolve(), BUNDLE)
-        self.assertNotIn("version", entry)
+        market = json.loads((REPO / ".agents/plugins/marketplace.json").read_text())
+        entry, = market["plugins"]
+        plugin = json.loads((BUNDLE / ".codex-plugin/plugin.json").read_text())
+        self.assertEqual(market["name"], "pbm-research-codex")
+        self.assertEqual(entry["name"], plugin["name"])
+        self.assertEqual(plugin["name"], "pbm-research")
+        self.assertEqual(entry["source"]["source"], "local")
+        self.assertEqual((REPO / entry["source"]["path"]).resolve(), BUNDLE)
+        self.assertEqual((BUNDLE / plugin["skills"]).resolve(), BUNDLE / "skills")
+        self.assertRegex(plugin["version"], r"^\d+\.\d+\.\d+$")
+        self.assertEqual(set(json.loads((REPO / "agents.json").read_text())), {"codex"})
 
-    def test_claude_sees_only_portable_skills(self):
-        self.assertEqual({p.parent.name for p in (BUNDLE / "skills").glob("*/SKILL.md")}, RESEARCH | SETTINGS)
-        for name in RESEARCH | SETTINGS:
-            text = (BUNDLE / "skills" / name / "SKILL.md").read_text()
-            header, body = text.split("---\n", 2)[1:]
-            fields = {"name", "description"}
-            if name == "meeting-presentation":
-                fields.add("disable-model-invocation")
-                self.assertIn("disable-model-invocation: true", header.splitlines())
-            self.assertCountEqual(re.findall(r"^([\w-]+):", header, re.M), fields)
-            if name in RESEARCH:  # Research must not depend on one agent. Settings differ by agent.
-                self.assertIsNone(re.search(r"\b(codex|claude|chatgpt)\b", body, re.I), name)
-            for link in re.findall(r"\]\(([^)#:]+)\)", body):
-                self.assertTrue((BUNDLE / "skills" / name / link).is_file(), f"{name}: {link}")
-
-    @unittest.skipUnless(shutil.which("claude"), "Claude Code is not installed")
-    def test_claude_validates_marketplace_and_plugin(self):
-        for path in (REPO, BUNDLE):
-            result = subprocess.run(["claude", "plugin", "validate", "--strict", str(path)],
-                                    capture_output=True, text=True, timeout=60)
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(set(re.findall(r"skills: pbm-research:([\w-]+)", result.stdout)), RESEARCH | SETTINGS)
+    def test_codex_skills_are_discoverable_and_links_resolve(self):
+        names = {"goal-md", "meeting-presentation", "paper-visualization", "research-ideation",
+                 "writing-style", "pbm-research-clear", "pbm-research-doctor", "pbm-research-update"}
+        files = list((BUNDLE / "skills").rglob("SKILL.md"))
+        self.assertEqual({f.parent.relative_to(BUNDLE / "skills").as_posix() for f in files}, names)
+        for f in files:
+            with self.subTest(skill=f.parent.name):
+                header, body = f.read_text().split("---\n", 2)[1:]
+                self.assertCountEqual(re.findall(r"^([\w-]+):", header, re.M), ["name", "description"])
+                self.assertIn(f"name: {f.parent.name}", header.splitlines())
+                self.assertTrue((f.parent / "agents/openai.yaml").is_file())
+                for link in re.findall(r"\]\(([^)#:]+)\)", body):
+                    self.assertTrue((f.parent / link).is_file(), link)
 
 
 if __name__ == "__main__":

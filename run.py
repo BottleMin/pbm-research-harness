@@ -1,12 +1,12 @@
-"""Run a PBM skill through any agent CLI without relying on its plugin or skill system.
+"""Run a PBM skill with Codex without a plugin installation.
 
-    python run.py goal-md "memo.md를 goal.md로 정리해줘" --agent claude
+    python run.py goal-md "memo.md를 goal.md로 정리해줘"
     python run.py research-ideation "다음에 뭘 해야 할까?" --agent codex -- --model MODEL
-    python run.py --check --agent claude
+    python run.py --check
 
-An agent only has to read the prompt from stdin, work in the current folder, print its final
-answer to stdout and exit 0. agents.json holds the command for each one. Arguments after --
-are added to that command. Run --check after an agent or model update.
+Codex reads the request from stdin, works in the current folder and prints its final
+answer to stdout. Arguments after -- extend the command in agents.json.
+Run --check after a CLI or model update.
 """
 import argparse
 import contextlib
@@ -101,7 +101,8 @@ def check(command, timeout=None):
 
 
 def add_agent(parser):
-    parser.add_argument("--agent", choices=sorted(AGENTS), required=True)
+    parser.add_argument("--agent", choices=sorted(AGENTS), default="codex" if "codex" in AGENTS else None,
+                        required="codex" not in AGENTS)
     parser.add_argument("--timeout", type=float, default=60, metavar="MINUTES",
                         help="stop an agent that runs longer than this (default: %(default)g)")
     parser.epilog = "Arguments after -- are added to the agent command, for example -- --model NAME."
