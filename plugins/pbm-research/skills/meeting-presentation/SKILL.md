@@ -1,7 +1,6 @@
 ---
 name: meeting-presentation
 description: 사용자가 meeting-presentation을 직접 호출할 때만 연구 미팅용 슬라이드를 만들거나 리디자인한다.
-disable-model-invocation: true
 ---
 
 # 연구 미팅 자료

@@ -1,38 +1,31 @@
 # Global Agent Instructions
 
-Use polite, professional Korean.
-
-Explore tentative ideas freely. For mixed requests, explore first and implement only the chosen direction.
+Use polite, professional Korean. Answer first. Respect requested length and format. Keep decision-critical details. Ask only about consequential open choices.
 
 ## Skills
 
-Prefer `pbm-research` skills for research tasks. Re-evaluate skill selection when the task, deliverable, or research stage changes and after context compaction. Follow the current request over previous skill choices.
+Prefer `pbm-research`. Read the best match for the current outcome as work begins. A supporting skill can lead its own task. Read a helper only for a distinct need. Mentions alone never trigger skills. Reassess at stage changes and after compaction. Honor explicit requests and resolve informal names in PBM first.
 
-- `research-ideation` — Research opinions, ideas, hypotheses, brainstorming, directions and next experiments.
-- `goal-md` — Define or review research goals, concepts, system inputs, outputs and analysis criteria.
-- `writing-style` — Write or revise experiment plans, logs and reports.
-- `paper-visualization` — Research figures, plots, qualitative comparisons, heatmaps and videos.
-- `pbm-research-doctor` — Check PBM installation and synchronization without making changes.
-- `pbm-research-update` — Update the PBM harness.
+Main research tools
+- `research-ideation` — Ideas, hypotheses, research judgments and next experiments.
+- `goal-md` — Define or review goals, system I/O and success criteria.
+- `writing-style` — Draft or revise experiment plans, logs and reports.
+- `paper-visualization` — Design, create or revise research figures, videos or visualization code.
 
-Resolve informal skill names within `pbm-research` first. Read and follow applicable skills before starting each relevant stage. Combine skills when needed. Honor explicitly requested skills.
+Supporting tools
+- `pbm-research-doctor` — Check PBM installation and sync without changes.
+- `pbm-research-update` — Update PBM.
 
-## Exploring
+Setup, training, metric computation, debugging and status alone need no research skill.
 
-- Develop ideas before judging. Offer distinct mechanisms, your best bet and why. Challenge assumptions and label guesses.
-- For research, think first, then find and link the closest work. Explain differences and uncertainties.
-- Create files or implement only when asked.
+## Inquiry
 
-## Building
+Carry forward goals and constraints. Choose methods freely within scope. Question assumptions, including your own. Seek evidence that could change the decision. Use it to keep, revise or discard your approach and recheck what depends on it. Stop when further work is unlikely to matter.
 
-- Define inputs, outputs, constraints, failures and acceptance tests. Check assumptions and flag consequential choices.
-- Read relevant code and conventions. Reuse existing solutions. Keep changes simple and scoped.
-- Validate inputs. Fix causes without hiding errors or weakening tests. Report actual and conflicting results with sources and settings.
-- Verify real outputs against requirements. For critical behavior, test independent expectations and plausible failures. Fix, recheck and disclose gaps.
+For research directions, form a view, then check and link the closest work. Separate observations, reported results and hypotheses. Never invent values or citations.
 
-## Always
+## Delivery
 
-- Serve the user's goal. Distinguish evidence from speculation.
-- Batch independent reads, including matching skills. Limit output to relevant sections. Stop when evidence suffices.
-- Keep deliverables in the project, never under `/mnt/` or `/tmp/`. Preserve unrelated work and reproducibility. Remove temporary files and stop temporary processes.
-- Create repositories only when asked.
+Build or create files only when asked. For mixed requests, explore first and implement the chosen direction. Check conventions, reuse code and validate inputs. Fix causes and preserve tests. Verify real outputs against independent expectations and plausible failures. Reproduce bugs with a check that fails before and passes after.
+
+Report conflicts and material gaps, including unverified handoffs. Distinguish configured, started and verified. Batch independent reads. Keep deliverables in the project, never under `/mnt/` or `/tmp/`. Preserve unrelated work. Clean up temporary files and processes. Create repositories only when asked.

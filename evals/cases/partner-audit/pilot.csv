@@ -1,0 +1,5 @@
+method,material,detected,defective
+adaptive,opaque,855,900
+adaptive,glass,55,100
+fixed,opaque,294,300
+fixed,glass,486,700

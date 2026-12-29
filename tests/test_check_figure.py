@@ -277,6 +277,51 @@ class RenderedImages(unittest.TestCase):
             with self.subTest(bad), self.assertRaises(ValueError):
                 self.draw(panels=[bad])
 
+    def test_limits_cannot_hide_a_whole_series(self):
+        from matplotlib import pyplot as plt
+
+        panel = dict(xlabel="Step", ylabel="AP", xlim=[0, 2], ylim=[0, 1], ref=1,
+                     series=[dict(name="A", x=[0, 1], y=[0.71, 0.65]),
+                             dict(name="B", x=[0, 1], y=[80, 58])])
+        for kind in ("scatter", "line"):
+            with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, "B.*limits"):
+                self.draw(panels=[dict(panel, kind=kind)])
+            plt.close("all")
+        self.assertFalse((self.root / "out.png").exists())
+
+    def test_zoom_distinguishes_points_from_connecting_segments(self):
+        from matplotlib import pyplot as plt
+
+        panel = dict(xlabel="x", ylabel="y", xlim=[1, 3], ylim=[1, 3],
+                     series=[dict(name="A", x=[0, 2], y=[2, 4])])
+        # Each axis contains a coordinate, but neither pair is in the window.
+        with self.assertRaisesRegex(ValueError, "A.*limits"):
+            self.draw(panels=[dict(panel, kind="scatter")])
+        plt.close("all")
+        # A line can cross the entire viewport with both endpoints outside it.
+        crossing = dict(name="A", x=[0, 4], y=[2, 2])
+        pixels = self.draw(panels=[dict(panel, kind="line", series=[crossing])],
+                           colors={"A": "#ff0000"}, legend=False)
+        self.assertGreater((pixels == [255, 0, 0]).all(axis=2).sum(axis=1).max(), 100)
+        self.draw(panels=[dict(panel, kind="scatter", series=[dict(crossing, x=[0, 1])])])
+
+    def test_upper_limit_includes_visible_curve_and_ecdf_plateau(self):
+        for kind, data in (("line", dict(x=[.5, 1], y=[1, 1])),
+                           ("ecdf", dict(values=[.2, .3, .5]))):
+            with self.subTest(kind=kind):
+                panel = dict(kind=kind, xlabel="x", ylabel="y", xlim=[.6, .9], ylim=[0, 1],
+                             series=[dict(name="A", **data)])
+                pixels = self.draw(width=3.25, panels=[panel], legend=False, colors={"A": "#ff0000"})
+                self.assertGreater((pixels == [255, 0, 0]).all(axis=2).sum(), 100)
+
+    def test_log_scale_rejects_nonpositive_reference(self):
+        panel = dict(kind="line", xlabel="x", ylabel="y", xlog=True,
+                     series=[dict(name="A", x=[10, 100], y=[.5, .8])])
+        for ref in (0, -1):
+            with self.subTest(ref=ref), self.assertRaisesRegex(ValueError, "Log requires positive"):
+                self.draw(panels=[dict(panel, ref=ref)])
+        self.draw(panels=[dict(panel, ref=20)])
+
     def test_category_limits_must_include_entire_bars(self):
         from matplotlib import pyplot as plt
         panel = dict(kind="bar", xlabel="Method", ylabel="Score", labels=list("ABC"),

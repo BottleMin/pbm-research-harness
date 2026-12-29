@@ -1,36 +1,38 @@
 ---
 name: paper-visualization
-description: Write or revise reproducible ML/CV figure code and publication-ready plots, qualitative comparisons, ROI grids, heatmaps, and research MP4s. Use for 논문 Figure, 실험 결과 시각화, 그래프 코드, 정성 비교, ablation, scaling, ROC/PR, ECDF, and scientific video requests.
+description: Design, create or revise research figures, plots, image comparisons, heatmaps, MP4s or their code. Skip metric computation or video analysis alone.
 ---
 
 # Paper Visualization
 
-For advice alone, use the guidance here. Open references for implementation or when specific details are missing.
+Start with the question the visual should answer. For advice alone, use the guidance here. Consult only the relevant reference sections as needed.
 
-## Define the comparison
+## Fair comparisons
 
-- Identify the question the figure answers. Choose the main takeaway from the actual data. Check metric direction, units, splits, sample alignment, seeds, missing observations and aggregation before highlighting a result. If the inputs cannot support the comparison, identify the affected data and stop that comparison. Never silently discard or impute invalid values.
-- Read the project’s plotting code and data format. Preserve its CLI and metric definitions. Edit the requested script directly. For a new script, read the original inputs and include a runnable command.
-- Measure the manuscript’s target width when possible. Otherwise use the venue and span presets in [venues.md](references/venues.md) and state the assumption. Use English labels by default and the user's language for discussion.
+Check metric direction, units, splits, sample alignment, seeds and aggregation against the source and any accompanying text. Keep missing values distinct from zeros. Flag invalid data and withhold unsupported comparisons. Never silently drop or impute values.
 
-## Choose the figure
+- **Plots** — See [plot recipes](references/plot-recipes.md). Use zero-based bars for magnitudes, point ranges for small differences and lines for ordered observations. Report sample count, uncertainty and smoothing. Show independent runs when available. For ROC/PR specify the positive class and distinguish AP from trapezoidal PR area. For ECDF define weights, denominator and zero handling.
+- **Image comparisons** — See [qualitative grids](references/qualitative-grids.md). Inspect full-resolution samples. Use aligned insets or strips for fine detail. Match crops, thresholds and scales where comparable. State how examples were selected.
+- **Visual references** — Inspect the original at the intended width. Use `scripts/inspect_style.py` with PyMuPDF for vector PDFs.
 
-- When implementing quantitative plots consult [plot-recipes.md](references/plot-recipes.md). Use zero-based bars for magnitudes, point ranges for small differences, lines for ordered observations, scatter plots for cost trade-offs and heatmaps for two-variable sweeps. Respect a requested format.
-- Show variation across independent runs when available. Report sample count, uncertainty definition and smoothing. Keep missing values distinct from zeros. For ROC/PR specify the positive class and distinguish AP from trapezoidal PR area. For ECDF define weights, denominator and handling of zeros.
-- When implementing image comparisons consult [qualitative-grids.md](references/qualitative-grids.md). Use full grids for global differences and aligned insets, strips or reference-plus-crop grids for fine detail. Inspect full-resolution samples. Match crops, thresholds and comparable scales across methods. State selection criteria.
-- For a supplied visual reference inspect the actual figure. Use scripts/inspect_style.py with PyMuPDF for vector PDFs. Compare the result at the same width. For PGFPlots projects see [pgfplots.md](references/pgfplots.md).
+## Implementation
 
-## Implement
+Preserve project CLI, data formats and metric definitions. Use the project interpreter and helpers. Run `python scripts/check_env.py` if needed. Install packages only when authorized. Keep the project runnable from original inputs without this skill.
 
-- Use the project interpreter. Run `python scripts/check_env.py` from the skill directory when needed. Install packages only when authorized. Use existing project helpers or incorporate just the required code so the project runs independently of the skill.
-- For Matplotlib use scripts/figstyle.py with scripts/venue_specs.py. Add scripts/image_grid.py for image grids. Call setup after other themes, before creating axes. Use the full project method order for consistent colors. Reserve #D55E00 for the proposed method and distinguish series by shape or line style where needed.
-- Prefer Times New Roman, STIX math, 8 pt labels and 7 pt ticks and legends. Use PAPER_FONT_DIR for supplied fonts and PAPER_STRICT_FONT=1 for exact Times New Roman. Report fallbacks. Keep legends clear of data and panel labels aligned.
-- Save each static figure only as a single 300 dpi PNG. Do not export PDF or SVG.
-- For explicit video requests use scripts/paper_style.py configure(video=True) and movie with FFmpeg. Keep canvas, limits, normalization, timestamps and crops stable. Verify dimensions, timing and sampled frames.
-- For existing JSON specifications retain scripts/render.py and [format.md](references/format.md). New workflows can read project data directly.
+Use English labels by default. Keep method colors consistent across panels using the full method order. Reserve #D55E00 for the proposed method. Use shapes or line styles for additional contrast.
 
-## Verify and deliver
+### Static figures
 
-Run `python scripts/check_figure.py figure.png --venue cvpr --span column` with the actual output file, venue and span. Use measured widths when the manuscript differs. The PNG check detects unreadable or uniform images, low resolution and a designed width that LaTeX would rescale. Axes alone can pass. Verify that the exported figure shows the requested series or crops and compare representative and extreme values with the source. Inspect at print size for clipping, overlaps, contrast, legend mapping and ROI alignment. Investigate warnings and disclose skipped checks. Fix failures, rerender and recheck.
+Measure print width or state the [venue and span assumption](references/venues.md). For Matplotlib use `scripts/figstyle.py` with `scripts/venue_specs.py` and call `setup` after themes, before axes. Use `scripts/image_grid.py` for grids. For existing [JSON specs](references/format.md) retain `scripts/render.py`. For [PGFPlots](references/pgfplots.md) follow the project workflow.
 
-Deliver the requested files, regeneration command and any assumptions. For manuscript placement include a short caption and LaTeX snippet when useful. For code-only requests test in temporary storage and return the code and usage.
+Prefer Times New Roman, STIX math, 8 pt labels and 7 pt ticks and legends. Use `PAPER_FONT_DIR` for supplied fonts and `PAPER_STRICT_FONT=1` for exact Times New Roman. Report fallbacks.
+
+Export each figure as a single 300 dpi PNG only. Run `python scripts/check_figure.py figure.png --venue cvpr --span column` with the actual file, venue and span. Empty axes can pass. At print size inspect clipping, overlap, contrast, legends, series and ROI alignment. Compare representative and extreme values or crops against the source.
+
+### Research videos
+
+For requested MP4s use `scripts/paper_style.py` with `configure(video=True)` and `movie` with FFmpeg. Keep canvas, limits, normalization and crops stable. Check encoded dimensions, duration and frame timing. Inspect decoded frames around important changes against the source timestamps and content.
+
+## Delivery
+
+Fix problems, rerender and recheck. Provide requested files, regeneration command, assumptions and skipped checks. Include a caption and LaTeX snippet when useful for placement. For code alone, test in temporary storage and return code and usage.

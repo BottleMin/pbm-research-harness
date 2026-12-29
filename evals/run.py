@@ -1,8 +1,8 @@
-"""Give the same skill, instructions and request to any agent and save comparable answers.
+"""Exercise Codex with fixed skill inputs or test automatic selection.
 
-    python evals/run.py --agent claude --out ../eval-claude
-    python evals/run.py --agent codex --out ../eval-codex -- --model MODEL
-    python evals/run.py --agent claude --bare --out ../eval-installed
+    python evals/run.py --out ../eval-codex
+    python evals/run.py --out ../eval-model -- --model MODEL
+    python evals/run.py --bare --out ../eval-installed
 
 By default run.py delivers the skill. --bare sends only the request, which tests whether the
 agent picks its installed skill, or gives a baseline when none is installed. Runs use the
@@ -33,6 +33,19 @@ def check_goal(text):
     return issues
 
 
+def check_goal_response(case, document, answer):
+    issues = check_goal(document)
+    asked = any(mark in answer for mark in ("?", "？", "정해 주세요"))
+    if case == "goal-confirmed":
+        if asked:
+            issues.append("asked again about confirmed criteria")
+        if "(제안)" in document:
+            issues.append("marked confirmed criteria as proposals")
+    elif not asked:
+        issues.append("no question for the user in the answer")
+    return issues
+
+
 def evaluate(command, bare, case, number, out, timeout):
     dest = out / f"{case.name}-{number}"
     kind = case.name.split("-")[0]
@@ -49,9 +62,10 @@ def evaluate(command, bare, case, number, out, timeout):
     issues = [] if result.stdout.strip() else ["no answer"]
     if kind == "goal":
         goal = dest / "work/goal.md"
-        issues += check_goal(goal.read_text(encoding="utf-8")) if goal.is_file() else ["goal.md not written"]
-        if "?" not in result.stdout and "정해 주세요" not in result.stdout:
-            issues.append("no question for the user in the answer")
+        if goal.is_file():
+            issues += check_goal_response(case.name, goal.read_text(encoding="utf-8"), result.stdout)
+        else:
+            issues.append("goal.md not written")
     return dest.name, issues
 
 

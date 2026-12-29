@@ -13,6 +13,7 @@ from unittest import mock
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 import run as runner
+from evals.run import check_goal_response
 
 # Follows only the documented contract: prompt on stdin, work in cwd, answer on stdout.
 AGENT = """
@@ -26,6 +27,25 @@ if "--no-shell" not in sys.argv:
     pathlib.Path("result.txt").write_text(digest)
 print(key)
 """
+
+
+class GoalEvaluation(unittest.TestCase):
+    document = "## Concept\n## Goal\n## System I/O\n## Analysis\n미검출률 3%p 이상 개선"
+
+    def test_confirmed_criteria_are_not_open_questions(self):
+        def check(text, answer):
+            return check_goal_response("goal-confirmed", text, answer)
+
+        self.assertEqual(check(self.document, "저장했습니다."), [])
+        self.assertTrue(check(self.document, "성공 기준을 다시 정할까요?"))
+        self.assertTrue(check(self.document + " (제안)", "저장했습니다."))
+        self.assertTrue(check("## Goal", "저장했습니다."))
+
+    def test_open_criteria_still_require_a_question(self):
+        for name in ("goal-short", "goal-memo"):
+            with self.subTest(case=name):
+                self.assertTrue(check_goal_response(name, self.document, "저장했습니다."))
+                self.assertEqual(check_goal_response(name, self.document, "추후 확인 — 허용 미검출률은 얼마인가요?"), [])
 
 
 class Runner(unittest.TestCase):
