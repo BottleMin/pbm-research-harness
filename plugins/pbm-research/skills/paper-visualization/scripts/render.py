@@ -54,6 +54,23 @@ def category_limits(ax,axis,values):
         check(limits[0]<=low+1e-9 and high<=limits[1]+1e-9,f"{axis}lim cuts off a bar")
     return limits
 
+def check_visible_series(ax, kind, curves):
+    """Check each data series independently of reference lines and legends."""
+    if kind == "scatter":
+        for points in ax.collections:
+            xy = points.get_offsets()
+            inside = ((xy >= ax.viewLim.min) & (xy <= ax.viewLim.max)).all(axis=1)
+            check(inside.any(), f"{points.get_label()}: no points within axis limits")
+    elif kind in ("line", "roc", "pr", "ecdf"):
+        # Matplotlib's intersection test can exclude a line on the upper edge.
+        # Extend the display rectangle by a fraction of a pixel, in display units.
+        window = ax.bbox.padded(1e-7)
+        for line in curves:
+            # A zoom may show only the segment between two off-screen samples.
+            path = line.get_transform().transform_path(line.get_path())
+            check(path.intersects_bbox(window, filled=False),
+                  f"{line.get_label()}: no curve within axis limits")
+
 def signed_bars(ax,p,series,d):
     check(len(series)==1 and not p.get("xlog") and not p.get("ylog"),"One signed series on linear axes")
     values=array(series[0]["y"])
@@ -206,6 +223,7 @@ def quantitative(c,w):
             ax.set(xlim=(0,1),ylim=(0,1))
         if kind=="ecdf":
             ax.set_ylim(0,1.02)
+        curves = list(ax.lines)
         if "ref" in p:
             ax.axvline(p["ref"],lw=.8,color=".3",ls=":",zorder=0)
         ax.set(xlabel=p["xlabel"],ylabel=p["ylabel"])
@@ -223,6 +241,8 @@ def quantitative(c,w):
             if p.get(axis+"log"):
                 check(kind not in ("bar","delta") and getattr(ax.dataLim,axis+"min")>0,"Log requires positive data")
                 getattr(ax,"set_"+axis+"scale")("log")
+        if "xlim" in p or "ylim" in p:
+            check_visible_series(ax, kind, curves)
         title=p.get("title","")
         if d.get("legend")=="inside" and c.get("legend",len(series)>1):
             ax.legend(loc=p.get("legend_loc","best"),frameon=d.get("legend_frame",False),framealpha=.93,
