@@ -1,38 +1,21 @@
 ---
 name: paper-visualization
-description: Design, create or revise research figures, plots, image comparisons, heatmaps, MP4s or their code. Skip metric computation or video analysis alone.
+description: Design, create or revise research figures, videos and plotting code. Excludes metric computation or video analysis alone.
 ---
 
-# Paper Visualization
+- Check direction, units, split, samples, seeds and aggregation against source and text. Flag invalid comparisons. Never silently fill or drop gaps. Show runs, n, uncertainty and smoothing.
+- Use zero-based bars for magnitudes, point ranges for small differences, lines for ordered data. Define ROC/PR positives. Distinguish AP from trapezoidal area. Specify ECDF weights, denominator and zeros.
+- Inspect original images. Disclose selection. Align crops, scales and thresholds. Magnify fine detail.
 
-Start with the question the visual should answer. For advice alone, use the guidance here. Consult only the relevant reference sections as needed.
+## Production
 
-## Fair comparisons
+Preserve project CLI, formats and metrics. Use project Python. Install only with permission. Default to English, stable colors (#D55E00 for proposed) and distinct markers or lines.
 
-Check metric direction, units, splits, sample alignment, seeds and aggregation against the source and any accompanying text. Keep missing values distinct from zeros. Flag invalid data and withhold unsupported comparisons. Never silently drop or impute values.
+Apply defaults directly in standalone code. Keep outputs independent of PBM. Never dump scripts or references. Look up only missing details in [plots](references/plot-recipes.md), [grids](references/qualitative-grids.md) or [venues](references/venues.md).
 
-- **Plots** — See [plot recipes](references/plot-recipes.md). Use zero-based bars for magnitudes, point ranges for small differences and lines for ordered observations. Report sample count, uncertainty and smoothing. Show independent runs when available. For ROC/PR specify the positive class and distinguish AP from trapezoidal PR area. For ECDF define weights, denominator and zero handling.
-- **Image comparisons** — See [qualitative grids](references/qualitative-grids.md). Inspect full-resolution samples. Use aligned insets or strips for fine detail. Match crops, thresholds and scales where comparable. State how examples were selected.
-- **Visual references** — Inspect the original at the intended width. Use `scripts/inspect_style.py` with PyMuPDF for vector PDFs.
+- Static figures — Confirm print width or state assumptions. Times New Roman/STIX, 8 pt labels, 7 pt ticks and legends. Reuse the font cache. Export one 300 dpi PNG per figure.
+- Helpers in `scripts/` — Matplotlib `figstyle.py` with `venue_specs.py` exposes `setup(venue)`, `figure(venue, span)`, `save(fig, stem)`. Use `image_grid.py` for grids, `inspect_style.py` for [PDFs](references/design.md), `render.py` for [JSON](references/format.md). Keep [PGFPlots](references/pgfplots.md).
+- Batch rendering and `python scripts/check_figure.py FILE --venue cvpr --span column` with actual settings. View the PNG directly. Never print image bytes. Check print legibility, overlap, clipping, contrast, series, ROI, typical and extreme values against source.
+- MP4 — Use `paper_style.py`, `configure(video=True)`, `movie` and FFmpeg. Fix canvas, limits, scale and crops. Verify dimensions, duration, timing and decoded transitions against source.
 
-## Implementation
-
-Preserve project CLI, data formats and metric definitions. Use the project interpreter and helpers. Run `python scripts/check_env.py` if needed. Install packages only when authorized. Keep the project runnable from original inputs without this skill.
-
-Use English labels by default. Keep method colors consistent across panels using the full method order. Reserve #D55E00 for the proposed method. Use shapes or line styles for additional contrast.
-
-### Static figures
-
-Measure print width or state the [venue and span assumption](references/venues.md). For Matplotlib use `scripts/figstyle.py` with `scripts/venue_specs.py` and call `setup` after themes, before axes. Use `scripts/image_grid.py` for grids. For existing [JSON specs](references/format.md) retain `scripts/render.py`. For [PGFPlots](references/pgfplots.md) follow the project workflow.
-
-Prefer Times New Roman, STIX math, 8 pt labels and 7 pt ticks and legends. Use `PAPER_FONT_DIR` for supplied fonts and `PAPER_STRICT_FONT=1` for exact Times New Roman. Report fallbacks.
-
-Export each figure as a single 300 dpi PNG only. Run `python scripts/check_figure.py figure.png --venue cvpr --span column` with the actual file, venue and span. Empty axes can pass. At print size inspect clipping, overlap, contrast, legends, series and ROI alignment. Compare representative and extreme values or crops against the source.
-
-### Research videos
-
-For requested MP4s use `scripts/paper_style.py` with `configure(video=True)` and `movie` with FFmpeg. Keep canvas, limits, normalization and crops stable. Check encoded dimensions, duration and frame timing. Inspect decoded frames around important changes against the source timestamps and content.
-
-## Delivery
-
-Fix problems, rerender and recheck. Provide requested files, regeneration command, assumptions and skipped checks. Include a caption and LaTeX snippet when useful for placement. For code alone, test in temporary storage and return code and usage.
+Fix and recheck. Give regeneration command, assumptions, font substitutions and unchecked items. Test code-only requests temporarily.
