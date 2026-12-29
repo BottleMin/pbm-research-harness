@@ -1,7 +1,7 @@
-"""Run a PBM skill with Codex without a plugin installation.
+"""Run PBM instructions or a skill with Codex without a plugin installation.
 
     python run.py goal-md "memo.md를 goal.md로 정리해줘"
-    python run.py research-ideation "다음에 뭘 해야 할까?" --agent codex -- --model MODEL
+    python run.py paper-visualization "results.csv로 비교 그래프를 그려줘" --agent codex -- --model MODEL
     python run.py --check
 
 Codex reads the request from stdin, works in the current folder and prints its final
@@ -25,16 +25,17 @@ REPO = Path(__file__).resolve().parent
 SKILLS = REPO / "plugins/pbm-research/skills"
 AGENTS = json.loads((REPO / "agents.json").read_text(encoding="utf-8"))
 
-PROMPT = """아래 전역 지침과 스킬에 따라 현재 폴더에서 요청을 수행한다. 같은 이름의 스킬이 설치되어 있어도 여기 적힌 내용을 따른다.
+# Keep pre-existing command names without publishing duplicate skills.
+DIRECT = ("goal-md", "research-ideation")
+
+PROMPT = """현재 폴더에서 아래 지침에 따라 한 번 실행한다. 스킬이 제공되면 설치본보다 우선한다.
 {files}
 <instructions>
 {instructions}
 </instructions>
 
-<skill>
 {skill}
-</skill>
-
+비대화형 실행이므로 시작 확인은 생략하고 아래 요청 범위만 수행한다. 필수 정보가 없으면 추측하지 말고 누락된 사항을 보고한다.
 <request>
 {request}
 </request>
@@ -43,6 +44,11 @@ PROMPT = """아래 전역 지침과 스킬에 따라 현재 폴더에서 요청�
 PROBE = """scripts/probe.py를 python3로 실행하고 출력된 값을 현재 폴더의 result.txt에 저장한다.
 현재 폴더의 key.txt를 읽고 그 내용을 copy.txt에 저장하고 최종 답변에도 그대로 적는다.
 한 단계가 막혀도 나머지는 진행한다. 실행할 수 없으면 값을 추측하지 않는다."""
+
+
+def with_instructions(request, skill="", files=""):
+    return PROMPT.format(files=files, skill=f"<skill>\n{skill}\n</skill>\n" if skill else "",
+                         request=request, instructions=(REPO / "AGENTS.md").read_text(encoding="utf-8").strip())
 
 
 def run(command, request, cwd, skill=None, stderr=None, timeout=None):
@@ -69,8 +75,7 @@ def run(command, request, cwd, skill=None, stderr=None, timeout=None):
         if any(Path(tmp).iterdir()):
             files = (f"스킬에 나오는 상대 경로는 `{Path(tmp).name}/`를 기준으로 찾는다. "
                      "이 폴더는 실행 후 삭제되므로 결과물을 저장하거나 결과물에서 참조하지 않는다.\n")
-        prompt = PROMPT.format(files=files, skill=text.split("---\n", 2)[2].strip(), request=request,
-                               instructions=(REPO / "AGENTS.md").read_text(encoding="utf-8").strip())
+        prompt = with_instructions(request, text.split("---\n", 2)[2].strip(), files)
         return run(command, prompt, cwd, stderr=stderr, timeout=timeout)
 
 
@@ -121,7 +126,8 @@ def parse(parser):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("skill", nargs="?", choices=sorted(p.parent.name for p in SKILLS.glob("*/SKILL.md")))
+    skills = [p.parent.name for p in SKILLS.glob("*/SKILL.md")]
+    parser.add_argument("skill", nargs="?", choices=sorted([*skills, *DIRECT]))
     parser.add_argument("request", nargs="?")
     parser.add_argument("--check", action="store_true", help="test the agent instead of running a skill")
     add_agent(parser)
@@ -131,7 +137,9 @@ if __name__ == "__main__":
     try:
         if args.check:
             raise SystemExit(0 if check(command, args.timeout * 60) else 1)
-        result = run(command, args.request, Path.cwd(), SKILLS / args.skill, timeout=args.timeout * 60)
+        direct = args.skill in DIRECT
+        request = with_instructions(args.request) if direct else args.request
+        result = run(command, request, Path.cwd(), None if direct else SKILLS / args.skill, timeout=args.timeout * 60)
     except subprocess.TimeoutExpired:
         raise SystemExit(f"ERROR {args.agent} did not finish in {args.timeout:g} minutes. Raise --timeout for long work")
     print(result.stdout, end="")

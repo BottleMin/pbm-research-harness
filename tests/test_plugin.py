@@ -23,8 +23,8 @@ class CodexPlugin(unittest.TestCase):
         self.assertEqual(set(json.loads((REPO / "agents.json").read_text())), {"codex"})
 
     def test_codex_skills_are_discoverable_and_links_resolve(self):
-        names = {"goal-md", "meeting-presentation", "paper-visualization", "research-ideation",
-                 "writing-style", "pbm-research-clear", "pbm-research-doctor", "pbm-research-update"}
+        names = {"meeting-presentation", "paper-visualization",
+                 "pbm-research-clear", "pbm-research-doctor", "pbm-research-update"}
         files = list((BUNDLE / "skills").rglob("SKILL.md"))
         self.assertEqual({f.parent.relative_to(BUNDLE / "skills").as_posix() for f in files}, names)
         for f in files:

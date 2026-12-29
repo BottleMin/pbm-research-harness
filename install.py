@@ -19,8 +19,10 @@ INDEX = Path(".agents/plugins/marketplace.json")
 PACKAGE = Path("plugins") / PLUGIN
 SOURCE = CODEX / "pbm-research-source"
 CACHE = CODEX / "plugins/cache" / MARKET / PLUGIN
-SKILLS = ("goal-md", "meeting-presentation", "pbm-research-clear", "pbm-research-doctor", "pbm-research-update",
-          "paper-visualization", "research-ideation", "writing-style")
+SKILLS = ("meeting-presentation", "paper-visualization", "pbm-research-clear",
+          "pbm-research-doctor", "pbm-research-update")
+RETIRED_SKILLS = ("research-partner", "codex-settings-update", "paper-writing", "project-management",
+                  "writing-style", "goal-md", "research-ideation")
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo")
 
 
@@ -45,7 +47,7 @@ def standalone():
         if root.is_symlink() or root.parent.is_symlink():
             raise ValueError(f"symlink in skill root {root}")
         # Back up retired standalone skills outside the discovery paths.
-        for name in (*SKILLS, "research-partner", "codex-settings-update", "paper-writing", "project-management"):
+        for name in (*SKILLS, *RETIRED_SKILLS):
             path = root / name
             if path.is_symlink() or path.exists():
                 check_links(path)

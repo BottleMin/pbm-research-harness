@@ -11,11 +11,10 @@ import unittest
 
 REPO = Path(__file__).resolve().parents[1]
 BUNDLE = REPO / "plugins/pbm-research"
-SKILLS = {"goal-md", "meeting-presentation", "pbm-research-clear", "pbm-research-doctor", "pbm-research-update",
-          "paper-visualization", "research-ideation", "writing-style"}
-
-
+SKILLS = {"meeting-presentation", "paper-visualization", "pbm-research-clear",
+          "pbm-research-doctor", "pbm-research-update"}
 MANUAL_ONLY = {"pbm-research-clear", "meeting-presentation"}
+RETIRED = {"writing-style", "goal-md", "research-ideation"}
 
 
 class Installation(unittest.TestCase):
@@ -68,7 +67,8 @@ class Installation(unittest.TestCase):
     def test_migrate_both_roots_without_touching_other_skills(self):
         other = [self.standalone(n) for n in ("interview-me", "research-project", "custom")]
         original = [(p.stat().st_ino, p.read_bytes()) for p in other]
-        legacy = [self.standalone(n) for n in SKILLS | {"research-partner", "codex-settings-update", "paper-writing", "project-management"}]
+        retired = RETIRED | {"research-partner", "codex-settings-update", "paper-writing", "project-management"}
+        legacy = [self.standalone(n) for n in SKILLS | retired]
         legacy.append(self.standalone("goal-md", "second copy", self.codex / "skills"))
         copies = [p.read_bytes() for p in legacy]
         self.install("--check", success=False)
@@ -93,7 +93,7 @@ class Installation(unittest.TestCase):
         instructions = self.codex / "AGENTS.md"
         shutil.copy2(REPO / "AGENTS.md", instructions)
         self.install("--doctor")
-        local = self.skills / "goal-md/SKILL.md"
+        local = self.skills / "paper-visualization/SKILL.md"
         local.write_text("local changes")
         self.install("--clear")
         self.assertFalse(instructions.exists())
@@ -264,8 +264,8 @@ class Installation(unittest.TestCase):
         self.assertFalse((self.codex / "pbm-research-source").exists())
 
         for path in (root / ".agents/plugins/marketplace.json",
-                     root / "plugins/pbm-research/skills/goal-md/SKILL.md",
-                     self.skills / "goal-md/SKILL.md"):
+                     root / "plugins/pbm-research/skills/paper-visualization/SKILL.md",
+                     self.skills / "paper-visualization/SKILL.md"):
             original = path.read_bytes()
             path.write_bytes(original + b"\n")
             self.install("--check", success=False)
@@ -343,6 +343,23 @@ class Installation(unittest.TestCase):
         self.assertEqual(saved.read_text(), "local changes")
         self.install("--check")
 
+    def test_upgrade_archives_retired_skills_and_exposes_figure_tools(self):
+        self.install()
+        old = [self.standalone(name, "previous " + name, self.skills) for name in RETIRED]
+        original = {p: p.read_bytes() for p in old}
+        self.install("--check", success=False)
+        self.assertEqual({p: p.read_bytes() for p in old}, original)
+
+        self.install()
+        self.install("--check")
+        for path, data in original.items():
+            self.assertFalse(path.exists())
+            saved, = self.codex.glob("pbm-backup-*/pbm-research/*/skills/" + path.parent.name + "/SKILL.md")
+            self.assertEqual(saved.read_bytes(), data)
+        self.assertTrue((self.skills / "paper-visualization/scripts/check_figure.py").is_file())
+        prompt = self.command("codex", "debug", "prompt-input", "실험 일지와 비교 그래프를 만들어줘")
+        self.assertCountEqual(re.findall(r"- pbm-research:([a-z-]+):", prompt), SKILLS - MANUAL_ONLY)
+
     def test_upgrade_from_new_checkout_survives_checkout_removal(self):
         self.install()
         repo = self.home / "new checkout"
@@ -353,17 +370,17 @@ class Installation(unittest.TestCase):
         bundle = repo / "plugins/pbm-research"
         manifest = bundle / ".codex-plugin/plugin.json"
         manifest.write_text(json.dumps(dict(json.loads(manifest.read_text()), version="99.0.0")))
-        goal = bundle / "skills/goal-md/SKILL.md"
-        goal.write_text(goal.read_text() + "\nnew version\n")
+        figure = bundle / "skills/paper-visualization/SKILL.md"
+        figure.write_text(figure.read_text() + "\nnew version\n")
         self.install("--check", repo=repo, success=False)
         self.install(repo=repo)
         self.install("--check", repo=repo)
         self.assertNotIn("BACKUP", self.install(repo=repo))
         shutil.rmtree(repo)
         self.assertEqual(list(self.cache.iterdir()), [self.cache / "99.0.0"])
-        self.assertIn("new version", (self.cache / "99.0.0/skills/goal-md/SKILL.md").read_text())
+        self.assertIn("new version", (self.cache / "99.0.0/skills/paper-visualization/SKILL.md").read_text())
         prompt = self.command("codex", "debug", "prompt-input", "test")
-        self.assertEqual(prompt.count("- pbm-research:goal-md:"), 1)
+        self.assertEqual(prompt.count("- pbm-research:paper-visualization:"), 1)
 
     def test_links_block_migration_including_broken_cache_links(self):
         old = self.standalone("project-management")
@@ -414,7 +431,7 @@ class Installation(unittest.TestCase):
     def test_failed_add_preserves_previous_plugin_and_legacy(self):
         self.install()
         old = self.standalone("goal-md")
-        local = self.skills / "goal-md/SKILL.md"
+        local = self.skills / "paper-visualization/SKILL.md"
         local.write_text("previous version")
         wrapper = self.home / "codex"
         wrapper.write_text('#!/bin/sh\nif [ "$2" = add ]; then exit 1; fi\nexec "' +
