@@ -4,11 +4,29 @@ from pathlib import Path
 import re
 import unittest
 
+import tiktoken
+
 REPO = Path(__file__).resolve().parents[1]
 BUNDLE = REPO / "plugins/pbm-research"
 
 
 class CodexPlugin(unittest.TestCase):
+    def test_instruction_budget(self):
+        enc = tiktoken.get_encoding("o200k_base")
+        instructions = (REPO / "AGENTS.md").read_text(encoding="utf-8")
+        base = len(enc.encode_ordinary(instructions))
+        skills = (BUNDLE / "skills").rglob("SKILL.md")
+        total = base + sum(len(enc.encode_ordinary(p.read_text(encoding="utf-8"))) for p in skills)
+        self.assertLessEqual(base, 300)
+        self.assertLessEqual(total, 2500)
+        self.assertNotRegex(instructions, r"(?i)interview-me|reverse-interview|wait for confirmation")
+
+    def test_no_automatic_hooks(self):
+        plugin = json.loads((BUNDLE / ".codex-plugin/plugin.json").read_text())
+        self.assertNotIn("hooks", plugin)
+        self.assertFalse((BUNDLE / "hooks").exists())
+        self.assertFalse(list(BUNDLE.rglob("hooks.json")))
+
     def test_manifests_agree(self):
         market = json.loads((REPO / ".agents/plugins/marketplace.json").read_text())
         entry, = market["plugins"]
@@ -24,7 +42,7 @@ class CodexPlugin(unittest.TestCase):
 
     def test_codex_skills_are_discoverable_and_links_resolve(self):
         names = {"meeting-presentation", "paper-visualization",
-                 "pbm-research-clear", "pbm-research-doctor", "pbm-research-update"}
+                 "pbm-research-clear", "pbm-research-doctor"}
         files = list((BUNDLE / "skills").rglob("SKILL.md"))
         self.assertEqual({f.parent.relative_to(BUNDLE / "skills").as_posix() for f in files}, names)
         for f in files:

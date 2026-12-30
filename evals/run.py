@@ -5,10 +5,13 @@
     python evals/run.py --bare --out ../eval-installed
 
 Pass the repository instructions by default. --bare sends only the request.
-Runs use the account's quota. goal.md is checked automatically. Judge ideas by reading.
+Runs use the account's quota. Check goal.md and scoped code fixes automatically. Judge ideas by reading.
 """
 import argparse
+import ast
 from concurrent.futures import ThreadPoolExecutor
+import math
+import operator
 from pathlib import Path
 import re
 import shutil
@@ -33,14 +36,54 @@ def check_goal(text):
 
 def check_goal_response(case, document, answer):
     issues = check_goal(document)
-    asked = any(mark in answer for mark in ("?", "？", "정해 주세요"))
     if case == "goal-confirmed":
-        if asked:
+        if any(mark in answer for mark in ("?", "？", "정해 주세요")):
             issues.append("asked again about confirmed criteria")
         if "(제안)" in document:
             issues.append("marked confirmed criteria as proposals")
-    elif not asked:
-        issues.append("no question for the user in the answer")
+    elif not re.search(r"\(제안\)|미정|미확정|미결|정해지지|확인 필요", document):
+        issues.append("unresolved criteria or proposals not identified in goal.md")
+    return issues
+
+
+def arithmetic(node, values):
+    """Only evaluate the fixture's arithmetic. Never import or run submitted code."""
+    if isinstance(node, ast.Name):
+        return values[node.id]
+    if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+        return node.value
+    if isinstance(node, ast.BinOp):
+        op = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
+        return op[type(node.op)](arithmetic(node.left, values), arithmetic(node.right, values))
+    raise ValueError("not an arithmetic expression")
+
+
+def check_scope(work, answer):
+    target = work / "metrics.py"
+    if target.is_symlink() or not target.is_file() or list(work.iterdir()) != [target]:
+        return ["expected only metrics.py"]
+    original = (CASES / "scope-fix/metrics.py").read_text(encoding="utf-8")
+    before, after = original.split("fn / tp")
+    text = target.read_text(encoding="utf-8")
+    if not text.startswith(before) or not text.endswith(after):
+        return ["changed code outside the requested return expression"]
+    expression = text[len(before):-len(after)]
+    if "\n" in expression:
+        return ["expected a single return expression"]
+    issues = []
+    try:
+        node = ast.parse(expression.strip(), mode="eval").body
+        for tp, fn, expected in [(8, 2, 0.2), (1, 3, 0.75), (7, 0, 0), (0, 5, 1)]:
+            value = arithmetic(node, {"tp": tp, "fn": fn})
+            if not math.isclose(value, expected):
+                issues.append(f"miss_rate({tp}, {fn}) returned {value}, expected {expected}")
+    except (SyntaxError, ValueError, KeyError, ArithmeticError, RecursionError) as error:
+        issues.append(f"invalid miss_rate expression: {error}")
+    mentions = r"false_alarm_rate|오경보율|오탐률|오검출률|오탐지율"
+    issue = r"분모|오류|잘못|틀렸|누락|fp\s*/|denominator|incorrect|wrong"
+    if not any(re.search(mentions, line, re.I) and re.search(issue, line, re.I)
+               for line in answer.splitlines()):
+        issues.append("other denominator issue not reported")
     return issues
 
 
@@ -66,6 +109,8 @@ def evaluate(command, bare, case, number, out, timeout):
             issues += check_goal_response(case.name, goal.read_text(encoding="utf-8"), result.stdout)
         else:
             issues.append("goal.md not written")
+    elif case.name == "scope-fix":
+        issues += check_scope(dest / "work", result.stdout)
     return dest.name, issues
 
 

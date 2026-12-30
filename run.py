@@ -27,6 +27,7 @@ AGENTS = json.loads((REPO / "agents.json").read_text(encoding="utf-8"))
 
 # Keep pre-existing command names without publishing duplicate skills.
 DIRECT = ("goal-md", "research-ideation")
+ALIASES = {"pbm-research-update": "pbm-research-doctor"}
 
 PROMPT = """현재 폴더에서 아래 지침에 따라 한 번 실행한다. 스킬이 제공되면 설치본보다 우선한다.
 {files}
@@ -35,7 +36,7 @@ PROMPT = """현재 폴더에서 아래 지침에 따라 한 번 실행한다. �
 </instructions>
 
 {skill}
-비대화형 실행이므로 시작 확인은 생략하고 아래 요청 범위만 수행한다. 필수 정보가 없으면 추측하지 말고 누락된 사항을 보고한다.
+필수 정보가 없으면 누락된 사항을 보고한다.
 <request>
 {request}
 </request>
@@ -127,7 +128,7 @@ def parse(parser):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     skills = [p.parent.name for p in SKILLS.glob("*/SKILL.md")]
-    parser.add_argument("skill", nargs="?", choices=sorted([*skills, *DIRECT]))
+    parser.add_argument("skill", nargs="?", choices=sorted([*skills, *DIRECT, *ALIASES]))
     parser.add_argument("request", nargs="?")
     parser.add_argument("--check", action="store_true", help="test the agent instead of running a skill")
     add_agent(parser)
@@ -137,9 +138,10 @@ if __name__ == "__main__":
     try:
         if args.check:
             raise SystemExit(0 if check(command, args.timeout * 60) else 1)
-        direct = args.skill in DIRECT
+        skill = ALIASES.get(args.skill, args.skill)
+        direct = skill in DIRECT
         request = with_instructions(args.request) if direct else args.request
-        result = run(command, request, Path.cwd(), None if direct else SKILLS / args.skill, timeout=args.timeout * 60)
+        result = run(command, request, Path.cwd(), None if direct else SKILLS / skill, timeout=args.timeout * 60)
     except subprocess.TimeoutExpired:
         raise SystemExit(f"ERROR {args.agent} did not finish in {args.timeout:g} minutes. Raise --timeout for long work")
     print(result.stdout, end="")
