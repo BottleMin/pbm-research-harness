@@ -9,7 +9,7 @@ description: Design, create or revise research plots, image comparisons, heatmap
 
 Advice ends here. Reuse approved designs and code even after compaction. Change only requested elements and fix readability defects.
 
-Use project Python and CLI. Share `scripts/paper_style.py` across outputs. Default to English, Times New Roman, stable colors (#D55E00 for proposed) and distinct markers or lines. If missing, locate the installed font or stop and request `PAPER_FONT_DIR` where Python runs. Install only with permission.
+Use project Python and CLI. Share `scripts/paper_style.py` across outputs. Default to English, Matplotlib’s bundled STIXGeneral (STIX math), stable colors (#D55E00 for proposed) and distinct markers or lines. Never silently substitute fonts. Install only with permission.
 
 - Figure — State print width. Use 8 pt labels, 7 pt ticks and legends. `save` one 300 dpi PNG per figure.
 - Video — `configure(video=True)`, `movie` and FFmpeg for VS Code (H.264 MP4, yuv420p, faststart). Fix canvas, limits, scales and crops. Keep labels above controls.

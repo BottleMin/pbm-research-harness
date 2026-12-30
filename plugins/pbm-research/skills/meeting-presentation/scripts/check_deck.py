@@ -6,8 +6,9 @@ from types import SimpleNamespace
 from pptx import Presentation
 from pptx.oxml.ns import qn
 if __package__:
-    from . import textbox
+    from . import render_check, textbox
 else:
+    import render_check
     import textbox
 
 OK_FONT = {"Tahoma", "맑은 고딕", "Malgun Gothic", "Cambria Math", "Arial", "Symbol", "Wingdings"}
@@ -74,14 +75,25 @@ def has_notes(slide):
     return False
 
 
-def check(path):
+def check(path, renders=None):
     prs = Presentation(path)
     fix, look = [], []
     width, height = prs.slide_width / 914400, prs.slide_height / 914400
+    pages = {}
+    if renders is not None:
+        try:
+            pages = render_check.pages(renders, len(prs.slides))
+        except (OSError, ValueError) as error:
+            fix.append(f"덱: {error}")
     for i, s in enumerate(prs.slides, 1):
         t = s.shapes.title.text.strip() if s.shapes.title is not None else ""
         F = lambda m: fix.append(f"{i}장: {m}")
         K = lambda m: look.append(f"{i}장: {m}")
+        if i in pages:
+            try:
+                render_check.check_page(pages[i], leaves(s.shapes), width, height, F, K)
+            except (OSError, ValueError) as error:
+                F(f"렌더링 검사 실패: {error}")
         xml = s._element.xml
         cover = s.slide_layout._element.get("type") == "title" or s.slide_layout.name == "제목 슬라이드"
         if has_notes(s):
@@ -186,7 +198,9 @@ def check(path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path")
-    fix, look = check(parser.parse_args().path)
+    parser.add_argument("--renders", help="전 장의 번호순 PNG가 있는 폴더 (slide-1.png 등)")
+    args = parser.parse_args()
+    fix, look = check(args.path, args.renders)
     for tag, ms in (("[수정]", fix), ("[확인]", look)):
         group = {}
         for m in ms:

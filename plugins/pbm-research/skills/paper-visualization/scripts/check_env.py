@@ -3,7 +3,7 @@ check_env.py — what this machine can do for the figure workflow, and what to i
 
     python check_env.py            # run with the SAME interpreter that will run the figure scripts
 
-Required for default plots and grids: matplotlib, numpy, Pillow, Times New Roman
+Required for default plots and grids: matplotlib, numpy, Pillow, STIXGeneral
 MP4 production and checks: FFmpeg (libx264) and ffprobe
 Optional (better checks)            : pdfplumber (text sizes), pypdf (size/fonts/images),
                                       poppler-utils (pdffonts, pdfinfo, pdfimages, pdftotext)
@@ -19,7 +19,7 @@ no write permission), it retries with --user, then falls back to a dedicated ven
 ~/.venvs/ai-figures (with access to the system packages) and prints the python to use.
 System packages (poppler, LaTeX) are never installed automatically; they're optional.
 
-Exit code 1 if a required package or Times New Roman is missing.
+Exit code 1 if a required package or STIXGeneral is missing.
 """
 from __future__ import annotations
 

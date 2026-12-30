@@ -38,17 +38,17 @@ class PaperStyle(unittest.TestCase):
 
     def test_missing_family_never_substitutes_another_serif(self):
         # Keep real substitute faces in the registry to catch accidental fallback.
-        available = [entry for entry in fm.fontManager.ttflist if entry.name != "Times New Roman"]
+        available = [entry for entry in fm.fontManager.ttflist if entry.name != "STIXGeneral"]
         with patch.object(fm.fontManager, "ttflist", available):
             fm.fontManager._findfont_cached.cache_clear()
             self.addCleanup(fm.fontManager._findfont_cached.cache_clear)
             for apply in (paper.configure, lambda: paper.configure(video=True), figstyle.setup):
-                with self.subTest(path=apply), self.assertRaisesRegex(RuntimeError, "Times New Roman.*PAPER_FONT_DIR"):
+                with self.subTest(path=apply), self.assertRaisesRegex(RuntimeError, "STIXGeneral.*Matplotlib"):
                     apply()
 
     def test_invalid_font_directory_is_actionable(self):
         os.environ["PAPER_FONT_DIR"] = str(self.root / "missing")
-        for apply in (paper.configure, figstyle.setup):
+        for apply in (lambda: paper.configure(font="Custom"), lambda: figstyle.setup(family="Custom")):
             with self.subTest(path=apply), self.assertRaisesRegex(FileNotFoundError, "PAPER_FONT_DIR"):
                 apply()
 
@@ -67,39 +67,49 @@ class PaperStyle(unittest.TestCase):
         try:
             manager.ttflist[:] = [e for e in before if e.name != family]
             manager._findfont_cached.cache_clear()
-            with patch.object(paper, "FAMILY", family):
-                for apply in (paper.configure, lambda: paper.configure(video=True), figstyle.setup):
-                    mpl.rcParams.update({"axes.titleweight": "heavy", "font.family": "monospace"})
-                    apply()
-                    self.assertEqual(Path(fm.findfont(fm.FontProperties())), copy)
-                    self.assertEqual(mpl.rcParams["axes.titleweight"], "normal")
-                    self.assertEqual(mpl.rcParams["font.size"], 8)
-                    self.assertEqual(mpl.rcParams["xtick.labelsize"], 7)
-                self.assertEqual(sum(Path(e.fname) == copy for e in manager.ttflist), 1)
+            for apply in (lambda: paper.configure(font=family),
+                          lambda: paper.configure(video=True, font=family),
+                          lambda: figstyle.setup(family=family)):
+                mpl.rcParams.update({"axes.titleweight": "heavy", "font.family": "monospace"})
+                apply()
+                self.assertEqual(Path(fm.findfont(fm.FontProperties())), copy)
+                self.assertEqual(mpl.rcParams["axes.titleweight"], "normal")
+                self.assertEqual(mpl.rcParams["font.size"], 8)
+                self.assertEqual(mpl.rcParams["xtick.labelsize"], 7)
+            self.assertEqual(sum(Path(e.fname) == copy for e in manager.ttflist), 1)
         finally:
             manager.ttflist[:] = before
             manager._findfont_cached.cache_clear()
 
-    def test_default_font_when_available(self):
-        self.assertEqual(paper.FAMILY, "Times New Roman")
-        if not any(e.name == paper.FAMILY for e in fm.fontManager.ttflist):
-            self.skipTest("No licensed Times New Roman in this environment")
-        for apply in (paper.configure, lambda: paper.configure(video=True), figstyle.setup):
-            apply()
-            face = fm.get_font(fm.findfont(fm.FontProperties()))
-            self.assertEqual(face.family_name, "Times New Roman")
+    def test_defaults_work_with_only_matplotlib_fonts(self):
+        # Exclude all OS fonts, including duplicate STIX faces on macOS.
+        folder = Path(mpl.get_data_path()) / "fonts" / "ttf"
+        bundled = [e for e in fm.fontManager.ttflist if Path(e.fname).parent == folder]
+        os.environ["PAPER_FONT_DIR"] = str(self.root / "stale")
+        with patch.object(fm.fontManager, "ttflist", bundled):
+            fm.fontManager._findfont_cached.cache_clear()
+            self.addCleanup(fm.fontManager._findfont_cached.cache_clear)
+            for apply in (paper.configure, lambda: paper.configure(video=True), figstyle.setup):
+                apply()
+                self.assertEqual(mpl.rcParams["font.family"], ["STIXGeneral"])
+                self.assertEqual(mpl.rcParams["mathtext.fontset"], "stix")
+                for style in ("normal", "italic"):
+                    for weight in ("normal", "bold"):
+                        props = fm.FontProperties(style=style, weight=weight)
+                        path = Path(fm.findfont(props, fallback_to_default=False))
+                        self.assertEqual(path.parent, folder)
+                        self.assertEqual(fm.get_font(str(path)).family_name, "STIXGeneral")
 
     def test_presets_share_the_project_font_and_video_reserves_controls(self):
-        with patch.object(paper, "FAMILY", "DejaVu Serif"):
-            paper.configure(video=True)
-            self.assertGreaterEqual(mpl.rcParams["figure.subplot.bottom"], .2)
-            spec = self.root / "plot.json"
-            panel = dict(kind="line", xlabel="X", ylabel="Y",
-                         series=[dict(name="A", x=[0, 1], y=[1, 2])])
-            for style in ("paper", "classic", "scaling"):
-                spec.write_text(json.dumps(dict(style=style, panels=[panel])))
-                render.render(spec, self.root / style)
-                self.assertEqual(mpl.rcParams["font.family"], ["DejaVu Serif"])
+        paper.configure(video=True)
+        self.assertGreaterEqual(mpl.rcParams["figure.subplot.bottom"], .2)
+        spec = self.root / "plot.json"
+        panel = dict(kind="line", xlabel="X", ylabel="Y",
+                     series=[dict(name="A", x=[0, 1], y=[1, 2])])
+        for style in ("paper", "classic", "scaling"):
+            spec.write_text(json.dumps(dict(style=style, panels=[panel])))
+            render.render(spec, self.root / style)
+            self.assertEqual(mpl.rcParams["font.family"], ["STIXGeneral"])
 
     def test_close_numbers_must_be_readable_in_png_and_when_revealed(self):
         fig = Figure(figsize=(4, 2))

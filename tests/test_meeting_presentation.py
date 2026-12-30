@@ -306,3 +306,103 @@ class MeetingPresentation(unittest.TestCase):
         d.text(d.slide("두 줄을 넘는 매우 긴 제목 " * 12), "본문")
         d.save(self.source)
         self.assertTrue(any("제목" in m and "겹침" in m for m in check_deck.check(self.source)[1]))
+
+    def test_replacement_preserves_alignment_across_paragraphs(self):
+        for align in (PP_ALIGN.CENTER, PP_ALIGN.RIGHT):
+            d, box = self.raw_box(align=align)
+            x, w = box.left, box.width
+            d.replace_text(box, "첫 줄\n둘째 줄")
+            self.assertEqual([p.alignment for p in box.text_frame.paragraphs], [align, align])
+            self.assertEqual((box.left, box.width), (x, w))
+            self.assertFalse(textbox.problems(box))
+            box.text_frame.paragraphs[1].alignment = PP_ALIGN.LEFT
+            d.replace_text(box, "다시\n바꿈")
+            self.assertEqual([p.alignment for p in box.text_frame.paragraphs], [align, PP_ALIGN.LEFT])
+
+    def test_refit_and_repair_use_paragraph_font_and_exact_line_spacing(self):
+        d, box = self.raw_box()
+        p = box.text_frame.paragraphs[0]
+        p.text = "첫 줄\v둘째 줄"
+        p.font.size, p.font.bold = Pt(14), True
+        p.line_spacing = Pt(28)
+        self.assertEqual(textbox.text_height(box), Pt(56))
+        center = box.top + box.height / 2
+        textbox.normalize(box)
+        self.assertAlmostEqual(box.top + box.height / 2, center, delta=2)
+        self.assertEqual(box.height, Pt(56) + 2 * textbox.IN_Y)
+        self.assertTrue(all(r.font.size == Pt(14) and r.font.bold for r in p.runs))
+        p.line_spacing = 1.0
+        self.assertAlmostEqual(textbox.text_height(box), 2 * Pt(14) * textbox.LINE, delta=2)
+
+    def test_replacement_retains_fixed_spacing_and_height(self):
+        d, box = self.raw_box(align=PP_ALIGN.RIGHT)
+        p = box.text_frame.paragraphs[0]
+        p.line_spacing = Pt(28)
+        d.replace_text(box, "정렬\n검사")
+        self.assertEqual([p.line_spacing for p in box.text_frame.paragraphs], [Pt(28)] * 2)
+        self.assertEqual(box.height, Pt(56) + 2 * textbox.IN_Y)
+
+    def test_math_is_editable_cambria_without_changing_surrounding_text(self):
+        d = Deck()
+        s = d.slide("수식 예시")
+        d.text(s, "정의 **$x_{i} + y^{2}$** 비교")
+        d.table(s, [["기호", "값"], ["EAD_{ACT}", "$α = 0.5$"]], y=3)
+        d.save(self.output)
+        saved = Presentation(self.output).slides[0]
+        runs = saved.shapes[1].text_frame.paragraphs[0].runs
+        self.assertEqual("".join(r.text for r in runs), "정의 xi + y2 비교")
+        self.assertIsNone(runs[0].font.name)
+        self.assertIsNone(runs[-1].font.name)
+        self.assertTrue(all(r.font.name == "Cambria Math" and r.font.bold for r in runs[1:-1]))
+        self.assertEqual([r._r.rPr.get("baseline") for r in runs[1:-1]], [None, "-25000", None, "30000"])
+        table = saved.shapes[2].table
+        for c in table.rows[1].cells:
+            self.assertTrue(all(r.font.name == "Cambria Math" for r in c.text_frame.paragraphs[0].runs))
+        self.assertEqual(check_deck.check(self.output), ([], []))
+
+    def test_render_check_reports_blank_korean_and_misplaced_text(self):
+        d = Deck()
+        s = d.slide("Test")
+        d.text(s, "불투명 재질", x=1, y=2, w=5)
+        d.save(self.output)
+        image = Image.new("RGB", (960, 540), "white")
+        frame = self.root / "slide-1.png"
+        image.save(frame)
+        fix, review = check_deck.check(self.output, self.root)
+        self.assertTrue(any("한글" in warning for warning in fix + review))
+        # Ink in the opposite corner of a left-aligned box must also be flagged.
+        image.paste("black", (305, 150, 409, 165))
+        image.save(frame)
+        fix, review = check_deck.check(self.output, self.root)
+        self.assertTrue(any("정렬" in warning for warning in fix + review))
+        frame.unlink()
+        fix, _ = check_deck.check(self.output, self.root)
+        self.assertTrue(any("렌더" in warning for warning in fix))
+
+    def test_render_check_compares_real_video_poster_and_preserves_media(self):
+        import shutil
+        import subprocess
+        if not shutil.which("ffmpeg"):
+            self.skipTest("requires FFmpeg")
+        poster, video = self.root / "poster.png", self.root / "test.mp4"
+        chart = Image.new("RGB", (640, 360), "white")
+        chart.paste("navy", (100, 100, 260, 310))
+        chart.save(poster)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(poster), "-pix_fmt", "yuv420p",
+                        "-c:v", "libx264", str(video)], check=True)
+        d = Deck()
+        s = d.slide("Video")
+        movie = d.video(s, str(video), str(poster))
+        d.save(self.output)
+        with ZipFile(self.output) as z:
+            media = [z.read(name) for name in z.namelist() if name.startswith("ppt/media/")]
+        self.assertIn(poster.read_bytes(), media)
+        self.assertIn(video.read_bytes(), media)
+        page = Image.new("RGB", (960, 540), "white")
+        frame = self.root / "slide-1.png"
+        page.save(frame)
+        self.assertTrue(any("영상 표지" in err for err in check_deck.check(self.output, self.root)[0]))
+        page.paste(chart.resize((round(movie.width.pt), round(movie.height.pt))),
+                   (round(movie.left.pt), round(movie.top.pt)))
+        page.save(frame)
+        self.assertEqual(check_deck.check(self.output, self.root), ([], []))

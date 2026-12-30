@@ -128,12 +128,11 @@ PBM은 시작 인터뷰를 요구하지 않습니다. 작업 중 범위 밖의 �
 
 ### VS Code에서 연구 그림과 영상 확인
 
-`paper-visualization`은 PNG와 MP4에 기본 서체 **Times New Roman**을 사용합니다. 서체가 없으면 대체하지 않고 중단합니다. VS Code에서 SSH나 컨테이너를 쓰면 그림을 만드는 환경에서 설치된 서체 폴더를 지정하세요. 이미 인식되면 경로 지정은 필요 없습니다. 서체 파일은 배포본에 포함되지 않습니다.
+`paper-visualization`은 그림과 영상에 Matplotlib 내장 **STIXGeneral**을 사용합니다. 수식에는 STIX를 적용합니다. 서버와 Docker에서도 표준 Matplotlib 배포본을 사용하면 별도 서체 설치나 경로 설정이 필요 없습니다. 기본 서체가 누락되면 렌더링을 중단합니다. `PAPER_FONT_DIR`는 다른 서체를 명시적으로 선택할 때만 사용합니다.
 
-저장소 루트에서 프로젝트의 Python으로 확인합니다. 아래 경로는 macOS의 예시입니다.
+저장소 루트에서 프로젝트의 Python으로 확인합니다.
 
 ```bash
-export PAPER_FONT_DIR="/System/Library/Fonts/Supplemental"
 scripts=plugins/pbm-research/skills/paper-visualization/scripts
 python3 "$scripts/check_env.py"
 python3 "$scripts/check_figure.py" figure.png video.mp4 --venue cvpr --span column
@@ -142,6 +141,12 @@ python3 "$scripts/check_figure.py" figure.png video.mp4 --venue cvpr --span colu
 검사할 파일과 지면 규격을 실제 값으로 바꿔 주세요. VS Code 탐색기에서 파일을 직접 열면 됩니다. 텍스트 편집기가 뜨면 **Reopen Editor With…**에서 **Image Preview** 또는 **Video Preview**를 선택하세요. 완성된 PNG와 MP4를 보는 기기에는 서체가 없어도 됩니다.
 
 그림과 영상은 `paper_style.py`를 함께 사용합니다. `figstyle.py`를 프로젝트에 복사할 때는 `paper_style.py`와 `venue_specs.py`도 함께 두세요. 영상은 FFmpeg의 H.264, yuv420p, faststart 설정으로 만들고 ffprobe로 디코딩을 확인합니다. [VS Code 미디어 지원 범위](https://code.visualstudio.com/api/extension-guides/webview#supported-media-formats)를 참고하세요.
+
+### 미팅 자료 확인
+
+직접 호출하는 `meeting-presentation`은 PPT 본문에 Tahoma와 맑은 고딕, 수식에 Cambria Math를 사용합니다. 삽입하는 연구 그림과 영상의 서체·색·비율은 그대로 유지합니다.
+
+글을 수정한 뒤 [글 상자와 렌더링 검사](plugins/pbm-research/skills/meeting-presentation/references/layout-spec.md)로 실제 글자 위치와 상자 정렬, 한글과 영상 표지 누락을 확인하세요. PPTX 구조 검사만으로는 변환 과정에서 사라진 글자를 알 수 없습니다.
 
 ## 직접 실행과 평가
 

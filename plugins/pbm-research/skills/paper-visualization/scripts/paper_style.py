@@ -8,7 +8,7 @@ from matplotlib import font_manager as fm
 from matplotlib.animation import FFMpegWriter
 from cycler import cycler
 
-FAMILY = "Times New Roman"
+FAMILY = "STIXGeneral"
 COLORS = ("#0072B2", "#009E73", "#CC79A7", "#56B4E9", "#E69F00", "#000000", "#F0E442")
 FOCUS = "#D55E00"
 
@@ -27,7 +27,8 @@ MARK = ("o", "s", "^", "D", "v", "P", "X")
 def font_path(font=None):
     """Resolve the requested face in this Python environment, without substitution."""
     name = font if font is not None else FAMILY
-    source = os.getenv("PAPER_FONT_DIR")
+    default = name.casefold() == FAMILY.casefold()
+    source = None if default else os.getenv("PAPER_FONT_DIR")
     unreadable = []
     if source:
         folder = Path(source).expanduser().resolve()
@@ -51,6 +52,8 @@ def font_path(font=None):
             return Path(path)
     except (ValueError, OSError):
         pass
+    if default:
+        raise RuntimeError(f"{FAMILY} not found. Check the Matplotlib font data in this Python environment.")
     details = f" Could not read: {', '.join(unreadable[:3])}." if unreadable else ""
     raise RuntimeError(
         f"{name} not found. Set PAPER_FONT_DIR to the installed font directory "
@@ -64,7 +67,8 @@ def configure(*, font=None, strict=True, video=False, fontsize=8):
     mpl.rcdefaults()
     mpl.rcParams.update({
         "font.family": [family], "font.size": fontsize, "font.weight": "normal",
-        "mathtext.fontset": "custom", "mathtext.rm": family,
+        "mathtext.fontset": "stix" if family == FAMILY else "custom",
+        "mathtext.rm": family,
         "mathtext.it": family + ":italic", "mathtext.bf": family + ":bold",
         "mathtext.cal": family + ":italic",
         "text.usetex": False, "svg.fonttype": "none",
