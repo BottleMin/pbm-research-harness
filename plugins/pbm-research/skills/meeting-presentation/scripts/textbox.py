@@ -102,9 +102,11 @@ def _lst_default(sh, lvl):
 
 def run_size(sh, p, rp):
     """실제로 보이는 크기(pt)와 굵기. 글 상자의 lstStyle까지 본다."""
-    d = _lst_default(sh, p.level)
-    sz = (rp.get("sz") if rp is not None else None) or (d.get("sz") if d is not None else None) or 1800
-    b = (rp.get("b") if rp is not None else None) or (d.get("b") if d is not None else None) or "0"
+    pp = p._p.pPr
+    defaults = pp.find(qn("a:defRPr")) if pp is not None else None
+    styles = (rp, defaults, _lst_default(sh, p.level))
+    sz = next((e.get("sz") for e in styles if e is not None and "sz" in e.attrib), 1800)
+    b = next((e.get("b") for e in styles if e is not None and "b" in e.attrib), "0")
     return int(sz) / 100, b in ("1", "true")
 
 
@@ -119,7 +121,7 @@ def _measure(sh, inner_w=None):
     for i, p in enumerate(sh.text_frame.paragraphs):
         pPr = p._p.pPr
         ind = int(pPr.get("marL", 0)) / PT if pPr is not None else 0
-        chars, mx, ls = [], 0, 1.0
+        chars, mx = [], 0
         for e in p._p:
             t = e.tag.split("}")[1]
             if t == "r":
@@ -140,11 +142,9 @@ def _measure(sh, inner_w=None):
                 pts = q.find(qn("a:spcPts")) if q is not None else None
                 if pts is not None and (first or i):
                     h += int(pts.get("val")) / 100
-            q = pPr.find(qn("a:lnSpc"))
-            pct = q.find(qn("a:spcPct")) if q is not None else None
-            if pct is not None:
-                ls = int(pct.get("val")) / 100000
-        h += wrap_count(chars, W - ind) * mx * LINE * ls
+        spacing = p.line_spacing
+        line_pt = spacing.pt if hasattr(spacing, "pt") else mx * LINE * (spacing or 1.0)
+        h += wrap_count(chars, W - ind) * line_pt
         x = 0.0
         for c, cw in chars:
             x = 0.0 if c in "\n\v" else x + cw
@@ -291,10 +291,6 @@ def _clean_runs(sh):
         for e in list(p._p):
             t = e.tag.split("}")[1]
             if t == "pPr":
-                for d in e.findall(qn("a:defRPr")):
-                    e.remove(d)
-                if e.get("algn") == "l":
-                    del e.attrib["algn"]
                 continue
             rp = e if t == "endParaRPr" else e.find(qn("a:rPr"))
             sz, bold = run_size(sh, p, rp)
@@ -313,6 +309,10 @@ def _clean_runs(sh):
                     rp.remove(c)
                 elif k == "solidFill" and len(c) and c[0].get("val") in ("000000", "tx1"):
                     rp.remove(c)
+        # 읽기 전에 지우면 단락 기본 크기가 18pt로 바뀌어 높이가 달라진다.
+        if p._p.pPr is not None:
+            for d in p._p.pPr.findall(qn("a:defRPr")):
+                p._p.pPr.remove(d)
     ls = sh._element.txBody.find(qn("a:lstStyle"))
     if ls is not None:
         for c in list(ls):

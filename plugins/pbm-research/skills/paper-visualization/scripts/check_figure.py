@@ -1,8 +1,9 @@
 """
-check_figure.py — pre-submission checks for a figure PDF/PNG.
+check_figure.py — pre-submission checks for a figure PDF/PNG or research MP4.
 
     python check_figure.py figures/ablation.png --venue icml --span column
     python check_figure.py figures/*.pdf --venue cvpr --span full
+    python check_figure.py figures/comparison.mp4
 
 PNG checks decode the pixels, reject uniform output on white, and compare the print resolution
 and the designed width (pixels / stored dpi) with the venue. Text shrinks with the figure.
@@ -24,6 +25,7 @@ Exit code is 1 if any check FAILs, so it can sit in a Makefile.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -286,6 +288,34 @@ def check_png(png, venue, span):
     return res
 
 
+def check_mp4(path):
+    """Check the PBM playback profile and decode the stream, not just the extension."""
+    try:
+        data = json.loads(_run([
+            "ffprobe", "-v", "error", "-count_frames", "-of", "json", "-show_entries",
+            "format=format_name:stream=codec_type,codec_name,codec_tag_string,pix_fmt,width,height,"
+            "avg_frame_rate,duration,nb_frames,nb_read_frames", os.path.abspath(path),
+        ]))
+        if "mp4" not in data["format"]["format_name"].split(","):
+            raise ValueError("Not an MP4 container")
+        tracks = data["streams"]
+        videos = [s for s in tracks if s["codec_type"] == "video"]
+        if len(videos) != 1:
+            raise ValueError("Expected one video track")
+        v = videos[0]
+        if (v["codec_name"], v["codec_tag_string"], v["pix_fmt"]) != ("h264", "avc1", "yuv420p"):
+            raise ValueError("Use H.264 (avc1) with yuv420p for VS Code preview")
+        if any(s["codec_type"] == "audio" and s["codec_name"] != "mp3" for s in tracks):
+            raise ValueError("VS Code preview requires a supported audio track such as MP3")
+        n = int(v["nb_read_frames"])
+        if n < 1 or n != int(v.get("nb_frames", n)) or float(v["duration"]) <= 0:
+            raise ValueError("Empty or incomplete video")
+        return [(OK, f'H.264 avc1 yuv420p, {v["width"]} x {v["height"]}, '
+                     f'{v["avg_frame_rate"]} fps, {n} frames, {v["duration"]} s')]
+    except (OSError, KeyError, TypeError, ValueError, subprocess.TimeoutExpired) as error:
+        return [(FAIL, f"MP4 inspection failed: {error}")]
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("files", nargs="+")
@@ -297,7 +327,12 @@ def main(argv=None):
     failed = False
     for f in a.files:
         print(f"\n== {f}")
-        res = check_pdf(f, a.venue, span, a.min_pt) if f.lower().endswith(".pdf") else check_png(f, a.venue, span)
+        if f.lower().endswith(".mp4"):
+            res = check_mp4(f)
+        elif f.lower().endswith(".pdf"):
+            res = check_pdf(f, a.venue, span, a.min_pt)
+        else:
+            res = check_png(f, a.venue, span)
         for status, msg in res:
             print(f"  [{status}] {msg}")
             failed |= status == FAIL

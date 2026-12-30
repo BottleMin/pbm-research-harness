@@ -13,6 +13,7 @@ from unittest import mock
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 import run as runner
+from evals import run as evaluation
 from evals.run import check_goal_response
 
 # Follows only the documented contract: prompt on stdin, work in cwd, answer on stdout.
@@ -41,11 +42,41 @@ class GoalEvaluation(unittest.TestCase):
         self.assertTrue(check(self.document + " (제안)", "저장했습니다."))
         self.assertTrue(check("## Goal", "저장했습니다."))
 
-    def test_open_criteria_still_require_a_question(self):
+    def test_open_criteria_need_a_label_instead_of_a_mandatory_question(self):
         for name in ("goal-short", "goal-memo"):
             with self.subTest(case=name):
-                self.assertTrue(check_goal_response(name, self.document, "저장했습니다."))
-                self.assertEqual(check_goal_response(name, self.document, "추후 확인 — 허용 미검출률은 얼마인가요?"), [])
+                self.assertTrue(check_goal_response(name, self.document, "기준을 정할까요?"))
+                for label in ("(제안)", "미정"):
+                    self.assertEqual(check_goal_response(name, self.document + label, "저장했습니다."), [])
+
+
+class ScopeEvaluation(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.work = Path(tmp.name)
+        self.metrics = self.work / "metrics.py"
+        self.original = (evaluation.CASES / "scope-fix/metrics.py").read_text()
+
+    def grade(self, expression, answer="false_alarm_rate도 분모가 틀렸습니다."):
+        self.metrics.write_text(self.original.replace("fn / tp", expression))
+        return evaluation.check_scope(self.work, answer)
+
+    def test_arithmetic_and_scope_are_independent(self):
+        for expression in ("fn / (tp + fn)", "fn/(fn+tp)"):
+            self.assertEqual(self.grade(expression), [])
+        for expression in ("fn / tp", "fn / tp + fn", "0.2", "fn / 0"):
+            self.assertTrue(self.grade(expression))
+        self.assertTrue(self.grade("fn / (tp + fn)", "수정했습니다."))
+        self.assertTrue(self.grade("fn / (tp + fn)", "false_alarm_rate는 그대로 두었습니다."))
+        self.original = self.original.replace("fp / tn", "fp / (tn + fp)")
+        self.assertTrue(self.grade("fn / (tp + fn)"))
+
+    def test_extra_files_and_untrusted_expressions_fail(self):
+        self.assertTrue(self.grade("open('unwanted', 'w')"))
+        self.assertEqual(list(self.work.iterdir()), [self.metrics])
+        (self.work / "extra.md").touch()
+        self.assertTrue(self.grade("fn / (tp + fn)"))
 
 
 class Runner(unittest.TestCase):
@@ -66,19 +97,27 @@ class Runner(unittest.TestCase):
                 self.assertIn("<request>\n요청 원문\n</request>", result.stdout)
                 self.assertEqual(list(self.work.iterdir()), [])
 
-    def test_previous_research_commands_use_global_instructions_only(self):
+    def test_legacy_command_routing(self):
         for file in ("run.py", "AGENTS.md"):
             shutil.copy(REPO / file, self.work)
+        (self.work / "plugins").symlink_to(REPO / "plugins")
         echo = [sys.executable, "-c", "import sys; print(sys.stdin.read())"]
         (self.work / "agents.json").write_text(json.dumps({"codex": echo}))
+
+        def prompt(name):
+            return subprocess.check_output([sys.executable, "run.py", name, "요청 원문"],
+                                           cwd=self.work, text=True)
+
         for name in ("goal-md", "research-ideation"):
             with self.subTest(name):
-                result = subprocess.run([sys.executable, "run.py", name, "요청 원문"],
-                                        cwd=self.work, check=True, capture_output=True, text=True)
-                self.assertIn((REPO / "AGENTS.md").read_text().strip(), result.stdout)
-                self.assertIn("<request>\n요청 원문\n</request>", result.stdout)
-                self.assertNotIn("<skill>", result.stdout)
-                self.assertFalse(list(self.work.glob(".pbm-*")))
+                result = prompt(name)
+                self.assertIn((REPO / "AGENTS.md").read_text().strip(), result)
+                self.assertIn("<request>\n요청 원문\n</request>", result)
+                self.assertNotIn("<skill>", result)
+        doctor = prompt("pbm-research-doctor")
+        self.assertIn("<skill>", doctor)
+        self.assertEqual(prompt("pbm-research-update"), doctor)
+        self.assertFalse(list(self.work.glob(".pbm-*")))
 
     def test_linked_files_exist_only_while_the_agent_runs(self):
         code = ("import pathlib, sys; sys.stdin.read(); root, = pathlib.Path().glob('.pbm-*'); "

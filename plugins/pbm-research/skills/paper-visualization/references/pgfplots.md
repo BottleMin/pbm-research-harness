@@ -16,7 +16,7 @@ Put data in a CSV next to the `.tex` file.
 
 ```latex
 \documentclass[tikz]{standalone}
-\usepackage{times}            % match the paper: Times for CVPR/ICML/NeurIPS/ICLR
+\usepackage{stix}             % standalone only; keep the manuscript’s own fonts in-document
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
 \usepgfplotslibrary{fillbetween}

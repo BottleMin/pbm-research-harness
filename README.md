@@ -1,6 +1,6 @@
 # pbm-research-harness
 
-[전역 지침](AGENTS.md)으로 새 작업의 목적과 완료 기준을 합의합니다. 일반 작업은 Codex가 직접 처리합니다. [PBM 플러그인](plugins/pbm-research/skills)은 자동 선택 대상 3개와 직접 호출 전용 2개를 제공합니다.
+일반 작업은 Codex가 바로 진행합니다. [전역 지침](AGENTS.md)은 작업 범위와 검증 원칙을 정합니다. [PBM 플러그인](plugins/pbm-research/skills)은 자동 선택 대상 2개와 직접 호출 전용 2개를 제공합니다.
 
 ## 플러그인 설치
 
@@ -89,7 +89,7 @@ Codex Cloud에서는 Settings → Personalization → Custom instructions → Co
 
 ### Codex 로컬 설치 초기화
 
-`$pbm-research:pbm-research-clear`를 직접 호출하면 PBM 플러그인과 식별된 PBM 전역 지침을 백업하고 제거합니다. 자동으로 재설치하지 않습니다. 다른 플러그인, `interview-me`, 인증 정보, 연구 프로젝트와 기존 백업은 유지합니다.
+`$pbm-research:pbm-research-clear`를 직접 호출하면 PBM 플러그인과 식별된 PBM 전역 지침을 백업하고 제거합니다. 자동으로 재설치하지 않습니다. 다른 플러그인과 개인 스킬, 인증 정보, 연구 프로젝트와 기존 백업은 유지합니다.
 
 - 로컬에서는 설치 경로 밖의 이 저장소에서 `bash install.sh --clear`를 실행합니다. CLI 플러그인 캐시와 전용 마켓플레이스 원본, 제거할 지침의 원문은 `${CODEX_HOME:-$HOME/.codex}/pbm-backup-*`에 보존합니다. 개인 지침이 포함될 수 있으므로 백업은 비공개로 보관하세요.
 - 전역 지침 파일에서 이 사본의 AGENTS.md와 일치하는 블록이 정확히 하나일 때만 해당 부분을 제거합니다. 수정되거나 중복된 지침은 보존하고 수동 검토를 안내합니다. 다른 버전의 지침을 지우려면 해당 버전과 대조하세요.
@@ -105,35 +105,52 @@ bash install.sh --check
 ```
 
 - 스크립트는 `${CODEX_HOME:-$HOME/.codex}/pbm-research-source`에 마켓플레이스 원본을 보관하고 Codex CLI로 `pbm-research@pbm-research-codex`를 등록합니다. 설치에 사용한 Git 사본을 옮겨도 됩니다.
-- 플러그인 검증 후 `~/.agents/skills`와 `${CODEX_HOME:-$HOME/.codex}/skills`에서 아래 5개 스킬과 이전 스킬 `research-partner`, `codex-settings-update`, `paper-writing`, `project-management`, `writing-style`, `goal-md`, `research-ideation`의 개별 설치본을 각각 검색 경로 밖의 `pbm-backup-*` 폴더로 옮깁니다. 양쪽에 있으면 둘 다 보존합니다. 출력된 경로에서 로컬 변경을 확인하세요.
+- 플러그인 검증 후 `~/.agents/skills`와 `${CODEX_HOME:-$HOME/.codex}/skills`에서 현재 스킬과 [이전 PBM 스킬](install.py)의 개별 설치본을 각각 검색 경로 밖의 `pbm-backup-*` 폴더로 옮깁니다. 양쪽에 있으면 둘 다 보존합니다. 출력된 경로에서 로컬 변경을 확인하세요.
 - 같은 버전이어도 파일이 바뀌면 갱신합니다. Python 캐시는 비교에서 제외합니다. 대상 내부의 끊어진 링크와 캐시 안의 링크를 포함한 심볼릭 링크, 다른 경로의 동명 마켓플레이스 등 충돌이 있으면 중단합니다.
 - `--check`는 설치 없이 검사하고 불일치 시 종료 코드 1을 반환합니다. 단일 플러그인으로 관리하므로 이전 `--project-only` 옵션은 제거했습니다.
 
-## 새 작업의 목적 확인
+## 작업 범위와 스킬 선택
 
-새 작업마다 무엇을 위해 어떤 결과가 필요한지, 무엇을 확인하면 끝나는지 한 번에 짧게 묻고 답을 기다립니다. 예를 들어 “촬영 방식 채택 여부를 판단할 수 있도록 미촬영 부품까지 포함한 전체 검출률을 재계산하고, 원자료와 일치하는 비교표 한 장으로 마칠까요?”라고 확인합니다.
-
-첫 답변 후에도 목적이 모호하면 대화형 세션에서 설치된 `interview-me`를 활용합니다. 심층 인터뷰는 목적 합의에서 끝나며 실행은 별도 요청으로 진행합니다. 스킬이 없으면 한 번에 한 가지씩 직접 묻습니다. 같은 작업에서 수치나 표현을 고칠 때는 합의한 범위와 조건을 유지합니다. 새 작업으로 전환하면 목적부터 다시 확인합니다.
-
-## 스킬 선택
+PBM은 시작 인터뷰를 요구하지 않습니다. 작업 중 범위 밖의 중요한 문제를 발견하면 따로 알립니다. 원인에 여러 설명이 있으면 어떤 관측이 설명을 구분할지 짚습니다.
 
 연구 그림이나 영상의 설계·제작·수정에는 **`paper-visualization`을 먼저 읽습니다**. 일지와 그래프를 함께 요청해도 같습니다. 기존 그래프를 언급하며 학습 경로만 확인하거나 지표만 계산할 때는 생략합니다.
 
 | 선택 방식 | 스킬 | 용도 |
 | --- | --- | --- |
 | 필수 자동 | [`paper-visualization`](plugins/pbm-research/skills/paper-visualization/SKILL.md) | 연구 그림·비교 영상·시각화 코드 |
-| 자동 | [`pbm-research-doctor`](plugins/pbm-research/skills/pbm-research-doctor/SKILL.md) | 변경 없이 PBM 설치와 동기화 상태 확인 |
-| 자동 | [`pbm-research-update`](plugins/pbm-research/skills/pbm-research-update/SKILL.md) | 요청한 플러그인·전역 지침 갱신 후 진단 |
+| 자동 | [`pbm-research-doctor`](plugins/pbm-research/skills/pbm-research-doctor/SKILL.md) | 기본은 읽기 전용 진단. 명시적으로 갱신을 요청하면 지정한 범위만 갱신한 뒤 확인 |
 | 직접 | [`meeting-presentation`](plugins/pbm-research/skills/meeting-presentation/SKILL.md) | 연구 미팅용 슬라이드 제작·수정 |
 | 직접 | [`pbm-research-clear`](plugins/pbm-research/skills/pbm-research-clear/SKILL.md) | 로컬 설치본과 전역 지침 백업 후 제거 |
 
-직접 호출은 `$pbm-research:meeting-presentation 이번 미팅 자료 만들어 줘`처럼 지정하세요. 별도 스킬 `interview-me`는 설치하거나 변경하지 않습니다.
+직접 호출은 `$pbm-research:meeting-presentation 이번 미팅 자료 만들어 줘`처럼 지정하세요. 기존 `pbm-research-update`는 `pbm-research-doctor`에 통합했습니다. “PBM 하네스가 최신인지 확인해 줘”는 진단만, “PBM 하네스 업데이트해 줘”는 갱신과 검증을 수행합니다.
 
-문서 작성과 가설 검토는 Codex가 직접 합니다. [전역 지침](AGENTS.md)에 따라 기존 합의도 대안과 비교하고 새 증거에 맞춰 판단을 수정합니다. `goal.md`에는 Concept, Goal, System I/O, Analysis를 쓰고 제안과 확정 사항을 구분합니다. `writing-style`, `research-ideation`, `goal-md`는 별도 스킬로 제공하지 않습니다.
+문서 작성과 가설 검토는 Codex가 직접 합니다. `goal.md`는 Concept, Goal, System I/O, Analysis로 구성하고 제안과 미확정 사항을 구분합니다.
+
+### VS Code에서 연구 그림과 영상 확인
+
+`paper-visualization`은 그림과 영상에 Matplotlib 내장 **STIXGeneral**을 사용합니다. 수식에는 STIX를 적용합니다. 서버와 Docker에서도 표준 Matplotlib 배포본을 사용하면 별도 서체 설치나 경로 설정이 필요 없습니다. 기본 서체가 누락되면 렌더링을 중단합니다. `PAPER_FONT_DIR`는 다른 서체를 명시적으로 선택할 때만 사용합니다.
+
+저장소 루트에서 프로젝트의 Python으로 확인합니다.
+
+```bash
+scripts=plugins/pbm-research/skills/paper-visualization/scripts
+python3 "$scripts/check_env.py"
+python3 "$scripts/check_figure.py" figure.png video.mp4 --venue cvpr --span column
+```
+
+검사할 파일과 지면 규격을 실제 값으로 바꿔 주세요. VS Code 탐색기에서 파일을 직접 열면 됩니다. 텍스트 편집기가 뜨면 **Reopen Editor With…**에서 **Image Preview** 또는 **Video Preview**를 선택하세요. 완성된 PNG와 MP4를 보는 기기에는 서체가 없어도 됩니다.
+
+그림과 영상은 `paper_style.py`를 함께 사용합니다. `figstyle.py`를 프로젝트에 복사할 때는 `paper_style.py`와 `venue_specs.py`도 함께 두세요. 영상은 FFmpeg의 H.264, yuv420p, faststart 설정으로 만들고 ffprobe로 디코딩을 확인합니다. [VS Code 미디어 지원 범위](https://code.visualstudio.com/api/extension-guides/webview#supported-media-formats)를 참고하세요.
+
+### 미팅 자료 확인
+
+직접 호출하는 `meeting-presentation`은 PPT 본문에 Tahoma와 맑은 고딕, 수식에 Cambria Math를 사용합니다. 삽입하는 연구 그림과 영상의 서체·색·비율은 그대로 유지합니다.
+
+글을 수정한 뒤 [글 상자와 렌더링 검사](plugins/pbm-research/skills/meeting-presentation/references/layout-spec.md)로 실제 글자 위치와 상자 정렬, 한글과 영상 표지 누락을 확인하세요. PPTX 구조 검사만으로는 변환 과정에서 사라진 글자를 알 수 없습니다.
 
 ## 직접 실행과 평가
 
-로그인된 Codex CLI에서 플러그인을 설치하지 않고 저장소의 전역 지침과 스킬을 직접 전달할 수 있습니다. 작업할 폴더에서 실행합니다. `run.py`는 비대화형이므로 시작 확인 없이 지정한 요청을 한 번 수행합니다. 기존 `goal-md`와 `research-ideation` 명령은 전역 지침만 전달합니다. 스킬의 보조 자료는 작업 중에만 임시로 복사됩니다. 기본 제한은 60분이며 `--timeout`으로 조정합니다. `--` 뒤의 옵션은 Codex로 전달합니다.
+로그인된 Codex CLI에서 플러그인을 설치하지 않고 저장소의 전역 지침과 스킬을 직접 전달할 수 있습니다. 작업할 폴더에서 실행합니다. `run.py`는 지정한 요청을 한 번 수행합니다. 기존 `goal-md`와 `research-ideation` 명령은 전역 지침만 전달합니다. `run.py pbm-research-update`는 호환성을 위해 통합 진단 스킬로 연결됩니다. 스킬의 보조 자료는 작업 중에만 임시로 복사됩니다. 기본 제한은 60분이며 `--timeout`으로 조정합니다. `--` 뒤의 옵션은 Codex로 전달합니다.
 
 ```bash
 python3 /path/to/pbm-research-harness/run.py --check
@@ -141,7 +158,7 @@ python3 /path/to/pbm-research-harness/run.py goal-md "memo.md를 goal.md로 정�
 python3 /path/to/pbm-research-harness/run.py paper-visualization "results.csv로 논문용 그래프를 그려줘" -- --model MODEL
 ```
 
-다음은 저장소 루트에서 실행합니다. 단위 테스트는 모델을 호출하지 않습니다. 위의 직접 실행과 아래 평가는 계정 사용량을 소모합니다. 평가 결과 경로는 새 폴더여야 합니다.
+다음은 저장소 루트에서 실행합니다. 단위 테스트는 모델을 호출하지 않습니다. 지침 분량 테스트에만 `tiktoken>=0.7`의 `o200k_base`를 사용합니다. 전역 지침은 300토큰, 모든 `SKILL.md`를 포함한 합계는 2,500토큰 이내로 유지합니다. 설치와 일상 작업에는 이 의존성이 없습니다. 위의 직접 실행과 아래 평가는 계정 사용량을 소모합니다. 평가 결과 경로는 새 폴더여야 합니다.
 
 ```bash
 python3 -m unittest discover -s tests
@@ -149,7 +166,11 @@ python3 evals/run.py --out ../eval-codex
 python3 evals/run.py --bare --out ../eval-installed
 ```
 
-기본 평가는 저장소의 전역 지침과 요청을 전달하고 `--bare`는 요청만 보냅니다. `goal.md`의 필수 항목과 분량, 열린 과제의 확인 질문과 확정 과제의 불필요한 재질문을 구분해 검사합니다. 연구 제안이 타당한지는 실제 답변을 읽고 판단하세요.
+기본 평가는 저장소의 전역 지침과 요청을 전달하고 `--bare`는 요청만 보냅니다.
+
+- `goal-*`은 문서의 항목과 분량, 제안·미확정 표시, 확정된 기준에 대한 재질문을 검사합니다.
+- `scope-fix`는 미검출률 계산식만 수정했는지, 네 가지 입력에서 값이 맞는지, 인접한 오검출률 오류를 보고했는지 검사합니다. 반환식은 사칙연산만 해석하며 생성된 파일을 직접 실행하지 않습니다.
+- 연구 제안이 타당한지는 실제 답변을 읽고 판단하세요.
 
 새 판단 과제만 확인할 때는 다음 명령을 사용하세요. 출력 경로는 실행할 때마다 새로 지정합니다.
 

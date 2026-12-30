@@ -23,6 +23,16 @@ FONT_HEADER = "name type encoding emb sub uni object ID\n---- ---- ---- --- --- 
 IMAGE_HEADER = "page num type width height color comp bpc enc interp object ID x-ppi y-ppi size ratio\n-----------\n"
 
 
+def setUpModule():
+    # Layout tests must also run on hosts without proprietary fonts.
+    from matplotlib import font_manager
+    import paper_style
+    if not any(f.name == paper_style.FAMILY for f in font_manager.fontManager.ttflist):
+        family = patch.object(paper_style, "FAMILY", "DejaVu Serif")
+        family.start()
+        unittest.addModuleCleanup(family.stop)
+
+
 class FigureChecks(unittest.TestCase):
     def run_check(self, command):
         output = StringIO()

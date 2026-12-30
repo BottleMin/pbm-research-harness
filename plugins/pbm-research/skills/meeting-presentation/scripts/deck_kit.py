@@ -7,7 +7,7 @@
   "=> 결론"    ⇒ 결론
   ""           소제목 사이 간격
   그 밖        글머리 기호 없는 일반 줄
-줄 안에서 **굵게**, EAD_{ACT}(아래첨자), G^{1}(위첨자)를 쓸 수 있다.
+줄 안에서 **굵게**, $x_{i} + y^{2}$ 같은 간단한 수식(Cambria Math)을 쓸 수 있다.
 """
 import os
 import re
@@ -34,9 +34,11 @@ INSET_X, INSET_Y = 0.1, 0.05
 
 _BOLD = re.compile(r"(\*\*.+?\*\*)")
 _BASE = re.compile(r"(_\{.+?\}|\^\{.+?\})")
+_MATH = re.compile(r"(\$(?!\s)[^$]+(?<!\s)\$|[A-Za-z0-9α-ωΑ-Ω]*(?:[_^]\{[^{}]+\})+)")
 
 
 def plain(s):
+    s = _MATH.sub(lambda m: m[0].strip("$"), s)
     return re.sub(r"\*\*|_\{|\^\{|\}", "", s)
 
 
@@ -76,18 +78,20 @@ def _runs(p, s, size, bold=False):
             p.add_line_break()
         for part in filter(None, _BOLD.split(seg)):
             strong = bool(_BOLD.fullmatch(part))
-            for tok in filter(None, _BASE.split(part[2:-2] if strong else part)):
-                base = None
-                if _BASE.fullmatch(tok):
-                    tok, base = tok[2:-1], "-25000" if tok[0] == "_" else "30000"
-                r = p.add_run()
-                r.text = tok
-                if size:
-                    r.font.size = Pt(size)
-                if bold or strong:
-                    r.font.bold = True
-                if base:
-                    r._r.get_or_add_rPr().set("baseline", base)
+            for j, chunk in enumerate(_MATH.split(part[2:-2] if strong else part)):
+                formula = j % 2
+                for tok in filter(None, _BASE.split(chunk.strip("$") if formula else chunk)):
+                    r = p.add_run()
+                    if _BASE.fullmatch(tok):
+                        r._r.get_or_add_rPr().set("baseline", "-25000" if tok[0] == "_" else "30000")
+                        tok = tok[2:-1]
+                    r.text = tok
+                    if formula:
+                        r.font.name = "Cambria Math"
+                    if size:
+                        r.font.size = Pt(size)
+                    if bold or strong:
+                        r.font.bold = True
 
 
 def _bullet(p, kind):
@@ -172,6 +176,8 @@ class Deck:
         if textbox.is_plain_text(tb) and textbox.format_problems(tb):
             textbox.body_pr(tb).set("wrap", "square")  # 새 글은 원래 상자 폭 안에서 줄바꿈
             textbox.normalize(tb)
+        layout = [(p.alignment, p.line_spacing, p.space_before, p.space_after)
+                  for p in tb.text_frame.paragraphs]
         body = tb.text_frame._txBody
         for p in body.findall(qn("a:p"))[1:]:
             body.remove(p)
@@ -179,6 +185,8 @@ class Deck:
         for c in list(first):
             first.remove(c)
         _fill(tb.text_frame, lines, size)
+        for i, p in enumerate(tb.text_frame.paragraphs):
+            p.alignment, p.line_spacing, p.space_before, p.space_after = layout[min(i, len(layout) - 1)]
         textbox.refit(tb, self.prs.slide_width - Inches(L) - tb.left)
         return (tb.top + tb.height) / 914400
 

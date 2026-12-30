@@ -12,7 +12,7 @@ def main(out, video, venue, mono):
     font=paper.configure(video=video)
     print("Text font:",font)
     fig,axes=plt.subplots(1,2,figsize=(8,4.5) if video else (venue_width(venue, "full"),2.47))
-    fig.subplots_adjust(left=.085,right=.984,bottom=.16 if video else .19,
+    fig.subplots_adjust(left=.085,right=.984,bottom=.24 if video else .19,
                         top=.81 if video else .825,wspace=.30)
     x=np.arange(1,9)
     values=np.array([[[68,72,75,76,77,78,79,79],[68,74,78,81,82,83,84,85],

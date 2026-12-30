@@ -1,6 +1,0 @@
-interface:
-  display_name: "PBM Research 업데이트"
-  short_description: "전역 지침과 pbm-research를 업데이트한 뒤 적용 상태를 점검합니다"
-  default_prompt: "$pbm-research:pbm-research-update 전역 지침과 플러그인을 업데이트하고 적용 여부를 확인해줘."
-policy:
-  allow_implicit_invocation: true

@@ -12,9 +12,9 @@ import unittest
 REPO = Path(__file__).resolve().parents[1]
 BUNDLE = REPO / "plugins/pbm-research"
 SKILLS = {"meeting-presentation", "paper-visualization", "pbm-research-clear",
-          "pbm-research-doctor", "pbm-research-update"}
+          "pbm-research-doctor"}
 MANUAL_ONLY = {"pbm-research-clear", "meeting-presentation"}
-RETIRED = {"writing-style", "goal-md", "research-ideation"}
+RETIRED = {"writing-style", "goal-md", "research-ideation", "pbm-research-update"}
 
 
 class Installation(unittest.TestCase):
@@ -62,7 +62,7 @@ class Installation(unittest.TestCase):
         self.assertFalse((self.agents / "interview-me").exists())
         prompt = self.command("codex", "debug", "prompt-input", "이번 주 랩미팅 PPT 만들어줘")
         names = re.findall(r"- pbm-research:([a-z-]+):", prompt)
-        self.assertCountEqual(names, SKILLS - MANUAL_ONLY)
+        self.assertCountEqual(names, ["paper-visualization", "pbm-research-doctor"])
 
     def test_migrate_both_roots_without_touching_other_skills(self):
         other = [self.standalone(n) for n in ("interview-me", "research-project", "custom")]
@@ -294,10 +294,10 @@ class Installation(unittest.TestCase):
         shutil.copy2(REPO / "AGENTS.md", instructions)
         self.install("--doctor")
 
-        updater = self.skills / "pbm-research-update/SKILL.md"
-        updater.write_text("outdated")
+        doctor = self.skills / "pbm-research-doctor/SKILL.md"
+        doctor.write_text("outdated")
         self.assertIn("OK global instructions", self.install("--doctor", success=False))
-        self.assertEqual(updater.read_text(), "outdated")
+        self.assertEqual(doctor.read_text(), "outdated")
         self.assertFalse(list(self.codex.glob("pbm-backup-*")))
         self.install()
         self.install("--doctor")

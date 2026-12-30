@@ -1,6 +1,6 @@
 {
   "name": "pbm-research",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "description": "Research figures and videos, meeting slides and PBM maintenance.",
   "skills": "./skills/"
 }
