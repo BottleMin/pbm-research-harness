@@ -126,6 +126,23 @@ PBM은 시작 인터뷰를 요구하지 않습니다. 작업 중 범위 밖의 �
 
 문서 작성과 가설 검토는 Codex가 직접 합니다. `goal.md`는 Concept, Goal, System I/O, Analysis로 구성하고 제안과 미확정 사항을 구분합니다.
 
+### VS Code에서 연구 그림과 영상 확인
+
+`paper-visualization`은 PNG와 MP4에 기본 서체 **Times New Roman**을 사용합니다. 서체가 없으면 대체하지 않고 중단합니다. VS Code에서 SSH나 컨테이너를 쓰면 그림을 만드는 환경에서 설치된 서체 폴더를 지정하세요. 이미 인식되면 경로 지정은 필요 없습니다. 서체 파일은 배포본에 포함되지 않습니다.
+
+저장소 루트에서 프로젝트의 Python으로 확인합니다. 아래 경로는 macOS의 예시입니다.
+
+```bash
+export PAPER_FONT_DIR="/System/Library/Fonts/Supplemental"
+scripts=plugins/pbm-research/skills/paper-visualization/scripts
+python3 "$scripts/check_env.py"
+python3 "$scripts/check_figure.py" figure.png video.mp4 --venue cvpr --span column
+```
+
+검사할 파일과 지면 규격을 실제 값으로 바꿔 주세요. VS Code 탐색기에서 파일을 직접 열면 됩니다. 텍스트 편집기가 뜨면 **Reopen Editor With…**에서 **Image Preview** 또는 **Video Preview**를 선택하세요. 완성된 PNG와 MP4를 보는 기기에는 서체가 없어도 됩니다.
+
+그림과 영상은 `paper_style.py`를 함께 사용합니다. `figstyle.py`를 프로젝트에 복사할 때는 `paper_style.py`와 `venue_specs.py`도 함께 두세요. 영상은 FFmpeg의 H.264, yuv420p, faststart 설정으로 만들고 ffprobe로 디코딩을 확인합니다. [VS Code 미디어 지원 범위](https://code.visualstudio.com/api/extension-guides/webview#supported-media-formats)를 참고하세요.
+
 ## 직접 실행과 평가
 
 로그인된 Codex CLI에서 플러그인을 설치하지 않고 저장소의 전역 지침과 스킬을 직접 전달할 수 있습니다. 작업할 폴더에서 실행합니다. `run.py`는 지정한 요청을 한 번 수행합니다. 기존 `goal-md`와 `research-ideation` 명령은 전역 지침만 전달합니다. `run.py pbm-research-update`는 호환성을 위해 통합 진단 스킬로 연결됩니다. 스킬의 보조 자료는 작업 중에만 임시로 복사됩니다. 기본 제한은 60분이며 `--timeout`으로 조정합니다. `--` 뒤의 옵션은 Codex로 전달합니다.

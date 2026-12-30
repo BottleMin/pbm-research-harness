@@ -41,7 +41,6 @@
     "legend": "inside",
     "legend_frame": true,
     "height_ratio": 0.78,
-    "font": "DejaVu Sans",
     "font_size": 8,
     "letters": false
   },
@@ -63,7 +62,6 @@
     "legend": "inside",
     "legend_frame": true,
     "height_ratio": 0.68,
-    "font": "DejaVu Sans",
     "font_size": 8,
     "letters": false
   },
@@ -74,7 +72,6 @@
     "grid": "none",
     "spines": "bottom",
     "ticks": 2.5,
-    "font": "DejaVu Sans",
     "font_size": 8,
     "letters": false,
     "legend": "none",
@@ -82,7 +79,6 @@
   },
   "mask": {
     "gap_pt": 1.5,
-    "font": "DejaVu Serif",
     "font_size": 8,
     "header_pad": 3,
     "mask_color": "#EF2222",
@@ -91,7 +87,6 @@
   },
   "strip": {
     "gap_pt": 0,
-    "font": "DejaVu Sans",
     "font_size": 8,
     "headers": false,
     "header_pad": 0,

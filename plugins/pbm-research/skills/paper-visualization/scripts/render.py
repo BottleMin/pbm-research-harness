@@ -40,6 +40,8 @@ def resolve(c):
     if key=="signed":
         check(kinds=={"delta"},"signed requires delta panels")
     style=dict(styles[key])
+    if key!="classic":
+        style.setdefault("font", None)
     override=c.get("design",{})
     check(not set(override).difference(style),"Unknown design field for "+key)
     style.update(override)
@@ -401,13 +403,7 @@ def render(spec,out):
     c.pop("theme",None)
     d=c["design"]
     fs=d.get("font_size",8)
-    mpl.rcdefaults()
-    mpl.rcParams.update({"font.family":c.get("font",d.get("font","DejaVu Sans")),"font.size":fs,"axes.labelsize":fs,
-        "xtick.labelsize":fs-.5,"ytick.labelsize":fs-.5,"legend.fontsize":fs-.5,"axes.spines.top":False,
-        "axes.spines.right":False,"axes.linewidth":.65,"xtick.major.size":2.5,"ytick.major.size":2.5,
-        "pdf.fonttype":42,"savefig.facecolor":"white"})
-    if c["style"]=="paper":
-        c["resolved_font"]=paper.configure(font=c.get("font",paper.FAMILY))
+    c["resolved_font"]=paper.configure(font=c.get("font",d.get("font")), fontsize=fs)
     fig=quantitative(c,w) if "panels" in c else grid(c,w,spec.parent)
     fig.canvas.draw()
     renderer=fig.canvas.get_renderer()

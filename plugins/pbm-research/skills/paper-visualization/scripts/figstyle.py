@@ -1,7 +1,7 @@
 """
 figstyle.py — matplotlib presets for AI-conference figures (CVPR/ICCV/ECCV/ICML/NeurIPS/ICLR).
 
-Keep venue_specs.py beside this module when using it in a project.
+Keep paper_style.py and venue_specs.py beside this module when using it in a project.
 
 Typical use
 -----------
@@ -23,16 +23,14 @@ Design choices (why):
 from __future__ import annotations
 
 import os
-import warnings
-from pathlib import Path
 from typing import Iterable, Sequence
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
-from matplotlib import font_manager
 
 import sys as _sys
 _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paper_style as paper
 from venue_specs import VENUES, venue_spec, width  # noqa: E402,F401
 
 # Okabe–Ito. Baselines draw from PALETTE in order; orange sits late because it is close to
@@ -47,107 +45,23 @@ OKABE_ITO = {
     "yellow": "#F0E442",
     "black": "#000000",
 }
-PALETTE = [OKABE_ITO[k] for k in ("blue", "green", "purple", "skyblue", "orange", "black", "yellow")]
-OURS_COLOR = OKABE_ITO["vermillion"]
+PALETTE = list(paper.COLORS)
+OURS_COLOR = paper.FOCUS
 BASELINE_GRAY = "#8C8C8C"
-
-SERIF_CANDIDATES = ["Times New Roman", "Times", "Nimbus Roman", "Nimbus Roman No9 L",
-                    "TeX Gyre Termes", "Liberation Serif", "STIXGeneral", "DejaVu Serif"]
-SANS_CANDIDATES = ["Helvetica", "Arial", "Nimbus Sans", "TeX Gyre Heros",
-                   "Liberation Sans", "DejaVu Sans"]
-
-
-def _first_available(candidates: Sequence[str]) -> str:
-    available = {f.name for f in font_manager.fontManager.ttflist}
-    for name in candidates:
-        if name in available:
-            return name
-    return candidates[-1]
 
 
 def setup(venue: str = "cvpr", fontsize: float = 8, family: str = "serif",
           usetex: bool = False) -> None:
-    """Apply rcParams for the venue. fontsize is the *printed* size in pt (7–9 is typical)."""
-    venue_spec(venue)  # validate
-    folder = os.getenv("PAPER_FONT_DIR")
-    if folder:
-        for path in Path(folder).expanduser().iterdir():
-            if path.suffix.lower() in {".ttf", ".otf", ".ttc"}:
-                font_manager.fontManager.addfont(str(path))
-    if family == "serif":
-        font = _first_available(SERIF_CANDIDATES)
-        if font != "Times New Roman":
-            message = f"Times New Roman unavailable. Fallback: {font}. Set PAPER_FONT_DIR."
-            if os.getenv("PAPER_STRICT_FONT") == "1":
-                raise RuntimeError(message)
-            warnings.warn(message, stacklevel=2)
-        mathfont = "stix"
-    else:
-        font = _first_available(SANS_CANDIDATES)
-        mathfont = "dejavusans"
-
+    """Apply the same defaults as video, then size text for the printed venue."""
+    venue_spec(venue)
+    font = {"serif": None, "sans-serif": "DejaVu Sans"}.get(family, family)
+    paper.configure(font=font, fontsize=fontsize)
     mpl.rcParams.update({
-        # fonts
-        "font.family": family,
-        f"font.{family}": [font] + (SERIF_CANDIDATES if family == "serif" else SANS_CANDIDATES),
-        "mathtext.fontset": mathfont,
         "text.usetex": usetex,
-        "font.size": fontsize,
-        "axes.titlesize": fontsize,
-        "axes.labelsize": fontsize,
-        "xtick.labelsize": fontsize - 1,
-        "ytick.labelsize": fontsize - 1,
-        "legend.fontsize": fontsize - 1,
-        "legend.title_fontsize": fontsize - 1,
-        # save() writes PNG only; these keep Type 3 fonts out of a PDF saved by other project code
-        "pdf.fonttype": 42,
-        "ps.fonttype": 42,
-        "svg.fonttype": "none",
-        # lines & markers sized for print
-        "lines.linewidth": 1.2,
-        "lines.markersize": 3.5,
-        "axes.linewidth": 0.6,
-        "xtick.major.width": 0.6,
-        "ytick.major.width": 0.6,
-        "xtick.minor.width": 0.4,
-        "ytick.minor.width": 0.4,
-        "xtick.major.size": 2.5,
-        "ytick.major.size": 2.5,
-        "xtick.minor.size": 1.5,
-        "ytick.minor.size": 1.5,
-        "xtick.major.pad": 2,
-        "ytick.major.pad": 2,
-        "axes.labelpad": 2,
-        "axes.titlepad": 3,
         "patch.linewidth": 0.5,
-        "errorbar.capsize": 1.5,
-        # clean axes
-        "axes.spines.top": False,
-        "axes.spines.right": False,
-        "axes.grid": True,
-        "figure.facecolor": "white",
-        "axes.facecolor": "white",
-        "savefig.facecolor": "white",
-        "savefig.bbox": None,
-        "xtick.direction": "out",
-        "ytick.direction": "out",
-        "axes.axisbelow": True,
-        "grid.linewidth": 0.4,
-        "grid.alpha": 0.35,
-        "grid.linestyle": "-",
-        "axes.prop_cycle": mpl.cycler(color=PALETTE),
-        "legend.frameon": False,
-        "legend.handlelength": 1.6,
-        "legend.handletextpad": 0.4,
-        "legend.columnspacing": 1.0,
-        "legend.borderaxespad": 0.3,
-        # layout & output
-        "figure.dpi": 150,
-        "savefig.dpi": 300,
         "figure.constrained_layout.use": True,
         "figure.constrained_layout.h_pad": 0.02,
         "figure.constrained_layout.w_pad": 0.02,
-        "image.cmap": "viridis",
     })
 
 
@@ -241,9 +155,8 @@ def plain_log_axis(ax, axis: str = "x", base: float = 10, ticks=None):
 
 def save(fig, stem: str, dpi: int = 300, **kw) -> str:
     """Save a PNG at the exact figure size (no bbox cropping, so the printed size stays as designed)."""
-    os.makedirs(os.path.dirname(os.path.abspath(stem)), exist_ok=True)
     path = f"{stem}.png"
-    fig.savefig(path, format="png", dpi=dpi, **kw)
+    paper.save(fig, stem, dpi=dpi, **kw)
     w, h = fig.get_size_inches()
     print(f"saved {path}  ({w:.2f} x {h:.2f} in)")
     return path

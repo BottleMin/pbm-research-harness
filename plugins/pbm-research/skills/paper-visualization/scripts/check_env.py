@@ -3,7 +3,8 @@ check_env.py — what this machine can do for the figure workflow, and what to i
 
     python check_env.py            # run with the SAME interpreter that will run the figure scripts
 
-Required for plotting / image grids : matplotlib, numpy, Pillow
+Required for default plots and grids: matplotlib, numpy, Pillow, Times New Roman
+MP4 production and checks: FFmpeg (libx264) and ffprobe
 Optional (better checks)            : pdfplumber (text sizes), pypdf (size/fonts/images),
                                       poppler-utils (pdffonts, pdfinfo, pdfimages, pdftotext)
 Optional (PGFPlots route)           : pdflatex with pgfplots
@@ -18,7 +19,7 @@ no write permission), it retries with --user, then falls back to a dedicated ven
 ~/.venvs/ai-figures (with access to the system packages) and prints the python to use.
 System packages (poppler, LaTeX) are never installed automatically; they're optional.
 
-Exit code 1 if a required package is still missing, so the caller knows plotting won't run.
+Exit code 1 if a required package or Times New Roman is missing.
 """
 from __future__ import annotations
 
@@ -122,16 +123,14 @@ def main():
     print(f"  [{'OK  ' if len(have_poppler) == len(POPPLER) else '----'}] poppler     "
           f"{', '.join(have_poppler) or '-'}")
 
+    font_ready = False
     if _version("matplotlib"):
         try:
-            sys.path.insert(0, __file__.rsplit("/", 1)[0])
-            from figstyle import SERIF_CANDIDATES, _first_available
-            font = _first_available(SERIF_CANDIDATES)
-            times_like = font != "DejaVu Serif"
-            print(f"\nfigure font: {font}" + ("" if times_like else
-                  "  (no Times-like font found; text will not match the paper — see below)"))
-        except Exception as e:  # pragma: no cover
-            print(f"\nfigure font: could not determine ({e})")
+            from paper_style import font_path
+            print(f"\nfigure and video font: {font_path()}")
+            font_ready = True
+        except (ImportError, OSError, RuntimeError, ValueError) as error:
+            print(f"\nfigure and video font: {error}")
 
     tex = shutil.which("pdflatex")
     pgf = False
@@ -150,7 +149,7 @@ def main():
         print(f"  {py} -m pip install {' '.join(missing_opt)}        # optional, pure Python")
     if len(have_poppler) < len(POPPLER):
         print("  sudo apt-get install -y poppler-utils   # or: conda install -c conda-forge poppler  (optional)")
-    if not (missing_req or missing_opt) and len(have_poppler) == len(POPPLER):
+    if font_ready and not (missing_req or missing_opt) and len(have_poppler) == len(POPPLER):
         print("  nothing to install")
 
     if do_install and (missing_req or missing_opt):
@@ -158,17 +157,16 @@ def main():
         if target is None:
             print("\nplotting: NOT READY — automatic install failed (see above). Options: install manually, "
                   "or use the PGFPlots route if LaTeX is available.")
-            sys.exit(1 if missing_req else 0)
-        check = subprocess.run([target, "-c", "import matplotlib, numpy, PIL"], capture_output=True)
-        ok = check.returncode == 0
-        print(f"\nplotting: {'READY' if ok else 'NOT READY'} with {target}")
-        if target != sys.executable and ok:
+            sys.exit(1 if missing_req or not font_ready else 0)
+        # Recheck with the actual interpreter, including its font search paths.
+        status = subprocess.run([target, os.path.abspath(__file__)]).returncode
+        if target != sys.executable and not status:
             print(f"PYTHON_FOR_FIGURES={target}")
-        sys.exit(0 if ok else 1)
+        sys.exit(status)
 
-    status = "READY" if not missing_req else "NOT READY (run again with --install)"
-    print(f"\nplotting: {status}")
-    sys.exit(1 if missing_req else 0)
+    ready = not missing_req and font_ready
+    print("\nplotting:", "READY" if ready else "NOT READY")
+    sys.exit(0 if ready else 1)
 
 
 if __name__ == "__main__":
