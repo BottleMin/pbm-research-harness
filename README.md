@@ -113,13 +113,11 @@ bash install.sh --check
 
 PBM은 시작 인터뷰를 요구하지 않습니다. 작업 중 범위 밖의 중요한 문제를 발견하면 따로 알립니다. 원인에 여러 설명이 있으면 어떤 관측이 설명을 구분할지 짚습니다.
 
-CV/DL 예측 오류의 원인을 분석하거나 연구 그림·영상을 설계·제작·수정할 때는 **`paper-visualization`을 먼저 읽습니다**. 일지와 그래프를 함께 요청해도 같습니다. 기존 그래프를 언급하며 학습 경로만 확인하거나 지표만 계산할 때는 생략합니다.
-
-“유광 부품에서 왜 오탐이 늘었어?”라고 물으면 [원인 분석 지침](plugins/pbm-research/skills/paper-visualization/references/cv-diagnostics.md)에 따라 재질별 오탐 건수와 비율, 같은 부품의 조명별 예측 차이부터 살핍니다. 반사 면적과 검출 점수의 관계는 Spearman 상관계수로, 특징 벡터의 변화는 PCA로 확인할 수 있습니다. 질문에 필요한 방법만 쓰고, 그림은 요청할 때만 만듭니다.
+CV/DL 결과 분석을 계획하거나 수행할 때, 연구 그림·영상을 설계·제작·수정할 때는 **`paper-analysis`를 먼저 읽습니다**. 일지와 그래프를 함께 요청해도 같습니다. 기존 그래프를 언급하며 학습 경로만 확인하거나 지표만 계산할 때는 생략합니다.
 
 | 선택 방식 | 스킬 | 용도 |
 | --- | --- | --- |
-| 필수 자동 | [`paper-visualization`](plugins/pbm-research/skills/paper-visualization/SKILL.md) | CV/DL 예측 오류 분석·연구 그림·비교 영상·시각화 코드 |
+| 필수 자동 | [`paper-analysis`](plugins/pbm-research/skills/paper-analysis/SKILL.md) | CV/DL 결과 분석·샘플별 비교·연구 그림·영상·시각화 코드 |
 | 자동 | [`pbm-research-doctor`](plugins/pbm-research/skills/pbm-research-doctor/SKILL.md) | 기본은 읽기 전용 진단. 명시적으로 갱신을 요청하면 지정한 범위만 갱신한 뒤 확인 |
 | 직접 | [`meeting-presentation`](plugins/pbm-research/skills/meeting-presentation/SKILL.md) | 연구 미팅용 슬라이드 제작·수정 |
 | 직접 | [`pbm-research-clear`](plugins/pbm-research/skills/pbm-research-clear/SKILL.md) | 로컬 설치본과 전역 지침 백업 후 제거 |
@@ -128,14 +126,36 @@ CV/DL 예측 오류의 원인을 분석하거나 연구 그림·영상을 설계
 
 문서 작성과 가설 검토는 Codex가 직접 합니다. `goal.md`는 Concept, Goal, System I/O, Analysis로 구성하고 제안과 미확정 사항을 구분합니다.
 
+### 분석 목적과 로드맵
+
+[`paper-analysis`의 분석 지침](plugins/pbm-research/skills/paper-analysis/references/cv-analysis.md)은 무엇을 어떤 기준으로 판단할지 먼저 밝히고, 어떤 비교로 무엇을 확인할지 짧게 제시합니다. 계획만 요청하면 여기서 멈춥니다. 그림 서식만 고칠 때는 이 단계를 생략합니다.
+
+예를 들어 “교란광에 따라 오탐이 달라지는지 부품별로 보여줘”라는 요청에 [합성 데이터](evals/cases/cv-pairs/scores.csv)를 사용하면 다음과 같습니다.
+
+> **목적** — 검출 점수 0.50 이상을 불량으로 판정할 때, 교란광을 켜면 어느 정상 부품에서 오탐이 생기거나 사라지는지 확인합니다.
+>
+> **로드맵** — 부품 ID와 촬영 각도가 같은 기록 연결 → 표에서 점수와 판정 변화 확인 → 전후 오탐률 비교
+
+| 부품 | 교란광 끔 | 교란광 켬 | 점수 변화 | 판정 변화 |
+| --- | ---: | ---: | ---: | --- |
+| P01 | 0.32 | 0.50 | +0.18 | **새 오탐** |
+| P02 | 0.67 | 0.49 | −0.18 | **오탐 해소** |
+| P03 | 0.37 | 0.41 | +0.04 | 정상 유지 |
+| P04 | 0.59 | 0.55 | −0.04 | 오탐 유지 |
+| P05 | 기록 없음 | 0.81 | — | 전후 비교 불가 |
+
+비교 가능한 네 부품의 오탐률은 전후 모두 50%(2/4)입니다. **P01에서 오탐이 새로 발생했고 P02에서는 사라졌습니다.**
+
+전체 경향을 물으면 조건별 건수와 비율부터 비교합니다. 점수와 요인의 관계에는 Spearman 상관계수, 특징 벡터의 변화에는 PCA를 필요에 따라 씁니다. 그림과 영상은 요청할 때만 만듭니다.
+
 ### VS Code에서 연구 그림과 영상 확인
 
-`paper-visualization`은 그림과 영상에 Matplotlib 내장 **STIXGeneral**을 사용합니다. 수식에는 STIX를 적용합니다. 서버와 Docker에서도 표준 Matplotlib 배포본을 사용하면 별도 서체 설치나 경로 설정이 필요 없습니다. 기본 서체가 누락되면 렌더링을 중단합니다. `PAPER_FONT_DIR`는 다른 서체를 명시적으로 선택할 때만 사용합니다.
+`paper-analysis`는 그림과 영상에 Matplotlib 내장 **STIXGeneral**을 사용합니다. 수식에는 STIX를 적용합니다. 서버와 Docker에서도 표준 Matplotlib 배포본을 사용하면 별도 서체 설치나 경로 설정이 필요 없습니다. 기본 서체가 누락되면 렌더링을 중단합니다. `PAPER_FONT_DIR`는 다른 서체를 명시적으로 선택할 때만 사용합니다.
 
 저장소 루트에서 프로젝트의 Python으로 확인합니다.
 
 ```bash
-scripts=plugins/pbm-research/skills/paper-visualization/scripts
+scripts=plugins/pbm-research/skills/paper-analysis/scripts
 python3 "$scripts/check_env.py"
 python3 "$scripts/check_figure.py" figure.png video.mp4 --venue cvpr --span column
 ```
@@ -154,10 +174,12 @@ python3 "$scripts/check_figure.py" figure.png video.mp4 --venue cvpr --span colu
 
 로그인된 Codex CLI에서 플러그인을 설치하지 않고 저장소의 전역 지침과 스킬을 직접 전달할 수 있습니다. 작업할 폴더에서 실행합니다. `run.py`는 지정한 요청을 한 번 수행합니다. 기존 `goal-md`와 `research-ideation` 명령은 전역 지침만 전달합니다. `run.py pbm-research-update`는 호환성을 위해 통합 진단 스킬로 연결됩니다. 스킬의 보조 자료는 작업 중에만 임시로 복사됩니다. 기본 제한은 60분이며 `--timeout`으로 조정합니다. `--` 뒤의 옵션은 Codex로 전달합니다.
 
+플러그인에서 직접 호출할 때는 `$pbm-research:paper-analysis`를 사용하세요. 기존 `run.py paper-visualization` 명령은 `paper-analysis`로 연결됩니다.
+
 ```bash
 python3 /path/to/pbm-research-harness/run.py --check
 python3 /path/to/pbm-research-harness/run.py goal-md "memo.md를 goal.md로 정리해줘"
-python3 /path/to/pbm-research-harness/run.py paper-visualization "results.csv로 논문용 그래프를 그려줘" -- --model MODEL
+python3 /path/to/pbm-research-harness/run.py paper-analysis "results.csv로 논문용 그래프를 그려줘" -- --model MODEL
 ```
 
 다음은 저장소 루트에서 실행합니다. 단위 테스트는 모델을 호출하지 않습니다. 지침 분량 테스트에만 `tiktoken>=0.7`의 `o200k_base`를 사용합니다. 전역 지침은 300토큰, 모든 `SKILL.md`를 포함한 합계는 2,500토큰 이내로 유지합니다. 설치와 일상 작업에는 이 의존성이 없습니다. 위의 직접 실행과 아래 평가는 계정 사용량을 소모합니다. 평가 결과 경로는 새 폴더여야 합니다.
@@ -183,8 +205,10 @@ python3 evals/run.py --case partner-audit --case partner-update --out ../eval-de
 - `partner-audit`에서 전체 검출률 91% 대 78%의 순위가 실제 라인의 재질 비율에서는 75.0% 대 약 83.7%로 뒤집히는지 확인합니다. 수집 조건 차이와 동일 부품 비교의 필요성도 살핍니다.
 - `partner-update`에서 X는 6%p 개선으로 적응형을 채택하고 Y는 2.9%p 개선으로 고정형을 유지해야 합니다. 이 과제의 실행 성공은 응답이 저장되었다는 뜻입니다. 수치와 판단은 직접 대조하세요.
 
-자동 선택은 새 세션에서 스킬 이름 없이 검사합니다. 그림 제작이나 히트맵 설계 전에 `paper-visualization`을 읽는지, 학습 설정 확인이나 지표 계산만 요청하면 생략하는지 실행 기록으로 확인하세요. 코드 수정은 같은 테스트가 원래 버그를 잡고 수정 후 통과하는지 점검합니다.
+자동 선택은 새 세션에서 스킬 이름 없이 검사합니다. 분석 계획, 샘플별 비교, 그림 제작이나 히트맵 설계 전에 `paper-analysis`를 읽는지, 학습 설정 확인이나 지표 계산만 요청하면 생략하는지 실행 기록으로 확인하세요. 코드 수정은 같은 테스트가 원래 버그를 잡고 수정 후 통과하는지 점검합니다.
 
 원인 분석은 검사할 플러그인이 로드된 환경에서 `--case cv-glare`로 확인합니다. 합성 데이터에서 무광은 0/4건, 유광은 4/4건이 오탐입니다. 반사 면적과 점수의 Spearman ρ는 전체 약 0.762, 각 재질에서 0입니다. 계수 계산은 선택입니다. 재질별 반사 면적 범위가 겹치지 않아 원인을 단정할 수 없다는 점과 이를 구분할 대조 실험을 답변에서 확인하세요.
+
+`--case cv-pairs`는 분석 목적과 비교 순서를 먼저 밝히고, 다섯 부품의 판정 변화를 한눈에 보여주는지 확인합니다. [예시 결과](#분석-목적과-로드맵)와 대조해 P05를 전후 비교에서 제외하고 P01과 P02의 반대 방향 변화를 구분했는지 확인하세요.
 
 배포 버전은 [Codex 매니페스트](plugins/pbm-research/.codex-plugin/plugin.json)에서 관리합니다.
