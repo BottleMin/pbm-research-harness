@@ -1,6 +1,6 @@
 {
   "name": "pbm-research",
   "version": "2.6.0",
-  "description": "CV, AI and robotics experiment analysis, research figures and videos, meeting slides and PBM maintenance.",
+  "description": "CV, AI and robotics data validation and reporting, research figures and videos, meeting slides and PBM maintenance.",
   "skills": "./skills/"
 }

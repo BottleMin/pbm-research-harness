@@ -1,12 +1,9 @@
 ---
 name: paper-analysis
-description: Plan and perform analysis of CV, AI and robotics experiment results, including sample comparisons and failure diagnosis. Design, create or revise research plots, image comparisons, heatmaps, videos or plotting code. Skip training, metric calculation and video review alone.
+description: Validate data and format results for CV, AI and robotics experiments, including sample comparisons. Design, create or revise research plots, image comparisons, heatmaps, videos or plotting code. Skip analysis planning, training, metric calculation and video review alone.
 ---
 
-For experiment analysis, choose a method suited to the field and available data that answers the question as directly as possible. Briefly state the objective and roadmap in the final answer. Stop there for plan-only requests. Skip this step for visual edits alone.
-
-Show what changed, where and by how much. Separate observations from hypotheses. Stop once the question is answered. For sample comparisons, match by ID and conditions, cover every requested sample and flag unmatched records. Use p-values or box plots only when explicitly requested.
-
+- Sample comparisons — Match IDs and conditions. Show each requested sample with its baseline, variant and change. Mark unmatched records and exclude them from paired summaries.
 - Check units, direction, splits, seeds, samples and aggregation against sources. Flag invalid comparisons. Separate missing from zero. Give sample and run counts. Disclose smoothing and material uncertainty.
 - Plots — Zero-based bars for magnitudes, interval points for small changes, lines for ordered data. Define ROC/PR positives, AP vs trapezoidal area and ECDF weights, denominator and zeros.
 - Images — Inspect originals. Explain selection. Align crops, thresholds and scales. Magnify details.
