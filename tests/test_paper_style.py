@@ -14,7 +14,7 @@ from matplotlib import font_manager as fm
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "plugins/pbm-research/skills/paper-analysis/scripts"
+SCRIPTS = Path(__file__).resolve().parents[1] / "plugins/pbm-research/skills/paper-visualization/scripts"
 with patch.object(sys, "path", [str(SCRIPTS), *sys.path]):
     import check_figure
     import figstyle

@@ -117,11 +117,6 @@ class Runner(unittest.TestCase):
         doctor = prompt("pbm-research-doctor")
         self.assertIn("<skill>", doctor)
         self.assertEqual(prompt("pbm-research-update"), doctor)
-        # Each invocation stages the resources under a different temporary path.
-        analysis = (runner.SKILLS / "paper-analysis/SKILL.md").read_text().split("---\n", 2)[2].strip()
-        for name in ("paper-analysis", "paper-visualization"):
-            with self.subTest(name):
-                self.assertIn(f"<skill>\n{analysis}\n</skill>", prompt(name))
         self.assertFalse(list(self.work.glob(".pbm-*")))
 
     def test_linked_files_exist_only_while_the_agent_runs(self):
@@ -164,7 +159,7 @@ class Runner(unittest.TestCase):
                 "pathlib.Path('pid').write_text(str(helper.pid)); time.sleep(30)")
         start = time.monotonic()
         with self.assertRaises(subprocess.TimeoutExpired):
-            runner.run([sys.executable, "-c", code], "요청", self.work, runner.SKILLS / "paper-analysis", timeout=3)
+            runner.run([sys.executable, "-c", code], "요청", self.work, runner.SKILLS / "paper-visualization", timeout=3)
         self.assertLess(time.monotonic() - start, 15)
         self.assertEqual([p.name for p in self.work.iterdir()], ["pid"])
         state = subprocess.run(["ps", "-o", "stat=", "-p", (self.work / "pid").read_text()],

@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image
 
 REPO = Path(__file__).resolve().parents[1]
-SCRIPTS = REPO / "plugins/pbm-research/skills/paper-analysis/scripts"
+SCRIPTS = REPO / "plugins/pbm-research/skills/paper-visualization/scripts"
 sys.path.insert(0, str(SCRIPTS))
 import check_figure as fig
 sys.path.remove(str(SCRIPTS))

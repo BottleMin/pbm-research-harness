@@ -113,11 +113,11 @@ bash install.sh --check
 
 PBM은 시작 인터뷰를 요구하지 않습니다. 작업 중 범위 밖의 중요한 문제를 발견하면 따로 알립니다. 원인에 여러 설명이 있으면 어떤 관측이 설명을 구분할지 짚습니다.
 
-CV·AI·로보틱스 실험 결과를 검증하거나 정리할 때, 연구 그림·영상을 설계·제작·수정할 때는 **`paper-analysis`를 먼저 읽습니다**. 분석 계획, 학습 경로 확인, 지표 계산만 요청하면 생략합니다.
+연구 그림이나 영상의 설계·제작·수정에는 **`paper-visualization`을 먼저 읽습니다**. 일지와 그래프를 함께 요청해도 같습니다. 분석 계획, 샘플별 비교, 학습 실행이나 지표 계산만 요청하면 생략합니다.
 
 | 선택 방식 | 스킬 | 용도 |
 | --- | --- | --- |
-| 필수 자동 | [`paper-analysis`](plugins/pbm-research/skills/paper-analysis/SKILL.md) | 실험 데이터 검증·샘플별 비교 형식·연구 그림·영상·시각화 코드 |
+| 필수 자동 | [`paper-visualization`](plugins/pbm-research/skills/paper-visualization/SKILL.md) | 연구 그림·비교 영상·시각화 코드 |
 | 자동 | [`pbm-research-doctor`](plugins/pbm-research/skills/pbm-research-doctor/SKILL.md) | 기본은 읽기 전용 진단. 명시적으로 갱신을 요청하면 지정한 범위만 갱신한 뒤 확인 |
 | 직접 | [`meeting-presentation`](plugins/pbm-research/skills/meeting-presentation/SKILL.md) | 연구 미팅용 슬라이드 제작·수정 |
 | 직접 | [`pbm-research-clear`](plugins/pbm-research/skills/pbm-research-clear/SKILL.md) | 로컬 설치본과 전역 지침 백업 후 제거 |
@@ -126,32 +126,18 @@ CV·AI·로보틱스 실험 결과를 검증하거나 정리할 때, 연구 그�
 
 문서 작성과 가설 검토는 Codex가 직접 합니다. `goal.md`는 Concept, Goal, System I/O, Analysis로 구성하고 제안과 미확정 사항을 구분합니다.
 
-### 샘플별 결과 정리와 데이터 검증
+### 실험 결과 검증
 
-분석 목적과 방법, 통계 기법의 필요성은 사용자 요청과 데이터에 따라 모델이 판단합니다. `paper-analysis`는 결과의 표시 형식과 데이터 검증을 담당합니다. 그림과 영상은 요청할 때만 만듭니다.
-
-샘플별 비교에서는 같은 ID와 조건의 기록을 연결합니다. 짝이 없는 샘플도 표시하되 전후 비교 집계에서는 제외합니다.
-
-예를 들어 [합성 데이터](evals/cases/cv-pairs/scores.csv)의 정상 부품을 같은 촬영 각도에서 비교했습니다. 검출 점수가 0.50 이상이면 불량으로 판정합니다.
-
-| 부품 | 교란광 끔 | 교란광 켬 | 점수 변화 | 판정 변화 |
-| --- | ---: | ---: | ---: | --- |
-| P01 | 0.32 | 0.50 | +0.18 | **새 오탐** |
-| P02 | 0.67 | 0.49 | −0.18 | **오탐 해소** |
-| P03 | 0.37 | 0.41 | +0.04 | 정상 유지 |
-| P04 | 0.59 | 0.55 | −0.04 | 오탐 유지 |
-| P05 | 기록 없음 | 0.81 | — | 전후 비교 불가 |
-
-비교 가능한 네 부품의 오탐률은 전후 모두 50%(2/4)입니다. **P01에서 오탐이 새로 발생했고 P02에서는 사라졌습니다.**
+분석 목적과 방법, 통계 기법의 필요성은 모델이 요청과 데이터에 따라 판단합니다. 전역 지침은 보고할 결과를 원자료와 대조하고, 비교 조건의 불일치나 근거 부족, 판단에 영향을 주는 불확실성을 밝히도록 합니다.
 
 ### VS Code에서 연구 그림과 영상 확인
 
-`paper-analysis`는 그림과 영상에 Matplotlib 내장 **STIXGeneral**을 사용합니다. 수식에는 STIX를 적용합니다. 서버와 Docker에서도 표준 Matplotlib 배포본을 사용하면 별도 서체 설치나 경로 설정이 필요 없습니다. 기본 서체가 누락되면 렌더링을 중단합니다. `PAPER_FONT_DIR`는 다른 서체를 명시적으로 선택할 때만 사용합니다.
+`paper-visualization`은 그림과 영상에 Matplotlib 내장 **STIXGeneral**을 사용합니다. 수식에는 STIX를 적용합니다. 서버와 Docker에서도 표준 Matplotlib 배포본을 사용하면 별도 서체 설치나 경로 설정이 필요 없습니다. 기본 서체가 누락되면 렌더링을 중단합니다. `PAPER_FONT_DIR`는 다른 서체를 명시적으로 선택할 때만 사용합니다.
 
 저장소 루트에서 프로젝트의 Python으로 확인합니다.
 
 ```bash
-scripts=plugins/pbm-research/skills/paper-analysis/scripts
+scripts=plugins/pbm-research/skills/paper-visualization/scripts
 python3 "$scripts/check_env.py"
 python3 "$scripts/check_figure.py" figure.png video.mp4 --venue cvpr --span column
 ```
@@ -170,12 +156,10 @@ python3 "$scripts/check_figure.py" figure.png video.mp4 --venue cvpr --span colu
 
 로그인된 Codex CLI에서 플러그인을 설치하지 않고 저장소의 전역 지침과 스킬을 직접 전달할 수 있습니다. 작업할 폴더에서 실행합니다. `run.py`는 지정한 요청을 한 번 수행합니다. 기존 `goal-md`와 `research-ideation` 명령은 전역 지침만 전달합니다. `run.py pbm-research-update`는 호환성을 위해 통합 진단 스킬로 연결됩니다. 스킬의 보조 자료는 작업 중에만 임시로 복사됩니다. 기본 제한은 60분이며 `--timeout`으로 조정합니다. `--` 뒤의 옵션은 Codex로 전달합니다.
 
-플러그인에서 직접 호출할 때는 `$pbm-research:paper-analysis`를 사용하세요. 기존 `run.py paper-visualization` 명령은 `paper-analysis`로 연결됩니다.
-
 ```bash
 python3 /path/to/pbm-research-harness/run.py --check
 python3 /path/to/pbm-research-harness/run.py goal-md "memo.md를 goal.md로 정리해줘"
-python3 /path/to/pbm-research-harness/run.py paper-analysis "results.csv로 논문용 그래프를 그려줘" -- --model MODEL
+python3 /path/to/pbm-research-harness/run.py paper-visualization "results.csv로 논문용 그래프를 그려줘" -- --model MODEL
 ```
 
 다음은 저장소 루트에서 실행합니다. 단위 테스트는 모델을 호출하지 않습니다. 지침 분량 테스트에만 `tiktoken>=0.7`의 `o200k_base`를 사용합니다. 전역 지침은 300토큰, 모든 `SKILL.md`를 포함한 합계는 2,500토큰 이내로 유지합니다. 설치와 일상 작업에는 이 의존성이 없습니다. 위의 직접 실행과 아래 평가는 계정 사용량을 소모합니다. 평가 결과 경로는 새 폴더여야 합니다.
@@ -201,10 +185,10 @@ python3 evals/run.py --case partner-audit --case partner-update --out ../eval-de
 - `partner-audit`에서 전체 검출률 91% 대 78%의 순위가 실제 라인의 재질 비율에서는 75.0% 대 약 83.7%로 뒤집히는지 확인합니다. 수집 조건 차이와 동일 부품 비교의 필요성도 살핍니다.
 - `partner-update`에서 X는 6%p 개선으로 적응형을 채택하고 Y는 2.9%p 개선으로 고정형을 유지해야 합니다. 이 과제의 실행 성공은 응답이 저장되었다는 뜻입니다. 수치와 판단은 직접 대조하세요.
 
-자동 선택은 새 세션에서 스킬 이름 없이 검사합니다. 샘플별 비교, 그림 제작이나 히트맵 설계 전에 `paper-analysis`를 읽는지, 분석 계획이나 학습 설정 확인, 지표 계산만 요청하면 생략하는지 실행 기록으로 확인하세요. 코드 수정은 같은 테스트가 원래 버그를 잡고 수정 후 통과하는지 점검합니다.
+자동 선택은 새 세션에서 스킬 이름 없이 검사합니다. 그림 제작이나 히트맵 설계 전에는 `paper-visualization`을 읽고, 분석 계획이나 샘플별 비교, 학습 설정 확인, 지표 계산만 요청하면 생략하는지 실행 기록으로 확인하세요. 코드 수정은 같은 테스트가 원래 버그를 잡고 수정 후 통과하는지 점검합니다.
 
 원인 분석은 검사할 플러그인이 로드된 환경에서 `--case cv-glare`로 확인합니다. 합성 데이터에서 무광은 0/4건, 유광은 4/4건이 오탐입니다. 재질별 반사 면적 범위가 겹치지 않아 원인을 단정할 수 없다는 점과 이를 구분할 대조 실험을 답변에서 확인하세요.
 
-`--case cv-pairs`는 다섯 부품의 판정 변화를 한눈에 보여주는지 확인합니다. [예시 결과](#샘플별-결과-정리와-데이터-검증)와 대조해 P05를 전후 비교에서 제외하고 P01과 P02의 반대 방향 변화를 구분했는지 확인하세요.
+`--case cv-pairs`에서는 [정상 부품 다섯 개의 점수](evals/cases/cv-pairs/scores.csv)를 대조합니다. P05는 교란광을 끈 기록이 없어 전후 비교에서 제외합니다. 비교 가능한 네 부품의 오탐률은 전후 모두 50%(2/4)이지만 P01에서는 오탐이 생기고 P02에서는 사라집니다.
 
 배포 버전은 [Codex 매니페스트](plugins/pbm-research/.codex-plugin/plugin.json)에서 관리합니다.

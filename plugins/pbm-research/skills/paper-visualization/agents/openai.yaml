@@ -1,0 +1,8 @@
+interface:
+  display_name: "Paper Visualization"
+  short_description: "연구 그림과 영상의 서식, 가독성 및 출력 규격 검증"
+  default_prompt: "$pbm-research:paper-visualization 연구 그림의 서식과 가독성을 확인해 줘."
+  icon_small: "assets/icon.svg"
+  icon_large: "assets/icon.svg"
+policy:
+  allow_implicit_invocation: true

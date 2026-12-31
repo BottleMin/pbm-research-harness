@@ -1,7 +1,7 @@
 """Run PBM instructions or a skill with Codex without a plugin installation.
 
     python run.py goal-md "memo.md를 goal.md로 정리해줘"
-    python run.py paper-analysis "results.csv로 비교 그래프를 그려줘" --agent codex -- --model MODEL
+    python run.py paper-visualization "results.csv로 비교 그래프를 그려줘" --agent codex -- --model MODEL
     python run.py --check
 
 Codex reads the request from stdin, works in the current folder and prints its final
@@ -27,7 +27,7 @@ AGENTS = json.loads((REPO / "agents.json").read_text(encoding="utf-8"))
 
 # Keep pre-existing command names without publishing duplicate skills.
 DIRECT = ("goal-md", "research-ideation")
-ALIASES = {"pbm-research-update": "pbm-research-doctor", "paper-visualization": "paper-analysis"}
+ALIASES = {"pbm-research-update": "pbm-research-doctor"}
 
 PROMPT = """현재 폴더에서 아래 지침에 따라 한 번 실행한다. 스킬이 제공되면 설치본보다 우선한다.
 {files}

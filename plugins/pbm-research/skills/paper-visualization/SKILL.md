@@ -1,13 +1,9 @@
 ---
-name: paper-analysis
-description: Validate data and format results for CV, AI and robotics experiments, including sample comparisons. Design, create or revise research plots, image comparisons, heatmaps, videos or plotting code. Skip analysis planning, training, metric calculation and video review alone.
+name: paper-visualization
+description: Design, create or revise research figures, image comparisons, heatmaps, videos or plotting code. Skip result analysis, training, metric calculation and video review alone.
 ---
 
-- Sample comparisons — Match IDs and conditions. Show each requested sample with its baseline, variant and change. Mark unmatched records and exclude them from paired summaries.
-- Check units, direction, splits, seeds, samples and aggregation against sources. Flag invalid comparisons. Separate missing from zero. Give sample and run counts. Disclose smoothing and material uncertainty.
-- Plots — Zero-based bars for magnitudes, interval points for small changes, lines for ordered data. Define ROC/PR positives, AP vs trapezoidal area and ECDF weights, denominator and zeros.
-- Images — Inspect originals. Explain selection. Align crops, thresholds and scales. Magnify details.
-
+- Inspect originals. Align crops, scales and units across panels. Check labels and values against sources.
 Stop here for analysis or advice alone. For requested visuals, reuse approved designs and code even after compaction. Change only requested elements and fix readability defects.
 
 Use project Python and CLI. Share `scripts/paper_style.py` across outputs. Default to English, Matplotlib’s bundled STIXGeneral (STIX math), stable colors (#D55E00 for proposed) and distinct markers or lines. Never silently substitute fonts. Install only with permission.
