@@ -198,6 +198,14 @@ def refit(sh, max_width=None):
 
 # ---------------------------------------------------------------- 진단
 
+def has_gray_fill(sh):
+    """기존 미팅 자료의 연회색 텍스트 상자만 구분한다."""
+    if sh._element.nvSpPr.cNvSpPr.get("txBox") != "1":
+        return False
+    rgb = sh._element.spPr.find(qn("a:solidFill") + "/" + qn("a:srgbClr"))
+    return rgb is not None and rgb.get("val", "").upper() == "F2F2F2"
+
+
 def is_plain_text(sh):
     """채우기와 테두리가 없어 글 상자 노릇만 하는 개체인가."""
     if not getattr(sh, "has_text_frame", False) or sh.is_placeholder or not sh.text_frame.text.strip():

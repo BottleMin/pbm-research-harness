@@ -7,7 +7,7 @@
   "=> 결론"    ⇒ 결론
   ""           소제목 사이 간격
   그 밖        글머리 기호 없는 일반 줄
-줄 안에서 **굵게**, $x_{i} + y^{2}$ 같은 간단한 수식(Cambria Math)을 쓸 수 있다.
+줄 안에서 ==형광펜==, **굵게**, $x_{i} + y^{2}$ 같은 간단한 수식(Cambria Math)을 쓸 수 있다.
 """
 import os
 import re
@@ -32,12 +32,14 @@ FULL = R - L
 LINE = textbox.LINE
 INSET_X, INSET_Y = 0.1, 0.05
 
+_HIGHLIGHT = re.compile(r"(?<!=)==(?![=\s])(.+?)(?<![=\s])==(?!=)")
 _BOLD = re.compile(r"(\*\*.+?\*\*)")
 _BASE = re.compile(r"(_\{.+?\}|\^\{.+?\})")
 _MATH = re.compile(r"(\$(?!\s)[^$]+(?<!\s)\$|[A-Za-z0-9α-ωΑ-Ω]*(?:[_^]\{[^{}]+\})+)")
 
 
 def plain(s):
+    s = _HIGHLIGHT.sub(r"\1", s)
     s = _MATH.sub(lambda m: m[0].strip("$"), s)
     return re.sub(r"\*\*|_\{|\^\{|\}", "", s)
 
@@ -76,22 +78,30 @@ def _runs(p, s, size, bold=False):
     for i, seg in enumerate(re.split(r"[\n\v]", s)):
         if i:
             p.add_line_break()
-        for part in filter(None, _BOLD.split(seg)):
-            strong = bool(_BOLD.fullmatch(part))
-            for j, chunk in enumerate(_MATH.split(part[2:-2] if strong else part)):
-                formula = j % 2
-                for tok in filter(None, _BASE.split(chunk.strip("$") if formula else chunk)):
-                    r = p.add_run()
-                    if _BASE.fullmatch(tok):
-                        r._r.get_or_add_rPr().set("baseline", "-25000" if tok[0] == "_" else "30000")
-                        tok = tok[2:-1]
-                    r.text = tok
-                    if formula:
-                        r.font.name = "Cambria Math"
-                    if size:
-                        r.font.size = Pt(size)
-                    if bold or strong:
-                        r.font.bold = True
+        for j, span in enumerate(_HIGHLIGHT.split(seg)):
+            _span(p, span, size, bold, j % 2 == 1)
+
+
+def _span(p, span, size, bold, highlight):
+    for part in filter(None, _BOLD.split(span)):
+        strong = bool(_BOLD.fullmatch(part))
+        for j, chunk in enumerate(_MATH.split(part[2:-2] if strong else part)):
+            formula = j % 2
+            for tok in filter(None, _BASE.split(chunk.strip("$") if formula else chunk)):
+                r = p.add_run()
+                if _BASE.fullmatch(tok):
+                    r._r.get_or_add_rPr().set("baseline", "-25000" if tok[0] == "_" else "30000")
+                    tok = tok[2:-1]
+                r.text = tok
+                if highlight:
+                    mark = etree.SubElement(r._r.get_or_add_rPr(), qn("a:highlight"))
+                    etree.SubElement(mark, qn("a:srgbClr"), val="FFFF00")
+                if formula:
+                    r.font.name = "Cambria Math"
+                if size:
+                    r.font.size = Pt(size)
+                if bold or strong:
+                    r.font.bold = True
 
 
 def _bullet(p, kind):
@@ -185,6 +195,8 @@ class Deck:
         for c in list(first):
             first.remove(c)
         _fill(tb.text_frame, lines, size)
+        if textbox.has_gray_fill(tb) and body.find(".//" + qn("a:highlight")) is not None:
+            tb.fill.background()
         for i, p in enumerate(tb.text_frame.paragraphs):
             p.alignment, p.line_spacing, p.space_before, p.space_after = layout[min(i, len(layout) - 1)]
         textbox.refit(tb, self.prs.slide_width - Inches(L) - tb.left)
@@ -261,14 +273,6 @@ class Deck:
         b.fill.background(); b.line.color.rgb = RGBColor(0xFF, 0, 0); b.line.width = Pt(2.25)
         b.shadow.inherit = False
         return b
-
-    def questions(self, s, qs, y, size=18):
-        """논의 질문 연회색 상자. 번호(①②…)는 자동으로 붙는다."""
-        lines = []
-        for i, q in enumerate(qs):
-            lines += ([""] if i else []) + [f"# {chr(0x2460 + i)} {q}"]
-        end = self.text(s, lines, L, y, FULL, size, fill="F2F2F2", pad=(0.157, 0.118))
-        return end
 
     def video(self, s, mp4, poster, ratio=16 / 9):
         """화면을 거의 채우는 영상. poster(첫 화면 그림)를 꼭 준다."""

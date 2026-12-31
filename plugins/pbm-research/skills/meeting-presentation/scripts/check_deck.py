@@ -140,6 +140,8 @@ def check(path, renders=None):
                 g = g[:3] + [max(g[3], table_height(sh.table))]
                 boxes.append(("표", g, True))
             elif sh.has_text_frame and sh.text_frame.text.strip():
+                if not cover and re.search(r"[?？]\s*$", sh.text_frame.text, re.M):
+                    K("의문형 문장 확인 → 결과·한계·후속 제안으로 정리")
                 if not title:
                     ntext += 1
                     body.append(sh.text_frame.text)
@@ -160,8 +162,8 @@ def check(path, renders=None):
                     cols = set(re.findall(r'<a:rPr[^>]*>\s*<a:solidFill>\s*<a:srgbClr val="(\w+)"', x)) - {"000000"}
                     if cols:
                         F(f"색 글자 {sorted(cols)}")
-                    if "<a:highlight>" in x:
-                        F("형광펜 강조 (굵게 또는 F2F2F2 상자로)")
+                    if textbox.has_gray_fill(sh):
+                        K("회색 상자 확인 → 핵심 구절만 노란 형광펜으로 강조")
                 elif not cover:
                     g = g[:3] + [max(g[3], est_height(sh, g[2]))]
                 boxes.append((("제목" if title else "글 '" + sh.text_frame.text.strip()[:14] + "'"), g, True))

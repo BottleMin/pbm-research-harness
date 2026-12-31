@@ -65,6 +65,40 @@ class MeetingPresentation(unittest.TestCase):
         self.assertIn("⇒", box._element.xml)
         self.assertEqual(s.shapes[2].table.cell(1, 1).text_frame.paragraphs[0].alignment, PP_ALIGN.CENTER)
 
+    def test_report_highlight_is_editable_and_local_to_the_result(self):
+        d = Deck()
+        s = d.slide("위치 오차")
+        d.text(s, "=> 지연 편차 20 ms에서 ==허용 오차 초과== (8 mm)")
+        d.save(self.source)
+        d = Deck.open(self.source)
+        box = d.prs.slides[0].shapes[1]
+        self.assertEqual(box.text, "지연 편차 20 ms에서 허용 오차 초과 (8 mm)")
+        self.assertTrue(textbox.is_plain_text(box))
+        self.assertFalse(box._element.xpath("./p:spPr/a:solidFill"))
+        marked = box._element.xpath(".//a:r[a:rPr/a:highlight/a:srgbClr[@val='FFFF00']]/a:t")
+        self.assertEqual([t.text for t in marked], ["허용 오차 초과"])
+        self.assertEqual(check_deck.check(self.source), ([], []))
+        d.replace_text(box, "변수 x == y 조건에서 ==8 mm== 편차")
+        d.save(self.output)
+        edited = Presentation(self.output).slides[0].shapes[1]
+        self.assertEqual(edited.text, "변수 x == y 조건에서 8 mm 편차")
+        self.assertEqual([t.text for t in edited._element.xpath(".//a:r[a:rPr/a:highlight]/a:t")], ["8 mm"])
+        self.assertEqual(check_deck.check(self.output), ([], []))
+
+    def test_legacy_question_box_prompts_review(self):
+        d = Deck()
+        d.text(d.slide("실험 결과"), "조건을 변경할지?", fill="F2F2F2")
+        d.save(self.source)
+        _, review = check_deck.check(self.source)
+        self.assertTrue(any("회색" in m for m in review))
+        self.assertTrue(any("의문형" in m for m in review))
+        d = Deck.open(self.source)
+        box = d.prs.slides[0].shapes[1]
+        d.replace_text(box, "고정 조건에서 ==오차 증가==")
+        d.save(self.output)
+        self.assertTrue(textbox.is_plain_text(Presentation(self.output).slides[0].shapes[1]))
+        self.assertEqual(check_deck.check(self.output), ([], []))
+
     def test_height_alone_is_detected_in_both_checks_and_refit(self):
         for change in (-60, 80):
             with self.subTest(change=change):
