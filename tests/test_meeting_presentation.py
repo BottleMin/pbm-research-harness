@@ -85,6 +85,21 @@ class MeetingPresentation(unittest.TestCase):
         self.assertEqual([t.text for t in edited._element.xpath(".//a:r[a:rPr/a:highlight]/a:t")], ["8 mm"])
         self.assertEqual(check_deck.check(self.output), ([], []))
 
+    def test_footnotes_fail_but_bottom_body_text_is_allowed(self):
+        for name, label, size in (("legacy", "가상 데이터 예시", 11),
+                                  ("label", "각주: 자료 출처", 16),
+                                  ("normal", "후속 검증 제안", 16)):
+            with self.subTest(name=name):
+                d = Deck()
+                d.text(d.slide("결과"), label, y=6.83, size=size)
+                path = self.root / f"{name}.pptx"
+                d.save(path)
+                fix, _ = check_deck.check(path)
+                if name == "normal":
+                    self.assertEqual(fix, [])
+                else:
+                    self.assertTrue(any("각주" in m for m in fix))
+
     def test_legacy_question_box_prompts_review(self):
         d = Deck()
         d.text(d.slide("실험 결과"), "조건을 변경할지?", fill="F2F2F2")

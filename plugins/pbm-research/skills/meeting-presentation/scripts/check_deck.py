@@ -4,6 +4,7 @@ import argparse
 import re
 from types import SimpleNamespace
 from pptx import Presentation
+from pptx.enum.shapes import PP_PLACEHOLDER
 from pptx.oxml.ns import qn
 if __package__:
     from . import render_check, textbox
@@ -12,7 +13,7 @@ else:
     import textbox
 
 OK_FONT = {"Tahoma", "맑은 고딕", "Malgun Gothic", "Cambria Math", "Arial", "Symbol", "Wingdings"}
-OK_SIZE = {11, 14, 16, 17, 18, 24}
+OK_SIZE = {14, 16, 17, 18, 24}
 NUM = re.compile(r"^[\s\d.,%+\-−–/()×±~]+$")
 CONCL = re.compile(r"(함|음|됨|임|짐|옴|남|봄|바꿈|있다|없다|했다|된다|인가\??|는가\??|\d+개)$")
 
@@ -134,12 +135,15 @@ def check(path, renders=None):
                         if any(p.alignment is None or int(p.alignment) != 2 for c in col for p in c.text_frame.paragraphs):
                             F(f"표 숫자 열 '{rows[0][j].text}' 가운데 정렬 아님")
                 small = {r.font.size.pt for row in rows for c in row for p in c.text_frame.paragraphs
-                         for r in p.runs if r.font.size and r.font.size.pt < min(OK_SIZE)}
+                         for r in p.runs if r.font.size and r.font.size.pt < 11}
                 if small:
                     K(f"표 글자 크기 {sorted(small)} 작음")
                 g = g[:3] + [max(g[3], table_height(sh.table))]
                 boxes.append(("표", g, True))
             elif sh.has_text_frame and sh.text_frame.text.strip():
+                if ((sh.is_placeholder and sh.placeholder_format.type == PP_PLACEHOLDER.FOOTER)
+                        or re.search(r"^\s*(?:각주|바닥글|footnotes?)\s*[:：]", sh.text, re.I | re.M)):
+                    F("각주·바닥글 삭제 → 필요한 정보는 본문·표·그림에 통합")
                 if not cover and re.search(r"[?？]\s*$", sh.text_frame.text, re.M):
                     K("의문형 문장 확인 → 결과·한계·후속 제안으로 정리")
                 if not title:
@@ -173,7 +177,7 @@ def check(path, renders=None):
             continue
         bad = {z for z in sizes if z not in OK_SIZE}
         if bad:
-            F(f"글자 크기 {sorted(bad)} (16 기본 / 18 / 14 / 각주 11)")
+            F(f"글자 크기 {sorted(bad)} (본문 기본 16pt, 각주 없이 작성)")
         joined = "\n".join(body)
         if re.search(r"^\s*[•·\-]\s", joined, re.M):
             F("글머리 기호를 글자로 입력함 → 목록 서식")
