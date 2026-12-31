@@ -6,7 +6,7 @@
 
   python textbox.py check  deck.pptx              어긋난 상자 찾기
   python textbox.py repair deck.pptx out.pptx     제자리에서 진짜 텍스트 상자로 바꾸기 (글 위치 유지)
-  python textbox.py repair deck.pptx out.pptx --merge   같은 영역의 소제목·본문 상자를 하나로 합치기까지
+  python textbox.py repair deck.pptx out.pptx --merge   위아래로 쌓인 상자가 같은 주제일 때만 병합
 
 세로쓰기 글은 높이로 맞춤을 판단할 수 없어 진단과 수리에서 제외하고 그대로 둔다.
 """
@@ -25,7 +25,6 @@ from pptx.oxml.ns import qn
 PT = 12700
 IN_X, IN_Y = 91440, 45720       # 텍스트 상자 기본 여백
 LINE = 1.2125                   # PowerPoint가 저장한 상자 높이에서 역산한 줄 높이 / 글자 크기
-GAP_SZ = 9                      # 묶음 사이 빈 문단
 
 # Tahoma 글자 폭(1/1000 em), 문자 32~126. 글꼴이 없는 환경에서도 줄바꿈을 추정한다.
 _REG = [313,332,401,728,546,977,674,211,383,383,546,728,303,363,303,382] + [546]*10 + [354,354,728,728,728,474,909,600,589,601,678,561,521,667,675,373,417,588,498,771,667,708,551,708,621,557,584,656,597,902,581,576,559,383,382,383,728,546,546,525,553,461,553,526,318,553,558,229,282,498,229,840,558,543,553,553,360,446,334,558,498,742,495,498,444,480,382,480,728]
@@ -197,6 +196,14 @@ def refit(sh, max_width=None):
 
 
 # ---------------------------------------------------------------- 진단
+
+def has_gray_fill(sh):
+    """기존 미팅 자료의 연회색 텍스트 상자만 구분한다."""
+    if sh._element.nvSpPr.cNvSpPr.get("txBox") != "1":
+        return False
+    rgb = sh._element.spPr.find(qn("a:solidFill") + "/" + qn("a:srgbClr"))
+    return rgb is not None and rgb.get("val", "").upper() == "F2F2F2"
+
 
 def is_plain_text(sh):
     """채우기와 테두리가 없어 글 상자 노릇만 하는 개체인가."""
@@ -399,13 +406,8 @@ def unscale_group(g):
     return True
 
 
-def _is_head(p):
-    rs = [r for r in p.runs if r.text.strip()]
-    return bool(rs) and all(r.font.bold for r in rs)
-
-
 def merge_columns(slide, max_gap=1.6):
-    """같은 자리에 위아래로 쌓인 글 상자를 하나로 합친다. 사이에 그림이나 표가 있으면 합치지 않는다."""
+    """위치로만 병합하므로 같은 주제인지 먼저 확인한다. 표나 그림을 건너뛰지 않는다."""
     animated = set(re.findall(r'spid="(\d+)"', etree.tostring(slide._element).decode()))
     boxes = sorted((s for s in slide.shapes if is_plain_text(s) and str(s.shape_id) not in animated), key=lambda s: s.top)
     others = [s for s in slide.shapes if s not in boxes and s.width and s.top is not None]
@@ -432,11 +434,7 @@ def merge_columns(slide, max_gap=1.6):
         if any(body_pr(c).get("wrap") != "none" for c in stack):
             body_pr(a).set("wrap", "square")
         for c in stack[1:]:
-            ps = c.text_frame.paragraphs
-            if _is_head(ps[0]) or not _is_head(a.text_frame.paragraphs[-1]):
-                g = etree.SubElement(body, qn("a:p"))
-                etree.SubElement(g, qn("a:endParaRPr")).set("sz", str(GAP_SZ * 100))
-            for p in ps:
+            for p in c.text_frame.paragraphs:
                 body.append(copy.deepcopy(p._p))
             c._element.getparent().remove(c._element)
             used.add(c.shape_id); n += 1

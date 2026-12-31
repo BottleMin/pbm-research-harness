@@ -5,9 +5,10 @@
   "- 항목"     • 항목
   "> 부연"     바로 위 항목 안에서 줄을 바꿔 "→ 부연"
   "=> 결론"    ⇒ 결론
-  ""           소제목 사이 간격
+  ""           명시적으로 넣은 빈 문단
   그 밖        글머리 기호 없는 일반 줄
-줄 안에서 **굵게**, $x_{i} + y^{2}$ 같은 간단한 수식(Cambria Math)을 쓸 수 있다.
+**굵게**, $x_{i} + y^{2}$ 같은 간단한 수식(Cambria Math)을 지원한다.
+특별히 강조할 결과나 판단만 ==문장 전체==로 표시한다.
 """
 import os
 import re
@@ -32,12 +33,14 @@ FULL = R - L
 LINE = textbox.LINE
 INSET_X, INSET_Y = 0.1, 0.05
 
+_HIGHLIGHT = re.compile(r"(?<!=)==(?![=\s])(.+?)(?<![=\s])==(?!=)")
 _BOLD = re.compile(r"(\*\*.+?\*\*)")
 _BASE = re.compile(r"(_\{.+?\}|\^\{.+?\})")
 _MATH = re.compile(r"(\$(?!\s)[^$]+(?<!\s)\$|[A-Za-z0-9α-ωΑ-Ω]*(?:[_^]\{[^{}]+\})+)")
 
 
 def plain(s):
+    s = _HIGHLIGHT.sub(r"\1", s)
     s = _MATH.sub(lambda m: m[0].strip("$"), s)
     return re.sub(r"\*\*|_\{|\^\{|\}", "", s)
 
@@ -76,22 +79,30 @@ def _runs(p, s, size, bold=False):
     for i, seg in enumerate(re.split(r"[\n\v]", s)):
         if i:
             p.add_line_break()
-        for part in filter(None, _BOLD.split(seg)):
-            strong = bool(_BOLD.fullmatch(part))
-            for j, chunk in enumerate(_MATH.split(part[2:-2] if strong else part)):
-                formula = j % 2
-                for tok in filter(None, _BASE.split(chunk.strip("$") if formula else chunk)):
-                    r = p.add_run()
-                    if _BASE.fullmatch(tok):
-                        r._r.get_or_add_rPr().set("baseline", "-25000" if tok[0] == "_" else "30000")
-                        tok = tok[2:-1]
-                    r.text = tok
-                    if formula:
-                        r.font.name = "Cambria Math"
-                    if size:
-                        r.font.size = Pt(size)
-                    if bold or strong:
-                        r.font.bold = True
+        for j, span in enumerate(_HIGHLIGHT.split(seg)):
+            _span(p, span, size, bold, j % 2 == 1)
+
+
+def _span(p, span, size, bold, highlight):
+    for part in filter(None, _BOLD.split(span)):
+        strong = bool(_BOLD.fullmatch(part))
+        for j, chunk in enumerate(_MATH.split(part[2:-2] if strong else part)):
+            formula = j % 2
+            for tok in filter(None, _BASE.split(chunk.strip("$") if formula else chunk)):
+                r = p.add_run()
+                if _BASE.fullmatch(tok):
+                    r._r.get_or_add_rPr().set("baseline", "-25000" if tok[0] == "_" else "30000")
+                    tok = tok[2:-1]
+                r.text = tok
+                if highlight:
+                    mark = etree.SubElement(r._r.get_or_add_rPr(), qn("a:highlight"))
+                    etree.SubElement(mark, qn("a:srgbClr"), val="FFFF00")
+                if formula:
+                    r.font.name = "Cambria Math"
+                if size:
+                    r.font.size = Pt(size)
+                if bold or strong:
+                    r.font.bold = True
 
 
 def _bullet(p, kind):
@@ -112,6 +123,9 @@ def _fill(tf, lines, size, align=None):
         if kind == "gap":
             etree.SubElement(p._p, qn("a:endParaRPr")).set("sz", "900")
             continue
+        p.line_spacing = 1.0
+        p.space_before = Pt(0)
+        p.space_after = Pt(4)
         if kind in ("item", "concl"):
             _bullet(p, kind)
         _runs(p, s, size, bold=(kind == "head"))
@@ -149,7 +163,7 @@ class Deck:
 
     # ---- 요소
     def text(self, s, lines, x=L, y=TOP, w=FULL, size=16, center=None, fill=None, pad=(INSET_X, INSET_Y)):
-        """글 상자 하나. center=(위, 높이)를 주면 그 구간의 가운데 높이에 맞춘다. 아래 끝 y를 돌려준다."""
+        """한 주제의 문단을 한 상자에 넣는다. center=(위, 높이)로 세로 중앙에 맞춘다. 아래 끝 y를 돌려준다."""
         tb = s.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(0.5))
         tf = tb.text_frame
         tf.word_wrap = True
@@ -185,6 +199,8 @@ class Deck:
         for c in list(first):
             first.remove(c)
         _fill(tb.text_frame, lines, size)
+        if textbox.has_gray_fill(tb) and body.find(".//" + qn("a:highlight")) is not None:
+            tb.fill.background()
         for i, p in enumerate(tb.text_frame.paragraphs):
             p.alignment, p.line_spacing, p.space_before, p.space_after = layout[min(i, len(layout) - 1)]
         textbox.refit(tb, self.prs.slide_width - Inches(L) - tb.left)
@@ -204,7 +220,7 @@ class Deck:
         return x, y, fw, fh
 
     def wide_figure(self, s, img, left, right=None, max_h=4.4, size=16, alt=""):
-        """가로로 넓은 그림: 그림은 위, 글은 아래 2단(right가 없으면 1단)."""
+        """그림 아래에 한 단으로 쓴다. 두 대상을 직접 비교할 때만 right를 지정한다."""
         from PIL import Image
         with Image.open(img) as im:
             r = im.width / im.height
@@ -218,7 +234,7 @@ class Deck:
         return self.text(s, left, L, ty, FULL, size)
 
     def side_figure(self, s, img, lines, fig_w=6.8, max_h=6.2, size=16, alt=""):
-        """그 밖의 그림: 그림은 왼쪽, 글은 오른쪽 가운데 높이."""
+        """직접 대조할 때 그림은 왼쪽, 글은 오른쪽 가운데 높이에 둔다."""
         x, y, w, h = self.picture(s, img, L, TOP + 0.05, w=fig_w, h=max_h, alt=alt)
         tx = x + w + 0.27
         self.text(s, lines, tx, w=R - tx, size=size, center=(y, h))
@@ -261,14 +277,6 @@ class Deck:
         b.fill.background(); b.line.color.rgb = RGBColor(0xFF, 0, 0); b.line.width = Pt(2.25)
         b.shadow.inherit = False
         return b
-
-    def questions(self, s, qs, y, size=18):
-        """논의 질문 연회색 상자. 번호(①②…)는 자동으로 붙는다."""
-        lines = []
-        for i, q in enumerate(qs):
-            lines += ([""] if i else []) + [f"# {chr(0x2460 + i)} {q}"]
-        end = self.text(s, lines, L, y, FULL, size, fill="F2F2F2", pad=(0.157, 0.118))
-        return end
 
     def video(self, s, mp4, poster, ratio=16 / 9):
         """화면을 거의 채우는 영상. poster(첫 화면 그림)를 꼭 준다."""

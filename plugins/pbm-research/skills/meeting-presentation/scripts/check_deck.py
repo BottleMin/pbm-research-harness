@@ -4,6 +4,7 @@ import argparse
 import re
 from types import SimpleNamespace
 from pptx import Presentation
+from pptx.enum.shapes import PP_PLACEHOLDER
 from pptx.oxml.ns import qn
 if __package__:
     from . import render_check, textbox
@@ -12,7 +13,7 @@ else:
     import textbox
 
 OK_FONT = {"Tahoma", "맑은 고딕", "Malgun Gothic", "Cambria Math", "Arial", "Symbol", "Wingdings"}
-OK_SIZE = {11, 14, 16, 17, 18, 24}
+OK_SIZE = {14, 16, 17, 18, 24}
 NUM = re.compile(r"^[\s\d.,%+\-−–/()×±~]+$")
 CONCL = re.compile(r"(함|음|됨|임|짐|옴|남|봄|바꿈|있다|없다|했다|된다|인가\??|는가\??|\d+개)$")
 
@@ -134,12 +135,17 @@ def check(path, renders=None):
                         if any(p.alignment is None or int(p.alignment) != 2 for c in col for p in c.text_frame.paragraphs):
                             F(f"표 숫자 열 '{rows[0][j].text}' 가운데 정렬 아님")
                 small = {r.font.size.pt for row in rows for c in row for p in c.text_frame.paragraphs
-                         for r in p.runs if r.font.size and r.font.size.pt < min(OK_SIZE)}
+                         for r in p.runs if r.font.size and r.font.size.pt < 11}
                 if small:
                     K(f"표 글자 크기 {sorted(small)} 작음")
                 g = g[:3] + [max(g[3], table_height(sh.table))]
                 boxes.append(("표", g, True))
             elif sh.has_text_frame and sh.text_frame.text.strip():
+                if ((sh.is_placeholder and sh.placeholder_format.type == PP_PLACEHOLDER.FOOTER)
+                        or re.search(r"^\s*(?:각주|바닥글|footnotes?)\s*[:：]", sh.text, re.I | re.M)):
+                    F("각주·바닥글 삭제 → 필요한 정보는 본문·표·그림에 통합")
+                if not cover and re.search(r"[?？]\s*$", sh.text_frame.text, re.M):
+                    K("의문형 문장 확인 → 결과·한계·후속 제안으로 정리")
                 if not title:
                     ntext += 1
                     body.append(sh.text_frame.text)
@@ -160,8 +166,8 @@ def check(path, renders=None):
                     cols = set(re.findall(r'<a:rPr[^>]*>\s*<a:solidFill>\s*<a:srgbClr val="(\w+)"', x)) - {"000000"}
                     if cols:
                         F(f"색 글자 {sorted(cols)}")
-                    if "<a:highlight>" in x:
-                        F("형광펜 강조 (굵게 또는 F2F2F2 상자로)")
+                    if textbox.has_gray_fill(sh):
+                        K("회색 상자 확인 → 배경 채움 제거")
                 elif not cover:
                     g = g[:3] + [max(g[3], est_height(sh, g[2]))]
                 boxes.append((("제목" if title else "글 '" + sh.text_frame.text.strip()[:14] + "'"), g, True))
@@ -171,7 +177,7 @@ def check(path, renders=None):
             continue
         bad = {z for z in sizes if z not in OK_SIZE}
         if bad:
-            F(f"글자 크기 {sorted(bad)} (16 기본 / 18 / 14 / 각주 11)")
+            F(f"글자 크기 {sorted(bad)} (본문 기본 16pt, 각주 없이 작성)")
         joined = "\n".join(body)
         if re.search(r"^\s*[•·\-]\s", joined, re.M):
             F("글머리 기호를 글자로 입력함 → 목록 서식")
@@ -180,7 +186,7 @@ def check(path, renders=None):
         if len(re.findall(r"(?:함|음|됨|임)\.", joined)) >= 2:
             K("본문이 마침표 문장으로 이어짐 → • 항목과 ⇒ 결론으로")
         if ntext >= 6:
-            K(f"글 상자 {ntext}개. 한 영역의 소제목과 본문은 상자 하나로")
+            K(f"글 상자 {ntext}개. 같은 주제의 본문이 불필요하게 나뉘었는지 확인")
         for a in range(len(boxes)):
             na, (x, y, w, h), ta = boxes[a]
             if ta and y + h > height + 0.01:

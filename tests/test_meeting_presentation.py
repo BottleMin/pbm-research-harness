@@ -65,6 +65,96 @@ class MeetingPresentation(unittest.TestCase):
         self.assertIn("⇒", box._element.xml)
         self.assertEqual(s.shapes[2].table.cell(1, 1).text_frame.paragraphs[0].alignment, PP_ALIGN.CENTER)
 
+    def test_single_column_body_and_optional_sentence_highlight(self):
+        d = Deck()
+        result = "지연 편차가 20 ms일 때 허용 오차를 초과함"
+        for emphasis in (False, True):
+            s = d.slide("위치 오차")
+            y = d.text(s, f"=={result}==" if emphasis else result, size=18)
+            d.text(s, "**계산 조건**  등속 400 mm/s\n**허용 오차**  ±5 mm", y=y + 0.25)
+        d.save(self.output)
+        for i, s in enumerate(Presentation(self.output).slides):
+            lead, body = [sh for sh in s.shapes if textbox.is_plain_text(sh)]
+            self.assertEqual((lead.left, lead.width), (body.left, body.width))
+            self.assertEqual(len(body.text_frame.paragraphs), 2)
+            marked = s._element.xpath(".//a:r[a:rPr/a:highlight]/a:t")
+            self.assertEqual([t.text for t in marked], [result] if i else [])
+        self.assertEqual(check_deck.check(self.output), ([], []))
+
+    def test_body_spacing_and_topic_boundaries_survive_save_and_edit(self):
+        d = Deck()
+        slide = d.slide("실험 결과")
+        y = d.text(slide, "**학습**  조건별 1회\n**평가**  동일한 영상")
+        y = d.text(slide, "==판단 근거는 오검출률 초과==", y=y, size=18)
+        d.text(slide, "후속 검증은 새 평가 세트에서 진행", y=y)
+        d.save(self.source)
+        d = Deck.open(self.source)
+        conditions, decision, followup = list(d.prs.slides[0].shapes)[1:]
+        self.assertEqual(len(conditions.text_frame.paragraphs), 2)
+        self.assertEqual(followup.text, "후속 검증은 새 평가 세트에서 진행")
+        for box in (conditions, decision, followup):
+            for p in box.text_frame.paragraphs:
+                self.assertEqual((p.line_spacing, p.space_before, p.space_after), (1.0, Pt(0), Pt(4)))
+        self.assertAlmostEqual(conditions.height, Pt(2 * (16 * textbox.LINE + 4)) + 2 * textbox.IN_Y, delta=2)
+        p = conditions.text_frame.paragraphs[1]
+        p.line_spacing, p.space_before, p.space_after = 1.25, Pt(3), Pt(0)
+        d.replace_text(conditions, "학습 수정\n평가 수정")
+        d.save(self.output)
+        saved = Presentation(self.output).slides[0].shapes[1]
+        self.assertEqual([(p.line_spacing, p.space_before, p.space_after) for p in saved.text_frame.paragraphs],
+                         [(1.0, Pt(0), Pt(4)), (1.25, Pt(3), Pt(0))])
+        self.assertFalse(textbox.problems(saved))
+
+    def test_report_highlight_is_editable_and_local_to_the_result(self):
+        d = Deck()
+        s = d.slide("위치 오차")
+        d.text(s, "=> 지연 편차 20 ms에서 ==허용 오차 초과== (8 mm)")
+        d.save(self.source)
+        d = Deck.open(self.source)
+        box = d.prs.slides[0].shapes[1]
+        self.assertEqual(box.text, "지연 편차 20 ms에서 허용 오차 초과 (8 mm)")
+        self.assertTrue(textbox.is_plain_text(box))
+        self.assertFalse(box._element.xpath("./p:spPr/a:solidFill"))
+        marked = box._element.xpath(".//a:r[a:rPr/a:highlight/a:srgbClr[@val='FFFF00']]/a:t")
+        self.assertEqual([t.text for t in marked], ["허용 오차 초과"])
+        self.assertEqual(check_deck.check(self.source), ([], []))
+        d.replace_text(box, "변수 x == y 조건에서 ==8 mm== 편차")
+        d.save(self.output)
+        edited = Presentation(self.output).slides[0].shapes[1]
+        self.assertEqual(edited.text, "변수 x == y 조건에서 8 mm 편차")
+        self.assertEqual([t.text for t in edited._element.xpath(".//a:r[a:rPr/a:highlight]/a:t")], ["8 mm"])
+        self.assertEqual(check_deck.check(self.output), ([], []))
+
+    def test_footnotes_fail_but_bottom_body_text_is_allowed(self):
+        for name, label, size in (("legacy", "가상 데이터 예시", 11),
+                                  ("label", "각주: 자료 출처", 16),
+                                  ("normal", "후속 검증 제안", 16)):
+            with self.subTest(name=name):
+                d = Deck()
+                d.text(d.slide("결과"), label, y=6.83, size=size)
+                path = self.root / f"{name}.pptx"
+                d.save(path)
+                fix, _ = check_deck.check(path)
+                if name == "normal":
+                    self.assertEqual(fix, [])
+                else:
+                    self.assertTrue(any("각주" in m for m in fix))
+
+    def test_legacy_question_box_prompts_review(self):
+        d = Deck()
+        d.text(d.slide("실험 결과"), "조건을 변경할지?", fill="F2F2F2")
+        d.save(self.source)
+        _, review = check_deck.check(self.source)
+        self.assertTrue(any("회색" in m for m in review))
+        self.assertFalse(any("형광펜" in m for m in review))
+        self.assertTrue(any("의문형" in m for m in review))
+        d = Deck.open(self.source)
+        box = d.prs.slides[0].shapes[1]
+        d.replace_text(box, "==고정 조건에서 오차 증가==")
+        d.save(self.output)
+        self.assertTrue(textbox.is_plain_text(Presentation(self.output).slides[0].shapes[1]))
+        self.assertEqual(check_deck.check(self.output), ([], []))
+
     def test_height_alone_is_detected_in_both_checks_and_refit(self):
         for change in (-60, 80):
             with self.subTest(change=change):
@@ -197,6 +287,7 @@ class MeetingPresentation(unittest.TestCase):
         d.text(slide, "본문은 상자 폭에 맞춰 여러 줄로 나뉘어야 한다", x=4, y=3, w=box.width / 914400)
         self.assertEqual(textbox.merge_columns(slide), 1)
         self.assertEqual(textbox.body_pr(box).get("wrap"), "square")
+        self.assertEqual(len(box.text_frame.paragraphs), 2)
         self.assertFalse(textbox.problems(box))
 
     def test_vertical_text_is_left_untouched(self):
