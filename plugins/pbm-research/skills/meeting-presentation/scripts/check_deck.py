@@ -7,8 +7,11 @@ from pptx import Presentation
 from pptx.enum.shapes import PP_PLACEHOLDER
 from pptx.oxml.ns import qn
 if __package__:
-    from . import render_check, textbox
+    from . import example_style, render_check, textbox
+    from .deck_kit import Deck
 else:
+    import example_style
+    from deck_kit import Deck
     import render_check
     import textbox
 
@@ -76,7 +79,15 @@ def has_notes(slide):
     return False
 
 
-def check(path, renders=None):
+def check(path, renders=None, *, example=None):
+    ref = example_style.local_path(example)
+    styles = Deck(example=ref).styles if ref else {}
+    title_size = styles.get("title", {}).get("size") or 24
+    body_size = styles.get("body", {}).get("size") or 16
+    fonts_used = {node.get("typeface") for style in styles.values()
+                  for tag, node in style.get("attrs", {}).items() if tag in ("a:latin", "a:ea")}
+    body_fill = styles.get("body", {}).get("attrs", {}).get("a:solidFill", ())
+    body_colors = {"000000"} | {c.get("val") for c in body_fill if c.tag == qn("a:srgbClr")}
     prs = Presentation(path)
     fix, look = [], []
     width, height = prs.slide_width / 914400, prs.slide_height / 914400
@@ -104,13 +115,13 @@ def check(path, renders=None):
                 K("레이아웃 제목 없음")
             else:
                 sz = {r.font.size.pt for p in s.shapes.title.text_frame.paragraphs for r in p.runs if r.font.size}
-                if sz and sz != {24.0}:
-                    K(f"제목 크기 {sorted(sz)} (24pt)")
+                if sz and sz != {title_size}:
+                    K(f"제목 크기 {sorted(sz)} ({title_size:g}pt)")
                 if CONCL.search(t):
                     K(f"제목이 결론 문장으로 보임: '{t}' → 주제명으로")
-        fonts = set(re.findall(r'<a:(?:latin|ea|cs) typeface="([^"+][^"]*)"', xml)) - OK_FONT
+        fonts = set(re.findall(r'<a:(?:latin|ea|cs) typeface="([^"+][^"]*)"', xml)) - OK_FONT - fonts_used
         if fonts:
-            K(f"다른 글꼴 {sorted(fonts)} → 테마 글꼴을 따르게")
+            K(f"다른 글꼴 {sorted(fonts)} → 예시의 같은 요소와 대조하고 예시가 없으면 기본 서체 확인")
         sizes, body, boxes, ntext = set(), [], [], 0
         for gsh in textbox.walk(s.shapes):
             if gsh.shape_type == 6 and textbox.group_scaled(gsh):
@@ -163,7 +174,7 @@ def check(path, renders=None):
                     if not cover:
                         g = g[:3] + [max(g[3] if textbox.is_vertical(sh) or "spAutoFit" not in sh._element.xml else 0, est_height(sh, g[2]))]
                     x = sh._element.xml
-                    cols = set(re.findall(r'<a:rPr[^>]*>\s*<a:solidFill>\s*<a:srgbClr val="(\w+)"', x)) - {"000000"}
+                    cols = set(re.findall(r'<a:rPr[^>]*>\s*<a:solidFill>\s*<a:srgbClr val="(\w+)"', x)) - body_colors
                     if cols:
                         F(f"색 글자 {sorted(cols)}")
                     if textbox.has_gray_fill(sh):
@@ -175,9 +186,9 @@ def check(path, renders=None):
                 boxes.append(("그림", g, False))
         if cover:
             continue
-        bad = {z for z in sizes if z not in OK_SIZE}
+        bad = sizes - OK_SIZE - {body_size}
         if bad:
-            F(f"글자 크기 {sorted(bad)} (본문 기본 16pt, 각주 없이 작성)")
+            F(f"글자 크기 {sorted(bad)} (본문 기준 {body_size:g}pt, 각주 없이 작성)")
         joined = "\n".join(body)
         if re.search(r"^\s*[•·\-]\s", joined, re.M):
             F("글머리 기호를 글자로 입력함 → 목록 서식")
@@ -205,8 +216,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path")
     parser.add_argument("--renders", help="전 장의 번호순 PNG가 있는 폴더 (slide-1.png 등)")
+    parser.add_argument("--example", help="서식 예시 경로 (기본은 작업 폴더의 example.pptx)")
     args = parser.parse_args()
-    fix, look = check(args.path, args.renders)
+    fix, look = check(args.path, args.renders, example=args.example)
     for tag, ms in (("[수정]", fix), ("[확인]", look)):
         group = {}
         for m in ms:

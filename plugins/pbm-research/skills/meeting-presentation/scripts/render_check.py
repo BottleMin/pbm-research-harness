@@ -47,6 +47,10 @@ def _text(frame, crop, scale, label, review, check_alignment=False):
     em = max(r.font.size.pt if r.font.size else 16 for r in runs) * scale
     tol = max(3, .55 * em)
     paras = frame.paragraphs
+    # PowerPoint adds extra leading above the first line for proportional spacing.
+    spacing = paras[0].line_spacing
+    if isinstance(spacing, float):
+        mt += (spacing - 1) * em * 1.2125
     if abs(y0 - mt) > tol or y1 > crop.height - mb + tol or crop.height - mb - y1 > em:
         review(f"{label} 글과 상자의 세로 정렬 확인")
     if any(p._p.pPr is not None and p._p.pPr.get("marL") for p in paras):
