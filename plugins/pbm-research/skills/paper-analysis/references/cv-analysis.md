@@ -1,13 +1,5 @@
 # CV/DL result analysis
 
-## Purpose and roadmap
-
-In the final answer, state the analysis objective and roadmap briefly. Lead with the most intuitive evidence at the requested granularity.
-
-Open multi-step analyses with two short labeled lines (목적 and 로드맵 in Korean). Name the decision and baseline, then list the checks in order. Preserve agreed criteria and label proposals.
-
-For sample requests, show the sample comparison first. Default to one compact table and a few sentences on decisive results and limitations. Skip repeated conclusions and unrequested follow-up plans.
-
 ## Make the difference easy to see
 
 Choose the simplest view that answers the question. State what to notice beside the evidence. Prefer a compact inline table for paired numbers. For requested figures, align inputs, predictions and ground truth at the same crop and scale, or connect paired values across conditions.
@@ -22,4 +14,15 @@ Choose the simplest view that answers the question. State what to notice beside 
 
 Neither correlation nor a 2D projection establishes cause. Reserve survival analysis for time to an event and transition matrices for changes between states.
 
-Answer the original question. Separate observation from hypothesis. When explanations compete, give one discriminating check. For example, keep the part, camera, exposure and detector fixed and move only the light. A false alarm that follows the reflection supports glare. One anchored to the same surface mark favors local texture.
+Preserve agreed criteria and label proposals. Separate observation from hypothesis. When explanations compete, give one discriminating check. For example, keep the part, camera, exposure and detector fixed and move only the light. A false alarm that follows the reflection supports glare. One anchored to the same surface mark favors local texture.
+
+## Final answer
+
+In the final answer, state the analysis objective and roadmap briefly. Lead with the most intuitive evidence at the requested granularity.
+
+For multi-step results, use this compact format unless the user requests otherwise.
+
+- **목적** — one line naming the decision and baseline.
+- **로드맵** — one line of ordered comparisons.
+- One table only. For sample requests, use it for the requested IDs. Mark unmatched records without change arrows.
+- In up to four sentences, give the verdict, key aggregate, decisive exception and material limitations. Stop without extra sections or unrequested follow-up plans.
