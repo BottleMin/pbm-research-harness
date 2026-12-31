@@ -1,5 +1,6 @@
 """Exercise the optional PPTX helpers without a user template, PowerPoint or network."""
 from pathlib import Path
+import os
 import sys
 import tempfile
 import unittest
@@ -49,6 +50,133 @@ class MeetingPresentation(unittest.TestCase):
         d.slide("실험 결과")
         d.save(self.output)
         self.assertEqual(check_deck.check(self.output), ([], []))
+
+    def test_local_example_is_style_only_and_explicit_options_win(self):
+        ref = Deck()
+        slide = ref.slide("Private title")
+        slide.shapes.title.text_frame.paragraphs[0].runs[0].font.size = Pt(29)
+        slide.shapes.title.left = Inches(0.7)
+        slide.shapes.title.top = Inches(1)
+        slide.shapes.title.width = Inches(11.9)
+        ref.text(slide, "Private body", x=.7, y=2, size=15)
+        box = slide.shapes[-1]
+        p = box.text_frame.paragraphs[0]
+        p.line_spacing = 1.5
+        p.runs[0].font.name = "Verdana"
+        from pptx.oxml.ns import qn
+        etree.SubElement(p.runs[0]._r.get_or_add_rPr(), qn("a:ea"), typeface="Apple SD Gothic Neo")
+        ref.table(slide, [["Private column"], ["1"]], y=3, size=13)
+        for row in slide.shapes[-1].table.rows:
+            row.cells[0].text_frame.paragraphs[0].runs[0].font.name = "Georgia"
+        slide.notes_slide.notes_text_frame.text = "Private notes"
+        ref.prs.core_properties.author = "Private author"
+        src = self.root / "example.pptx"
+        ref.prs.save(src)
+        old = src.read_bytes()
+        cwd = Path.cwd()
+        try:
+            os.chdir(self.root)
+            d = Deck()
+            self.assertEqual(len(d.prs.slides), 0)
+            s = d.slide("New title")
+            self.assertEqual(s.shapes.title.text_frame.paragraphs[0].runs[0].font.size, Pt(29))
+            self.assertAlmostEqual(s.shapes.title.left / 914400, .7)
+            d.text(s, "New 본문 $x$")
+            body = s.shapes[-1]
+            self.assertGreater(body.top, s.shapes.title.top + s.shapes.title.height)
+            para = body.text_frame.paragraphs[0]
+            self.assertEqual(para.line_spacing, 1.5)
+            self.assertEqual(para.runs[0].font.name, "Verdana")
+            self.assertIn("Apple SD Gothic Neo", para.runs[0]._r.xml)
+            self.assertEqual(para.runs[-1].font.name, "Cambria Math")
+            d.replace_text(body, "Replaced")
+            self.assertEqual(body.text_frame.paragraphs[0].runs[0].font.name, "Verdana")
+            d.table(s, [["Label"], ["2"]], y=3)
+            r = s.shapes[-1].table.cell(0, 0).text_frame.paragraphs[0].runs[0]
+            self.assertEqual((r.font.name, r.font.size), ("Georgia", Pt(13)))
+            d.text(s, "Override", x=1, y=5, w=5, size=17)
+            self.assertEqual(s.shapes[-1].text_frame.paragraphs[0].runs[0].font.size, Pt(17))
+            d.save(self.output)
+            self.assertFalse(check_deck.check(self.output)[0])
+            self.assertEqual(len(Deck.open(src).prs.slides), 1)
+            other = Deck(example=False)
+            self.assertEqual(other.slide("Default").shapes.title.text_frame.paragraphs[0].runs[0].font.size, Pt(24))
+            with self.assertRaises(FileNotFoundError):
+                Deck(example="missing.pptx")
+        finally:
+            os.chdir(cwd)
+        self.assertEqual(src.read_bytes(), old)
+        with ZipFile(self.output) as z:
+            self.assertFalse(any(b"Private" in z.read(name) for name in z.namelist()))
+        self.assertEqual(len(Presentation(self.output).slides), 1)
+
+    def test_example_inherits_cover_image_but_never_body_photos(self):
+        ref = Deck()
+        cover = ref.cover("Private cover", "Private date")
+        pic = self.root / "cover.png"
+        Image.new("RGB", (160, 90), "navy").save(pic)
+        cover.shapes.add_picture(str(pic), 0, 0, ref.prs.slide_width, ref.prs.slide_height)
+        slide = ref.slide("Private result")
+        Image.new("RGB", (160, 90), "red").save(pic)
+        slide.shapes.add_picture(str(pic), 0, 0, ref.prs.slide_width, ref.prs.slide_height)
+        ref.save(self.source)
+        d = Deck(example=self.source)
+        d.cover("New cover", "New date")
+        d.slide("New result")
+        d.save(self.output)
+        with ZipFile(self.output) as z:
+            self.assertEqual(len([n for n in z.namelist() if n.startswith("ppt/media/")]), 1)
+            self.assertFalse(any(b"Private" in z.read(n) for n in z.namelist()))
+
+    def test_example_mixed_scripts_and_header_clearance(self):
+        from pptx.oxml.ns import qn
+        ref = Deck()
+        slide = ref.slide("Test")
+        layout = slide.slide_layout
+        layout.shapes._spTree.append(slide.shapes.add_shape(
+            MSO_SHAPE.RECTANGLE, 0, 0, ref.prs.slide_width, Inches(1.4))._element)
+        ref.text(slide, "English text", y=2)
+        para = slide.shapes[-1].text_frame.paragraphs[0]
+        para.runs[0].font.name = "Verdana"
+        run = para.add_run()
+        run.text = "한글"
+        etree.SubElement(run._r.get_or_add_rPr(), qn("a:ea"), typeface="Batang")
+        ref.save(self.source)
+        d = Deck(example=self.source)
+        s = d.slide("Test")
+        d.text(s, "Hello 안녕")
+        self.assertIn("Batang", s.shapes[-1]._element.xml)
+        self.assertIn("Verdana", s.shapes[-1]._element.xml)
+        self.assertGreater(s.shapes[-1].top, Inches(1.4))
+
+    def test_example_color_is_allowed_only_when_matched(self):
+        from pptx.dml.color import RGBColor
+        ref = Deck()
+        slide = ref.slide("Title")
+        ref.text(slide, "Styled")
+        slide.shapes[-1].text_frame.paragraphs[0].runs[0].font.color.rgb = RGBColor(20, 40, 60)
+        ref.save(self.source)
+        d = Deck(example=self.source)
+        s = d.slide("New")
+        d.text(s, "Body")
+        d.save(self.output)
+        self.assertTrue(check_deck.check(self.output, example=False)[0])
+        self.assertFalse(check_deck.check(self.output, example=self.source)[0])
+
+    def test_example_line_spacing_keeps_alignment_checks(self):
+        d = Deck()
+        s = d.slide("Test")
+        d.text(s, "Sample", x=1, y=2, w=5, size=14)
+        box = s.shapes[-1]
+        box.text_frame.paragraphs[0].line_spacing = 1.5
+        textbox.refit(box)
+        d.save(self.output)
+        for y, expected in ((158, False), (149, True)):
+            image = Image.new("RGB", (960, 540), "white")
+            image.paste("black", (80, y, 120, y+12))
+            image.save(self.root / "slide-1.png")
+            _, review = check_deck.check(self.output, self.root)
+            self.assertEqual(any("세로 정렬" in warning for warning in review), expected)
 
     def test_editable_short_deck_without_required_sections(self):
         d = Deck()
