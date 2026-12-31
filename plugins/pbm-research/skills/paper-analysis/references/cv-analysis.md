@@ -4,6 +4,8 @@
 
 In one sentence, say what to decide, for which samples and against what baseline. Preserve agreed criteria and label proposed ones. Outline the comparisons in order, what each should reveal and how to show it. Proceed without a routine approval step.
 
+In the final answer, state the analysis objective and roadmap briefly. Lead with the most intuitive evidence at the requested granularity.
+
 > Check whether changing the light triggers new false alarms on normal parts at the agreed cutoff. Match parts and views → mark threshold crossings in a before/after table → inspect aligned crops for new false alarms if images exist.
 
 ## Make the difference easy to see
