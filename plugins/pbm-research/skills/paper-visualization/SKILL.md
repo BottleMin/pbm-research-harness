@@ -1,13 +1,10 @@
 ---
 name: paper-visualization
-description: Design, create or revise research plots, image comparisons, heatmaps, videos or visualization code. Skip metrics, training and video analysis alone.
+description: Design, create or revise research figures, image comparisons, heatmaps, videos or plotting code. Skip result analysis, training, metric calculation and video review alone.
 ---
 
-- Check units, direction, splits, seeds, samples and aggregation against sources. Flag invalid comparisons. Separate missing from zero. Show n, runs, uncertainty and smoothing.
-- Plots — Zero-based bars for magnitudes, interval points for small changes, lines for ordered data. Define ROC/PR positives, AP vs trapezoidal area and ECDF weights, denominator and zeros.
-- Images — Inspect originals. Explain selection. Align crops, thresholds and scales. Magnify details.
-
-Advice ends here. Reuse approved designs and code even after compaction. Change only requested elements and fix readability defects.
+- Inspect originals. Align crops, scales and units across panels. Check labels and values against sources.
+Stop here for analysis or advice alone. For requested visuals, reuse approved designs and code even after compaction. Change only requested elements and fix readability defects.
 
 Use project Python and CLI. Share `scripts/paper_style.py` across outputs. Default to English, Matplotlib’s bundled STIXGeneral (STIX math), stable colors (#D55E00 for proposed) and distinct markers or lines. Never silently substitute fonts. Install only with permission.
 

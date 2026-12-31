@@ -1,0 +1,9 @@
+part_id,material,glare_pct,defect_score
+P01,matte,1,0.20
+P02,glossy,8,0.70
+P03,matte,2,0.40
+P04,glossy,9,0.90
+P05,matte,3,0.10
+P06,glossy,10,0.60
+P07,matte,4,0.30
+P08,glossy,11,0.80
