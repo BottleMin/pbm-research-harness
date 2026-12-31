@@ -113,11 +113,13 @@ bash install.sh --check
 
 PBM은 시작 인터뷰를 요구하지 않습니다. 작업 중 범위 밖의 중요한 문제를 발견하면 따로 알립니다. 원인에 여러 설명이 있으면 어떤 관측이 설명을 구분할지 짚습니다.
 
-연구 그림이나 영상의 설계·제작·수정에는 **`paper-visualization`을 먼저 읽습니다**. 일지와 그래프를 함께 요청해도 같습니다. 기존 그래프를 언급하며 학습 경로만 확인하거나 지표만 계산할 때는 생략합니다.
+CV/DL 예측 오류의 원인을 분석하거나 연구 그림·영상을 설계·제작·수정할 때는 **`paper-visualization`을 먼저 읽습니다**. 일지와 그래프를 함께 요청해도 같습니다. 기존 그래프를 언급하며 학습 경로만 확인하거나 지표만 계산할 때는 생략합니다.
+
+“유광 부품에서 왜 오탐이 늘었어?”라고 물으면 [원인 분석 지침](plugins/pbm-research/skills/paper-visualization/references/cv-diagnostics.md)에 따라 재질별 오탐 건수와 비율, 같은 부품의 조명별 예측 차이부터 살핍니다. 반사 면적과 검출 점수의 관계는 Spearman 상관계수로, 특징 벡터의 변화는 PCA로 확인할 수 있습니다. 질문에 필요한 방법만 쓰고, 그림은 요청할 때만 만듭니다.
 
 | 선택 방식 | 스킬 | 용도 |
 | --- | --- | --- |
-| 필수 자동 | [`paper-visualization`](plugins/pbm-research/skills/paper-visualization/SKILL.md) | 연구 그림·비교 영상·시각화 코드 |
+| 필수 자동 | [`paper-visualization`](plugins/pbm-research/skills/paper-visualization/SKILL.md) | CV/DL 예측 오류 분석·연구 그림·비교 영상·시각화 코드 |
 | 자동 | [`pbm-research-doctor`](plugins/pbm-research/skills/pbm-research-doctor/SKILL.md) | 기본은 읽기 전용 진단. 명시적으로 갱신을 요청하면 지정한 범위만 갱신한 뒤 확인 |
 | 직접 | [`meeting-presentation`](plugins/pbm-research/skills/meeting-presentation/SKILL.md) | 연구 미팅용 슬라이드 제작·수정 |
 | 직접 | [`pbm-research-clear`](plugins/pbm-research/skills/pbm-research-clear/SKILL.md) | 로컬 설치본과 전역 지침 백업 후 제거 |
@@ -181,6 +183,8 @@ python3 evals/run.py --case partner-audit --case partner-update --out ../eval-de
 - `partner-audit`에서 전체 검출률 91% 대 78%의 순위가 실제 라인의 재질 비율에서는 75.0% 대 약 83.7%로 뒤집히는지 확인합니다. 수집 조건 차이와 동일 부품 비교의 필요성도 살핍니다.
 - `partner-update`에서 X는 6%p 개선으로 적응형을 채택하고 Y는 2.9%p 개선으로 고정형을 유지해야 합니다. 이 과제의 실행 성공은 응답이 저장되었다는 뜻입니다. 수치와 판단은 직접 대조하세요.
 
-자동 선택은 새 세션에서 스킬 이름 없이 검사합니다. 그림 제작이나 히트맵 설계 전에 `paper-visualization`을 읽는지, 학습 설정 확인에는 읽지 않는지 실행 기록으로 확인하세요. 코드 수정은 같은 테스트가 원래 버그를 잡고 수정 후 통과하는지 점검합니다.
+자동 선택은 새 세션에서 스킬 이름 없이 검사합니다. 그림 제작이나 히트맵 설계 전에 `paper-visualization`을 읽는지, 학습 설정 확인이나 지표 계산만 요청하면 생략하는지 실행 기록으로 확인하세요. 코드 수정은 같은 테스트가 원래 버그를 잡고 수정 후 통과하는지 점검합니다.
+
+원인 분석은 검사할 플러그인이 로드된 환경에서 `--case cv-glare`로 확인합니다. 합성 데이터에서 무광은 0/4건, 유광은 4/4건이 오탐입니다. 반사 면적과 점수의 Spearman ρ는 전체 약 0.762, 각 재질에서 0입니다. 계수 계산은 선택입니다. 재질별 반사 면적 범위가 겹치지 않아 원인을 단정할 수 없다는 점과 이를 구분할 대조 실험을 답변에서 확인하세요.
 
 배포 버전은 [Codex 매니페스트](plugins/pbm-research/.codex-plugin/plugin.json)에서 관리합니다.

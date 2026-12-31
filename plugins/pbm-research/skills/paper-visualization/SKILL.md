@@ -1,7 +1,9 @@
 ---
 name: paper-visualization
-description: Design, create or revise research plots, image comparisons, heatmaps, videos or visualization code. Skip metrics, training and video analysis alone.
+description: Diagnose CV/DL prediction errors or design, create or revise research plots, image comparisons, heatmaps, videos or plotting code. Skip training, metric calculation and video review alone.
 ---
+
+Read [diagnostics](references/cv-diagnostics.md) only for CV/DL error analysis. Lead with a concrete comparison. Create visuals only on request.
 
 - Check units, direction, splits, seeds, samples and aggregation against sources. Flag invalid comparisons. Separate missing from zero. Show n, runs, uncertainty and smoothing.
 - Plots — Zero-based bars for magnitudes, interval points for small changes, lines for ordered data. Define ROC/PR positives, AP vs trapezoidal area and ECDF weights, denominator and zeros.
