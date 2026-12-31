@@ -186,7 +186,7 @@ def check(path, renders=None):
         if len(re.findall(r"(?:함|음|됨|임)\.", joined)) >= 2:
             K("본문이 마침표 문장으로 이어짐 → • 항목과 ⇒ 결론으로")
         if ntext >= 6:
-            K(f"글 상자 {ntext}개. 한 영역의 소제목과 본문은 상자 하나로")
+            K(f"글 상자 {ntext}개. 같은 주제의 본문이 불필요하게 나뉘었는지 확인")
         for a in range(len(boxes)):
             na, (x, y, w, h), ta = boxes[a]
             if ta and y + h > height + 0.01:

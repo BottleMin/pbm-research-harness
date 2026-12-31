@@ -5,7 +5,7 @@
   "- 항목"     • 항목
   "> 부연"     바로 위 항목 안에서 줄을 바꿔 "→ 부연"
   "=> 결론"    ⇒ 결론
-  ""           소제목 사이 간격
+  ""           명시적으로 넣은 빈 문단
   그 밖        글머리 기호 없는 일반 줄
 **굵게**, $x_{i} + y^{2}$ 같은 간단한 수식(Cambria Math)을 지원한다.
 특별히 강조할 결과나 판단만 ==문장 전체==로 표시한다.
@@ -123,6 +123,9 @@ def _fill(tf, lines, size, align=None):
         if kind == "gap":
             etree.SubElement(p._p, qn("a:endParaRPr")).set("sz", "900")
             continue
+        p.line_spacing = 1.0
+        p.space_before = Pt(0)
+        p.space_after = Pt(4)
         if kind in ("item", "concl"):
             _bullet(p, kind)
         _runs(p, s, size, bold=(kind == "head"))
@@ -160,7 +163,7 @@ class Deck:
 
     # ---- 요소
     def text(self, s, lines, x=L, y=TOP, w=FULL, size=16, center=None, fill=None, pad=(INSET_X, INSET_Y)):
-        """같은 영역의 문단을 한 상자에 넣는다. center=(위, 높이)로 세로 중앙에 맞춘다. 아래 끝 y를 돌려준다."""
+        """한 주제의 문단을 한 상자에 넣는다. center=(위, 높이)로 세로 중앙에 맞춘다. 아래 끝 y를 돌려준다."""
         tb = s.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(0.5))
         tf = tb.text_frame
         tf.word_wrap = True

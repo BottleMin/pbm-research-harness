@@ -81,6 +81,30 @@ class MeetingPresentation(unittest.TestCase):
             self.assertEqual([t.text for t in marked], [result] if i else [])
         self.assertEqual(check_deck.check(self.output), ([], []))
 
+    def test_body_spacing_and_topic_boundaries_survive_save_and_edit(self):
+        d = Deck()
+        slide = d.slide("실험 결과")
+        y = d.text(slide, "**학습**  조건별 1회\n**평가**  동일한 영상")
+        y = d.text(slide, "==판단 근거는 오검출률 초과==", y=y, size=18)
+        d.text(slide, "후속 검증은 새 평가 세트에서 진행", y=y)
+        d.save(self.source)
+        d = Deck.open(self.source)
+        conditions, decision, followup = list(d.prs.slides[0].shapes)[1:]
+        self.assertEqual(len(conditions.text_frame.paragraphs), 2)
+        self.assertEqual(followup.text, "후속 검증은 새 평가 세트에서 진행")
+        for box in (conditions, decision, followup):
+            for p in box.text_frame.paragraphs:
+                self.assertEqual((p.line_spacing, p.space_before, p.space_after), (1.0, Pt(0), Pt(4)))
+        self.assertAlmostEqual(conditions.height, Pt(2 * (16 * textbox.LINE + 4)) + 2 * textbox.IN_Y, delta=2)
+        p = conditions.text_frame.paragraphs[1]
+        p.line_spacing, p.space_before, p.space_after = 1.25, Pt(3), Pt(0)
+        d.replace_text(conditions, "학습 수정\n평가 수정")
+        d.save(self.output)
+        saved = Presentation(self.output).slides[0].shapes[1]
+        self.assertEqual([(p.line_spacing, p.space_before, p.space_after) for p in saved.text_frame.paragraphs],
+                         [(1.0, Pt(0), Pt(4)), (1.25, Pt(3), Pt(0))])
+        self.assertFalse(textbox.problems(saved))
+
     def test_report_highlight_is_editable_and_local_to_the_result(self):
         d = Deck()
         s = d.slide("위치 오차")
@@ -263,6 +287,7 @@ class MeetingPresentation(unittest.TestCase):
         d.text(slide, "본문은 상자 폭에 맞춰 여러 줄로 나뉘어야 한다", x=4, y=3, w=box.width / 914400)
         self.assertEqual(textbox.merge_columns(slide), 1)
         self.assertEqual(textbox.body_pr(box).get("wrap"), "square")
+        self.assertEqual(len(box.text_frame.paragraphs), 2)
         self.assertFalse(textbox.problems(box))
 
     def test_vertical_text_is_left_untouched(self):
