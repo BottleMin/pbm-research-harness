@@ -1,6 +1,6 @@
 interface:
   display_name: "Paper Analysis"
-  short_description: "CV/DL 분석 설계·샘플별 결과 비교와 연구 그림·영상 제작"
+  short_description: "CV·AI·로보틱스 실험 분석과 샘플별 비교, 연구 그림·영상 제작"
   default_prompt: "$pbm-research:paper-analysis 분석 목적과 순서를 먼저 짚고, 같은 샘플에서 두 모델의 예측이 어떻게 달라졌는지 한눈에 보여줘."
   icon_small: "assets/icon.svg"
   icon_large: "assets/icon.svg"

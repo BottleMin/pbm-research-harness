@@ -1,11 +1,13 @@
 ---
 name: paper-analysis
-description: Plan and perform CV/DL result analysis, including per-sample comparisons and prediction errors. Design, create or revise research plots, image comparisons, heatmaps, videos or plotting code. Skip training, metric calculation and video review alone.
+description: Plan and perform analysis of CV, AI and robotics experiment results, including sample comparisons and failure diagnosis. Design, create or revise research plots, image comparisons, heatmaps, videos or plotting code. Skip training, metric calculation and video review alone.
 ---
 
-When planning or analyzing CV/DL results, read the [analysis guide](references/cv-analysis.md). Start with the purpose and a brief roadmap. Stop there for plan-only requests. Make the key difference visible at the requested level, down to individual samples. Skip this step for visual edits alone.
+For experiment analysis or its planning, read the [analysis guide](references/cv-analysis.md). Start with the purpose and a brief roadmap. Stop there for plan-only requests. Skip this step for visual edits alone.
 
-- Check units, direction, splits, seeds, samples and aggregation against sources. Flag invalid comparisons. Separate missing from zero. Show n, runs, uncertainty and smoothing.
+Show what changed, where and by how much. Skip p-values, box plots and other statistical extras unless requested or essential to the decision.
+
+- Check units, direction, splits, seeds, samples and aggregation against sources. Flag invalid comparisons. Separate missing from zero. Give sample and run counts. Disclose smoothing and material uncertainty.
 - Plots — Zero-based bars for magnitudes, interval points for small changes, lines for ordered data. Define ROC/PR positives, AP vs trapezoidal area and ECDF weights, denominator and zeros.
 - Images — Inspect originals. Explain selection. Align crops, thresholds and scales. Magnify details.
 

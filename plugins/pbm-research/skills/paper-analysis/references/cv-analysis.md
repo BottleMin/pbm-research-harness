@@ -1,20 +1,24 @@
-# CV/DL result analysis
+# CV, AI and robotics result analysis
 
-## Make the difference easy to see
+## Choose the comparison that answers the question
 
-Choose the simplest view that answers the question. State what to notice beside the evidence. Prefer a compact inline table for paired numbers. For requested figures, align inputs, predictions and ground truth at the same crop and scale, or connect paired values across conditions.
+Start from the observed behavior. Pick the simplest evidence that distinguishes explanations and stop when it answers the question. State what to notice beside it.
 
-- **One sample or a requested set.** Cover every requested ID. Trace the input or condition, target, prediction and visible error where available. For comparisons, match by stable ID and view, never row order. Show one row per sample with baseline → variant, signed change and practical consequence. Distinguish a score change from a changed decision. Flag missing or ambiguous matches and exclude them from paired estimates.
-- **A population.** Show counts and rates at the agreed operating point. For part-level rates count each part once. Measure false alarms among normal parts and misses among defective parts. Check for changes in class or material mix. If showing examples, explain selection and include a counterexample when available. With totals alone, state which sample-level comparisons are impossible.
+- **Where did vision fail?** Align the same scene and view. Compare input, reference, prediction and ground truth at the same crop and scale. Locate the error before attributing it to glare, reconstruction or detection.
+- **What changed the model's behavior?** Compare outputs on identical inputs. Check a single-factor ablation when available. If several stages changed, attribute the difference only to the full system.
+- **When did a robot diverge?** Match task and starting state. Align trajectories by task phase in a common coordinate frame. Find the first discrepancy between target, command and actual motion. Connect it to task success or failure.
+- **Which conditions matter?** Compare counts and rates or plot one ordered factor against performance. Keep the agreed unit and denominator (normal parts for false alarms, defective parts for misses). Group repeated frames by part or episode. Check for changes in case mix.
 
-## Go deeper only when it changes the interpretation
+Cover every requested sample. Match stable IDs and conditions, never row order. Show baseline → variant, signed change and practical consequence. Explain decision changes using each model's threshold. Flag uncalibrated scores. Exclude missing or ambiguous pairs and explain why. Totals cannot identify individual failures. Explain example selection and include a counterexample when available.
 
-- **Does a score track a factor?** Inspect paired observations, e.g. glare area vs defect score on normal parts. If plotting, show raw points by material. Use Spearman ρ with sample counts for monotonic association. Check within groups before interpreting a pooled trend. Constant inputs give undefined ρ. Flag sparse groups and limited overlap.
-- **Do features shift?** For comparable embeddings from the same encoder and layer, fit PCA once on a stated reference set. Reuse preprocessing and axes across conditions. Label explained variance, connect matched samples and check whether class or material explains the apparent separation.
+## Optional follow-up
+
+- For monotonic relationships, inspect raw points by condition before adding Spearman ρ. Check for pooled trends that disappear within groups. Constant inputs give undefined ρ.
+- For feature shifts, use comparable embeddings from the same encoder and layer. Fit PCA once on a named reference set, reuse preprocessing and axes, label explained variance and connect matched samples.
 
 Neither correlation nor a 2D projection establishes cause. Reserve survival analysis for time to an event and transition matrices for changes between states.
 
-Preserve agreed criteria and label proposals. Separate observation from hypothesis. When explanations compete, give one discriminating check. For example, keep the part, camera, exposure and detector fixed and move only the light. A false alarm that follows the reflection supports glare. One anchored to the same surface mark favors local texture.
+Preserve agreed criteria and label proposals. Separate observation from hypothesis. When explanations compete, give one discriminating check. For glare, move only the light and check whether the error follows the reflection or stays on the same surface mark.
 
 ## Final answer
 
@@ -24,5 +28,5 @@ For multi-step results, use this compact format unless the user requests otherwi
 
 - **목적** — one line naming the decision and baseline.
 - **로드맵** — one line of ordered comparisons.
-- One table only. For sample requests, use it for the requested IDs. Mark unmatched records without change arrows.
+- Use at most one table when useful. For sample requests, give each ID a row. Mark unmatched records without change arrows.
 - In up to four sentences, give the verdict, key aggregate, decisive exception and material limitations. Stop without extra sections or unrequested follow-up plans.
