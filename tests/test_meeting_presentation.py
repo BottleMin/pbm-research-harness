@@ -65,6 +65,22 @@ class MeetingPresentation(unittest.TestCase):
         self.assertIn("⇒", box._element.xml)
         self.assertEqual(s.shapes[2].table.cell(1, 1).text_frame.paragraphs[0].alignment, PP_ALIGN.CENTER)
 
+    def test_single_column_body_and_optional_sentence_highlight(self):
+        d = Deck()
+        result = "지연 편차가 20 ms일 때 허용 오차를 초과함"
+        for emphasis in (False, True):
+            s = d.slide("위치 오차")
+            y = d.text(s, f"=={result}==" if emphasis else result, size=18)
+            d.text(s, "**계산 조건**  등속 400 mm/s\n**허용 오차**  ±5 mm", y=y + 0.25)
+        d.save(self.output)
+        for i, s in enumerate(Presentation(self.output).slides):
+            lead, body = [sh for sh in s.shapes if textbox.is_plain_text(sh)]
+            self.assertEqual((lead.left, lead.width), (body.left, body.width))
+            self.assertEqual(len(body.text_frame.paragraphs), 2)
+            marked = s._element.xpath(".//a:r[a:rPr/a:highlight]/a:t")
+            self.assertEqual([t.text for t in marked], [result] if i else [])
+        self.assertEqual(check_deck.check(self.output), ([], []))
+
     def test_report_highlight_is_editable_and_local_to_the_result(self):
         d = Deck()
         s = d.slide("위치 오차")
@@ -106,10 +122,11 @@ class MeetingPresentation(unittest.TestCase):
         d.save(self.source)
         _, review = check_deck.check(self.source)
         self.assertTrue(any("회색" in m for m in review))
+        self.assertFalse(any("형광펜" in m for m in review))
         self.assertTrue(any("의문형" in m for m in review))
         d = Deck.open(self.source)
         box = d.prs.slides[0].shapes[1]
-        d.replace_text(box, "고정 조건에서 ==오차 증가==")
+        d.replace_text(box, "==고정 조건에서 오차 증가==")
         d.save(self.output)
         self.assertTrue(textbox.is_plain_text(Presentation(self.output).slides[0].shapes[1]))
         self.assertEqual(check_deck.check(self.output), ([], []))

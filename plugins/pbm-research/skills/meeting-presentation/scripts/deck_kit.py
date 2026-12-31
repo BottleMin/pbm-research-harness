@@ -7,7 +7,8 @@
   "=> 결론"    ⇒ 결론
   ""           소제목 사이 간격
   그 밖        글머리 기호 없는 일반 줄
-줄 안에서 ==형광펜==, **굵게**, $x_{i} + y^{2}$ 같은 간단한 수식(Cambria Math)을 쓸 수 있다.
+**굵게**, $x_{i} + y^{2}$ 같은 간단한 수식(Cambria Math)을 지원한다.
+특별히 강조할 결과나 판단만 ==문장 전체==로 표시한다.
 """
 import os
 import re
@@ -159,7 +160,7 @@ class Deck:
 
     # ---- 요소
     def text(self, s, lines, x=L, y=TOP, w=FULL, size=16, center=None, fill=None, pad=(INSET_X, INSET_Y)):
-        """글 상자 하나. center=(위, 높이)를 주면 그 구간의 가운데 높이에 맞춘다. 아래 끝 y를 돌려준다."""
+        """같은 영역의 문단을 한 상자에 넣는다. center=(위, 높이)로 세로 중앙에 맞춘다. 아래 끝 y를 돌려준다."""
         tb = s.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(0.5))
         tf = tb.text_frame
         tf.word_wrap = True
@@ -216,7 +217,7 @@ class Deck:
         return x, y, fw, fh
 
     def wide_figure(self, s, img, left, right=None, max_h=4.4, size=16, alt=""):
-        """가로로 넓은 그림: 그림은 위, 글은 아래 2단(right가 없으면 1단)."""
+        """그림 아래에 한 단으로 쓴다. 두 대상을 직접 비교할 때만 right를 지정한다."""
         from PIL import Image
         with Image.open(img) as im:
             r = im.width / im.height
@@ -230,7 +231,7 @@ class Deck:
         return self.text(s, left, L, ty, FULL, size)
 
     def side_figure(self, s, img, lines, fig_w=6.8, max_h=6.2, size=16, alt=""):
-        """그 밖의 그림: 그림은 왼쪽, 글은 오른쪽 가운데 높이."""
+        """직접 대조할 때 그림은 왼쪽, 글은 오른쪽 가운데 높이에 둔다."""
         x, y, w, h = self.picture(s, img, L, TOP + 0.05, w=fig_w, h=max_h, alt=alt)
         tx = x + w + 0.27
         self.text(s, lines, tx, w=R - tx, size=size, center=(y, h))

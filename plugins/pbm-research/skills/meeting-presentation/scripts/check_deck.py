@@ -167,7 +167,7 @@ def check(path, renders=None):
                     if cols:
                         F(f"색 글자 {sorted(cols)}")
                     if textbox.has_gray_fill(sh):
-                        K("회색 상자 확인 → 핵심 구절만 노란 형광펜으로 강조")
+                        K("회색 상자 확인 → 배경 채움 제거")
                 elif not cover:
                     g = g[:3] + [max(g[3], est_height(sh, g[2]))]
                 boxes.append((("제목" if title else "글 '" + sh.text_frame.text.strip()[:14] + "'"), g, True))
